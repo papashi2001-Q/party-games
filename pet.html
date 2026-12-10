@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d1b4e">
+<title>電子雞養成・魔界派對</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main class="app">
+  <div id="topbar"></div>
+  <div class="btn-row">
+    <a href="index.html" class="btn ghost" style="text-decoration:none">↩ 回大廳</a>
+  </div>
+  <h1 class="center">🐣 我的電子雞</h1>
+
+  <!-- ===== 電子雞本體 ===== -->
+  <div class="pbox">
+    <div class="pet-stage" id="petStage"></div>
+    <p class="center" id="petName"></p>
+    <p class="center dim" id="petSay"></p>
+
+    <label class="dim">🍓 飽食度 <span id="vHunger"></span></label>
+    <div class="bar hunger" id="barHunger"><i></i></div>
+    <label class="dim">💗 心情值 <span id="vMood"></span></label>
+    <div class="bar mood" id="barMood"><i></i></div>
+    <label class="dim">🧼 整潔度 <span id="vClean"></span></label>
+    <div class="bar" id="barClean"><i></i></div>
+    <label class="dim">⭐ 經驗值 <span id="vExp"></span></label>
+    <div class="bar exp" id="barExp"><i></i></div>
+  </div>
+
+  <!-- ===== 互動按鈕 ===== -->
+  <div class="pbox">
+    <h2>🤲 照顧牠</h2>
+    <div class="btn-row">
+      <button id="btnFeed" class="btn berry">🍓 餵食 <small id="nFeed"></small></button>
+      <button id="btnPat" class="btn">💗 撫摸</button>
+      <button id="btnClean" class="btn mint">🧼 清潔 <small id="nBrush"></small></button>
+    </div>
+    <p class="dim" id="lowWarn"></p>
+  </div>
+
+  <!-- ===== 進化 ===== -->
+  <div class="pbox">
+    <h2>✨ 進化條件</h2>
+    <div id="evoList"></div>
+    <button id="btnEvolve" class="btn yellow block">🔮 進化</button>
+  </div>
+
+  <!-- ===== 商店 ===== -->
+  <div class="pbox">
+    <h2>🛒 商店</h2>
+    <p class="dim">持有金幣：<span id="shopCoins"></span>　去玩遊戲就能賺金幣</p>
+    <div class="grid" id="shopGrid"></div>
+  </div>
+
+  <!-- ===== 圖鑑與進化紀錄 ===== -->
+  <div class="pbox">
+    <h2>📖 圖鑑</h2>
+    <div class="grid" id="dexGrid"></div>
+    <h3 style="margin-top:14px">🕒 進化紀錄</h3>
+    <ul class="players" id="historyList"></ul>
+  </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+/* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
+/* ===== pet.html (2/3) 啟動 / 重繪 / 互動 / 進化 ===== */
+const $ = UI.$;
+UI.boot();
+UI.mountTopbar($("#topbar"));
+
+const fmtDur = (ms) => {
+  const t = Math.ceil(ms / 60e3);
+  if (t <= 0) return "0 分";
+  const h = Math.floor(t / 60), m = t % 60;
+  return ((h ? h + " 小時 " : "") + (m || !h ? m + " 分" : "")).trim();
+};
+
+function sayText(p) {
+  if (p.hunger < PET_DECAY.lowLine) return "肚子好餓…";
+  if (p.mood < PET_DECAY.lowLine) return "好無聊，想要摸摸…";
+  if (p.dirty >= 70) return "身上臭臭的…";
+  if (p.stage === 0) return "（蛋殼微微晃動著）";
+  return p.stage === 3 ? "我是最強的！" : "今天也很開心～";
+}
+
+function render() {
+  const d = Store.get(), p = d.pet, info = PET_STAGES[p.stage], ev = info.evolve;
+  UI.renderPet($("#petStage"), p.stage, p.mood);
+  $("#petName").textContent = "階段 " + (p.stage + 1) + "／4・" + info.name;
+  $("#petSay").textContent = sayText(p);
+
+  UI.setBar($("#barHunger"), p.hunger); $("#vHunger").textContent = Math.round(p.hunger) + "/100";
+  UI.setBar($("#barMood"), p.mood);     $("#vMood").textContent = Math.round(p.mood) + "/100";
+  UI.setBar($("#barClean"), 100 - p.dirty); $("#vClean").textContent = Math.round(100 - p.dirty) + "/100";
+  // 經驗條不用 setBar，避免進度低時一直閃爍
+  $("#barExp").style.setProperty("--v", ev ? Math.min(100, p.exp / ev.exp * 100) : 100);
+  $("#vExp").textContent = ev ? p.exp + "/" + ev.exp : p.exp + "（最終階段）";
+
+  $("#nFeed").textContent = "×" + (d.bag.feed || 0);
+  $("#nBrush").textContent = "×" + (d.bag.brush || 0);
+  $("#lowWarn").textContent = Pet.isLow() ? "⚠ 飽食度或心情太低，暫時無法獲得經驗！"
+    : d.limits.expToday >= ANTI_ABUSE.dailyExp ? "今天的經驗已達上限，明天再來吧～"
+    : p.dirty >= 70 ? "太髒了，心情會掉得比較快" : "";
+  renderEvo();
+  if (typeof renderExtra === "function") renderExtra(); // 第 3 批：商店 / 圖鑑 / 進化紀錄
+  updatePatBtn();
+}
+
+/* 照顧互動：Pet 回傳 { ok, msg, exp }，這裡只負責顯示 */
+function act(fn) {
+  const r = fn();
+  UI.toast(r.msg + (r.ok && r.exp ? "　+" + r.exp + " EXP" : ""), r.ok);
+  render();
+}
+$("#btnFeed").onclick = () => act(Pet.feed);
+$("#btnPat").onclick = () => act(Pet.pat);
+$("#btnClean").onclick = () => act(Pet.clean);
+
+function updatePatBtn() {
+  const left = 60e3 - (Date.now() - (Store.get().pet.lastPat || 0));
+  $("#btnPat").textContent = left > 0 ? "💗 撫摸 (" + Math.ceil(left / 1000) + ")" : "💗 撫摸";
+  $("#btnPat").classList.toggle("disabled", left > 0);
+}
+
+/* 進化條件清單：每項一條進度 */
+function renderEvo() {
+  const req = Pet.requirements(), btn = $("#btnEvolve");
+  if (!req) {
+    $("#evoList").innerHTML = '<p class="center">🦄 已經是最終階段了！<br><span class="dim">繼續照顧牠，收集圖鑑吧</span></p>';
+    btn.classList.add("hidden"); return;
+  }
+  btn.classList.remove("hidden");
+  btn.classList.toggle("disabled", !req.ok);
+  btn.textContent = Pet.state().stage === 0 ? "🐣 孵化" : "🔮 進化";
+  $("#evoList").innerHTML = req.list.map((r) => {
+    const txt = r.time ? fmtDur(r.cur) + " / " + fmtDur(r.need) : r.cur + " / " + r.need;
+    const pct = Math.min(100, r.cur / r.need * 100);
+    return "<div><div>" + (r.ok ? "✅ " : "⬜ ") + r.label + ' <span class="dim">' + txt + "</span></div>" +
+      '<div class="bar" style="--v:' + pct + '"><i></i></div></div>';
+  }).join("");
+}
+
+$("#btnEvolve").onclick = async () => {
+  if ($("#btnEvolve").classList.contains("disabled")) return UI.toast("進化條件還沒達成");
+  const from = Pet.stageInfo();
+  if (!(await UI.confirmBox("確定進化？", "會消耗進化道具，經驗值也會歸零喔。"))) return;
+  const r = Pet.evolve();
+  if (!r.ok) return UI.toast(r.msg);
+  render();
+  try { // 閃光動畫；舊瀏覽器不支援就略過
+    await $("#petStage").animate([{ filter: "brightness(1)" }, { filter: "brightness(4)" }, { filter: "brightness(1)" }],
+      { duration: 250, iterations: 4, easing: "steps(2)" }).finished;
+  } catch (e) {}
+  const to = PET_STAGES[r.stage];
+  UI.modal(from.id === 0 ? "🐣 孵化成功！" : "✨ 進化成功！",
+    '<p class="center" style="font-size:44px;margin:8px 0">' + from.emoji + " ➜ " + to.emoji + "</p>" +
+    '<p class="center">' + esc(r.msg) + "</p>");
+};
+
+render();
+setInterval(render, 10e3);       // 停留時間與數值定時更新
+setInterval(updatePatBtn, 1e3);  // 撫摸冷卻倒數
+Store.onChange(render);          // 存檔有變動（含其他分頁）就重繪
+
+/* ===== pet.html (3/3) 商店 / 圖鑑 / 進化紀錄 ===== */
+
+/* 第 2 批的 render() 會呼叫它。
+   這裡只用 function 宣告（會自動提升），不要在最上層用 const，否則 render() 先執行時會報錯 */
+function renderExtra() {
+  const d = Store.get(), p = d.pet;
+
+  /* 商店：價格與品項都讀 SHOP 設定表 */
+  $("#shopCoins").textContent = "🪙 " + d.wallet.coins;
+  $("#shopGrid").innerHTML = Object.entries(SHOP).map(([id, it]) =>
+    '<div class="card" data-buy="' + id + '"' + (d.wallet.coins < it.price ? ' style="opacity:.6"' : "") + ">" +
+    '<span class="emoji">' + it.emoji + "</span>" + esc(it.name) +
+    '<span class="badge">🪙 ' + it.price + "</span>" +
+    '<span class="dim">持有 ' + (d.bag[id] || 0) + "</span></div>").join("");
+
+  /* 圖鑑：已解鎖顯示外觀與名稱，未解鎖顯示 ？？？ */
+  $("#dexGrid").innerHTML = PET_STAGES.map((s) => {
+    const got = p.dex.includes(s.id);
+    return '<div class="card' + (p.stage === s.id ? " selected" : "") + (got ? "" : " locked") + '" style="cursor:default">' +
+      '<span class="emoji dexpic" data-stage="' + s.id + '">' + (got ? "" : "❓") + "</span>" +
+      (got ? esc(s.name) : "？？？") + "</div>";
+  }).join("");
+  $("#dexGrid").querySelectorAll(".dexpic").forEach((el) => {
+    const id = Number(el.dataset.stage);
+    if (p.dex.includes(id)) UI.renderPet(el, id, 80); // 與主畫面共用同一個外觀函式，換圖時圖鑑也會一起換
+  });
+
+  /* 進化紀錄：最新的在最上面 */
+  $("#historyList").innerHTML = p.history.slice().reverse().map((h) => {
+    const s = PET_STAGES[h.stage] || PET_STAGES[0];
+    return "<li><span>" + s.emoji + " " + (h.type === "evolve" ? "進化成" : "孵化為") + esc(s.name) + "</span>" +
+      '<span class="dim" style="margin-left:auto">' + new Date(h.at).toLocaleString("zh-TW", { hour12: false }) + "</span></li>";
+  }).join("");
+}
+
+/* 購買：先確認，再由 Economy.buy 扣款與入袋（這頁不直接動金幣） */
+$("#shopGrid").onclick = async (e) => {
+  const c = e.target.closest("[data-buy]"); if (!c) return;
+  const id = c.dataset.buy, it = SHOP[id];
+  if (!it) return;
+  if (Economy.coins() < it.price) return UI.toast("金幣不足，去玩遊戲賺一點吧");
+  if (!(await UI.confirmBox("購買" + it.name, "花 " + it.price + " 金幣買 1 個" + it.name + "？"))) return;
+  if (Economy.buy(id, 1)) UI.toast("買到了 " + it.emoji + it.name, true);
+  else UI.toast("金幣不足");
+  render();
+};
+
+/* 圖鑑小圖不跳動，圖片模式下尺寸也縮小 */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = ".dexpic{animation:none!important}.dexpic img{width:48px;height:48px}";
+  document.head.appendChild(st);
+})();
+</script>
+</body>
+</html>

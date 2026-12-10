@@ -1,0 +1,374 @@
+/* ===== common.css (1/3) 變數 / 重置 / 基礎排版 ===== */
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
+:root {
+  --pink: #ff6fae;
+  --pink-dark: #c9407f;
+  --yellow: #ffd84d;
+  --berry: #ff4d6d;
+  --mint: #7be0b0;
+  --bg: #2d1b4e;
+  --bg-2: #3d2766;
+  --panel: #4a3278;
+  --ink: #fff7fb;
+  --ink-dim: #cdb8ee;
+  --shadow: #1a0f30;
+  --px: 4px; /* 像素邊框粗細 */
+  --font-pixel: "Press Start 2P", "Zpix", "PingFang TC",
+    "Noto Sans TC", "Microsoft JhengHei", monospace;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  /* 像素點點背景，純 CSS 不需圖片 */
+  background-image:
+    radial-gradient(var(--bg-2) 2px, transparent 2px),
+    radial-gradient(var(--bg-2) 2px, transparent 2px);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.8;
+  /* 手機友善：禁止雙擊縮放、長按選字 */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 輸入框仍需可選取文字 */
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+img, canvas, svg { image-rendering: pixelated; max-width: 100%; }
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 14px calc(24px + var(--safe-b));
+}
+
+h1, h2, h3 { margin: 0 0 12px; line-height: 1.5; }
+h1 { font-size: 16px; color: var(--yellow); text-shadow: 3px 3px 0 var(--shadow); }
+h2 { font-size: 13px; color: var(--pink); }
+h3 { font-size: 12px; color: var(--mint); }
+p  { margin: 0 0 10px; }
+a  { color: var(--yellow); }
+.dim { color: var(--ink-dim); font-size: 10px; }
+.center { text-align: center; }
+.hidden { display: none !important; }
+
+/* ===== common.css (2/3) 元件 ===== */
+
+/* 像素邊框盒：用多層 box-shadow 模擬階梯狀角落 */
+.pbox {
+  background: var(--panel);
+  color: var(--ink);
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    0 calc(var(--px) * 2) 0 0 var(--shadow),
+    var(--px) calc(var(--px) * 2) 0 0 var(--shadow);
+}
+
+/* 按鈕：最小高度 48px，按下時下沉 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 10px 16px;
+  border: 0;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fff;
+  background: var(--pink);
+  cursor: pointer;
+  box-shadow:
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--pink-dark),
+    0 var(--px) 0 0 var(--shadow);
+  transition: transform 0.05s;
+}
+.btn:active { transform: translateY(var(--px)); box-shadow: inset 0 0 0 0 transparent; }
+.btn.yellow { background: var(--yellow); color: #5a3b00; }
+.btn.mint   { background: var(--mint);   color: #0f4a31; }
+.btn.berry  { background: var(--berry); }
+.btn.ghost  { background: var(--bg-2); color: var(--ink-dim); }
+.btn.block  { display: flex; width: 100%; }
+.btn:disabled, .btn.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.btn-row > .btn { flex: 1 1 auto; }
+
+/* 卡片（遊戲選擇、道具、圖鑑共用） */
+.grid { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 110px;
+  padding: 12px 8px;
+  text-align: center;
+  background: var(--bg-2);
+  border: var(--px) solid var(--ink-dim);
+  cursor: pointer;
+}
+.card:active { transform: translateY(2px); }
+.card .emoji { font-size: 32px; line-height: 1; }
+.card.locked { opacity: 0.5; cursor: default; border-style: dashed; }
+.card.selected { border-color: var(--yellow); background: var(--panel); }
+
+/* 輸入框 */
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 16px; /* 16px 以上，iPhone 聚焦時才不會自動放大畫面 */
+  color: var(--ink);
+  background: var(--shadow);
+  border: var(--px) solid var(--ink-dim);
+  border-radius: 0;
+  outline: none;
+}
+.input:focus { border-color: var(--yellow); }
+.input.code { text-align: center; letter-spacing: 8px; text-transform: uppercase; }
+.field { margin-bottom: 12px; }
+.field > label { display: block; margin-bottom: 6px; color: var(--ink-dim); font-size: 10px; }
+
+/* 頂部狀態列：暱稱 / 金幣 / 徽章 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: var(--shadow);
+  border-bottom: var(--px) solid var(--pink);
+  font-size: 11px;
+}
+.topbar .coins { color: var(--yellow); white-space: nowrap; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 10px;
+  color: #5a3b00;
+  background: var(--yellow);
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+/* 能量條：飽食度 / 心情 / 經驗，用 --v 控制百分比 */
+.bar {
+  position: relative;
+  height: 16px;
+  background: var(--shadow);
+  border: 3px solid var(--ink-dim);
+  margin: 4px 0 10px;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  width: calc(var(--v, 0) * 1%);
+  background: var(--mint);
+  transition: width 0.3s steps(8);
+}
+.bar.hunger > i { background: var(--berry); }
+.bar.mood   > i { background: var(--pink); }
+.bar.exp    > i { background: var(--yellow); }
+.bar.low    > i { animation: blink 0.8s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.4; } }
+
+/* ===== common.css (3/3) 彈窗 / Toast / 玩家 / 棋盤 / 裝飾 / RWD ===== */
+
+/* 彈窗 */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(26, 15, 48, 0.8);
+}
+.modal {
+  width: 100%;
+  max-width: 360px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--panel);
+  border: var(--px) solid var(--yellow);
+  box-shadow: 0 var(--px) 0 0 var(--shadow), 8px 8px 0 0 var(--shadow);
+}
+.modal h2 { color: var(--yellow); }
+
+/* Toast：頂部浮出訊息 */
+.toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 200;
+  max-width: 90%;
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+  background: var(--berry);
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--shadow);
+  animation: toast-in 0.2s steps(4);
+}
+.toast.ok { background: var(--mint); color: #0f4a31; }
+@keyframes toast-in {
+  from { transform: translate(-50%, -20px); opacity: 0; }
+}
+
+/* 房號顯示與玩家列表 */
+.room-code {
+  display: inline-block;
+  padding: 6px 12px;
+  color: var(--yellow);
+  font-size: 20px;
+  letter-spacing: 6px;
+  background: var(--shadow);
+  border: 3px dashed var(--yellow);
+}
+.players { list-style: none; margin: 0 0 12px; padding: 0; }
+.players li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  background: var(--bg-2);
+  border-left: var(--px) solid var(--mint);
+}
+.players li.offline { opacity: 0.45; border-left-color: var(--ink-dim); }
+.players li.me { border-left-color: var(--yellow); }
+.players .score { margin-left: auto; color: var(--yellow); }
+.players .frozen { margin-left: auto; color: var(--berry); }
+.players .host::after { content: " 👑"; }
+
+/* 踩地雷棋盤：格子大小由 JS 設定 --cols 與 --cell */
+.board {
+  --cols: 9;
+  --cell: 34px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  gap: 2px;
+  justify-content: center;
+  padding: 6px;
+  margin: 0 auto 12px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--shadow);
+  touch-action: manipulation;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  font-family: inherit;
+  font-size: calc(var(--cell) * 0.45);
+  color: #fff;
+  background: var(--pink);
+  border: 0;
+  box-shadow: inset -3px -3px 0 var(--pink-dark), inset 3px 3px 0 #ffa6cc;
+}
+.cell.open { background: var(--bg-2); box-shadow: none; }
+.cell.mine { background: var(--berry); }
+.cell.flag::after { content: "🚩"; }
+.cell.mine::after { content: "💣"; }
+.cell.n1 { color: #7ab8ff; } .cell.n2 { color: var(--mint); }
+.cell.n3 { color: var(--berry); } .cell.n4 { color: #c59bff; }
+.cell.n5 { color: var(--yellow); } .cell.n6 { color: #5fe0e0; }
+.cell.n7 { color: #fff; } .cell.n8 { color: var(--ink-dim); }
+.cell.last { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.board.frozen { opacity: 0.5; pointer-events: none; }
+
+/* 底部固定操作列（翻開 / 插旗切換） */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 10px 14px calc(10px + var(--safe-b));
+  background: var(--shadow);
+  border-top: var(--px) solid var(--pink);
+}
+.dock .btn { flex: 1; }
+.dock .btn.active { background: var(--yellow); color: #5a3b00; }
+.has-dock { padding-bottom: calc(90px + var(--safe-b)); }
+
+/* 電子雞顯示區與裝飾 */
+.pet-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  margin-bottom: 12px;
+  font-size: 80px;
+  background: var(--bg-2);
+  border: var(--px) solid var(--mint);
+}
+.pet-stage img { width: 96px; height: 96px; }
+.bounce { animation: bounce 1s steps(4) infinite; }
+@keyframes bounce { 50% { transform: translateY(-8px); } }
+.deco { text-align: center; letter-spacing: 6px; margin: 6px 0 12px; }
+.deco span { display: inline-block; animation: bounce 1.6s steps(4) infinite; }
+.deco span:nth-child(2n) { animation-delay: 0.4s; }
+
+/* RWD 微調 */
+@media (max-width: 360px) {
+  body { font-size: 11px; }
+  .btn { padding: 8px 10px; font-size: 11px; }
+  .board { --cell: 30px; }
+}
+@media (min-width: 481px) {
+  .app { padding-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bounce, .deco span, .toast { animation: none; }
+}

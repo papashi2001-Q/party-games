@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2d1b4e">
+<title>多人踩地雷・魔界派對</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main class="app has-dock">
+  <div id="topbar"></div>
+
+  <!-- ===== 標題列：離開 / 房號 ===== -->
+  <div class="btn-row">
+    <button id="btnExit" class="btn ghost">↩ 離開</button>
+    <span id="roomTag" class="room-code hidden" style="font-size:14px;letter-spacing:4px"></span>
+  </div>
+  <h1 class="center">💣 踩地雷</h1>
+
+  <!-- ===== 模式與狀態列 ===== -->
+  <div class="pbox center">
+    <div id="modeInfo" class="dim"></div>
+    <div class="btn-row" style="justify-content:center;margin:8px 0 0">
+      <span class="badge" id="minesLeft">💣 --</span>
+      <span class="badge" id="timerBox">⏱ --</span>
+    </div>
+    <p id="turnMsg" style="margin:10px 0 0"></p>
+    <p id="freezeMsg" class="hidden" style="margin:6px 0 0;color:var(--berry)"></p>
+    <p id="syncMsg" class="dim hidden" style="margin:6px 0 0">重新連線中…</p>
+  </div>
+
+  <!-- ===== 棋盤 ===== -->
+  <div id="board" class="board"></div>
+
+  <!-- ===== 玩家與分數（單人時隱藏） ===== -->
+  <div class="pbox" id="playersBox">
+    <h2>👥 玩家</h2>
+    <ul class="players" id="playerList"></ul>
+  </div>
+
+  <!-- ===== 結算（遊戲結束才顯示） ===== -->
+  <div class="pbox hidden" id="resultBox">
+    <h2 id="resultTitle"></h2>
+    <div id="resultBody"></div>
+    <div class="btn-row">
+      <button id="btnAgain" class="btn berry">🔁 再玩一局</button>
+      <button id="btnLobby" class="btn yellow">🏠 回大廳</button>
+    </div>
+  </div>
+
+  <p class="dim center" id="helpText"></p>
+</main>
+
+<!-- ===== 底部固定：翻開 / 插旗 切換 ===== -->
+<nav class="dock" id="dock">
+  <button id="btnOpen" class="btn active">⛏ 翻開</button>
+  <button id="btnFlag" class="btn ghost">🚩 插旗</button>
+</nav>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="common.js"></script>
+<script>
+/* ↓↓↓ 第 2～5 批的程式碼接在這一行下面 ↓↓↓ */
+/* ===== minesweeper.html (2/5) 棋盤核心：種子 / 編碼 / 展開 / 繪製 ===== */
+const $ = UI.$;
+const DIFF_CFG = {
+  easy:   { cols: 9,  rows: 9,  mines: 10 },
+  normal: { cols: 10, rows: 12, mines: 20 },
+  hard:   { cols: 12, rows: 14, mines: 36 }
+};
+const boardEl = $("#board");
+let CFG = DIFF_CFG.easy, tapMode = "open"; // tapMode: "open" 翻開 / "flag" 插旗
+
+/* 以種子產生亂數：同一個 seed 一定得到同一個結果 */
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function neighbors(i, cfg = CFG) {
+  const x = i % cfg.cols, y = Math.floor(i / cfg.cols), out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const nx = x + dx, ny = y + dy;
+    if ((dx || dy) && nx >= 0 && ny >= 0 && nx < cfg.cols && ny < cfg.rows) out.push(ny * cfg.cols + nx);
+  }
+  return out;
+}
+
+/* 首次翻開後才產生地雷：第一格與它周圍 8 格一定安全，所以第一下一定會展開一片 */
+function genMines(cfg, seed, safeIdx) {
+  const rnd = mulberry32(seed), safe = new Set([safeIdx, ...neighbors(safeIdx, cfg)]), pool = [];
+  for (let i = 0; i < cfg.cols * cfg.rows; i++) if (!safe.has(i)) pool.push(i);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const m = new Array(cfg.cols * cfg.rows).fill("0");
+  pool.slice(0, cfg.mines).forEach((i) => { m[i] = "1"; });
+  return m.join(""); // 例："0010000100…"，1 = 地雷
+}
+
+/* 狀態編碼：view 是字串，每格一個字元 → h 未翻開 / o 已翻開 / f 旗子（Firebase 不適合存二維陣列） */
+const emptyView = (cfg = CFG) => "h".repeat(cfg.cols * cfg.rows);
+const countAround = (mines, i, cfg = CFG) => neighbors(i, cfg).reduce((n, j) => n + (mines[j] === "1" ? 1 : 0), 0);
+const countFlags = (view) => (view.match(/f/g) || []).length;
+const isCleared = (view, mines) => !!mines && [...mines].every((m, i) => m === "1" || view[i] === "o");
+
+/* 翻開一格（0 的格子會連鎖展開，旗子不會被自動翻開）
+   純函式：吃字串、回傳新字串，所以能安心放進 Net.updateState 的 transaction 裡重跑 */
+function openCell(view, mines, idx, cfg = CFG) {
+  const v = view.split("");
+  if (v[idx] !== "h") return { view, opened: [], boom: false }; // 已翻開或有旗子 → 忽略
+  v[idx] = "o";
+  if (mines[idx] === "1") return { view: v.join(""), opened: [idx], boom: true };
+  const opened = [idx], stack = [idx];
+  while (stack.length) {
+    const i = stack.pop();
+    if (countAround(mines, i, cfg) !== 0) continue;
+    for (const j of neighbors(i, cfg)) if (v[j] === "h") { v[j] = "o"; opened.push(j); stack.push(j); }
+  }
+  return { view: v.join(""), opened, boom: false }; // opened 可用來算「誰翻了幾格」
+}
+function toggleFlag(view, idx) {
+  const c = view[idx]; if (c === "o") return view;
+  return view.slice(0, idx) + (c === "f" ? "h" : "f") + view.slice(idx + 1);
+}
+
+/* 格子大小：依螢幕寬度算，最大 12 欄也放得下 360px 小螢幕 */
+function fitBoard(cfg = CFG) {
+  CFG = cfg;
+  const avail = Math.min(window.innerWidth, 480) - 28 - 12 - (cfg.cols - 1) * 2;
+  boardEl.style.setProperty("--cols", cfg.cols);
+  boardEl.style.setProperty("--cell", Math.max(24, Math.min(40, Math.floor(avail / cfg.cols))) + "px");
+}
+function buildBoard(cfg) {
+  fitBoard(cfg);
+  boardEl.innerHTML = Array.from({ length: cfg.cols * cfg.rows }, (_, i) => '<button class="cell" data-i="' + i + '"></button>').join("");
+}
+window.addEventListener("resize", () => fitBoard());
+
+/* 重繪：只改有變動的格子。mines 還沒產生時傳 null；reveal 為 true 會把所有地雷顯示出來 */
+function paintBoard(view, mines, o = {}) {
+  const cells = boardEl.children;
+  for (let i = 0; i < cells.length; i++) {
+    const v = view[i], isMine = !!mines && mines[i] === "1";
+    let cls = "cell", txt = "";
+    if (v === "o" && isMine) cls += " mine";
+    else if (v === "o") { cls += " open"; const n = mines ? countAround(mines, i) : 0; if (n) { cls += " n" + n; txt = n; } }
+    else if (v === "f") cls += " flag";
+    else if (o.reveal && isMine) cls += " mine";
+    if (i === o.last) cls += " last";
+    if (cells[i].className !== cls) cells[i].className = cls;
+    if (cells[i].textContent !== String(txt)) cells[i].textContent = txt;
+  }
+  const left = CFG.mines - countFlags(view);
+  $("#minesLeft").textContent = "💣 " + left;
+}
+
+/* 點格子：交給 handleTap(idx)，由第 3 批定義（function 宣告會自動提升，順序不影響） */
+boardEl.addEventListener("click", (e) => {
+  const c = e.target.closest(".cell");
+  if (c) handleTap(Number(c.dataset.i));
+});
+boardEl.addEventListener("contextmenu", (e) => e.preventDefault());
+
+/* 底部「翻開 / 插旗」切換 */
+function setTapMode(m) {
+  tapMode = m;
+  $("#btnOpen").classList.toggle("active", m === "open"); $("#btnOpen").classList.toggle("ghost", m !== "open");
+  $("#btnFlag").classList.toggle("active", m === "flag"); $("#btnFlag").classList.toggle("ghost", m !== "flag");
+}
+$("#btnOpen").onclick = () => setTapMode("open");
+$("#btnFlag").onclick = () => setTapMode("flag");
+
+/* ===== minesweeper.html (3/5) 規則表 / 單人 / 合作 / 同步 ===== */
+const MODE_TXT = { coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時" };
+const COOP_LIVES = 3;                       // 多人合作的共用生命，單人只有 1 條
+const qs = new URLSearchParams(location.search);
+const SOLO = qs.get("solo") === "1";
+const DIFF_IDS = Object.keys(DIFF_CFG);
+let ctx = null, G = null, remote, finished = false, myTaps = 0, lastPlayers = [];
+
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const rulesOf = (mode) => (has(RULES, mode) ? RULES[mode] : RULES.coop);
+const cfgOf = (s) => DIFF_CFG[DIFF_IDS.includes(s.diff) ? s.diff : "easy"];
+const myId = () => Store.get().profile.id;
+const endGame = (s, result, now) => { s.status = result; s.t1 = now; };
+
+/* 規則表：第 4 批會加入 RULES.turn 與 RULES.timed
+   init(s, 人數)         建立新局時的初始值
+   allow(s, pid, mv, now) 回傳 false 代表這一步不算（輪到別人、被凍結…）
+   after(s, pid, r, now)  翻格後的結算（r = openCell 的結果）
+   tag / status / clock   玩家列表標籤 / 狀態文字 / 計時顯示（可省略） */
+const RULES = {
+  coop: {
+    init: (s, n) => { s.lives = n > 1 ? COOP_LIVES : 1; },
+    allow: () => true,
+    after(s, pid, r, now) {
+      if (r.boom && --s.lives <= 0) endGame(s, "lost", now);
+    },
+    tag: (s, pid) => "⛏ " + ((s.contrib || {})[pid] || 0)
+  }
+};
+
+function newState(c, n) {
+  const s = { round: c.round, seed: c.seed, mode: c.mode, diff: c.diff, timeLimit: c.timeLimit || 0,
+    status: "play", view: emptyView(DIFF_CFG[c.diff]), mines: "", contrib: {}, last: -1, t0: 0, t1: 0 };
+  rulesOf(c.mode).init(s, n);
+  return s;
+}
+
+/* 核心：純函式，吃舊狀態、回傳新狀態（沒變動就回傳原物件）
+   單人直接呼叫；多人放進 Net.updateState 的 transaction 裡，所以不能有副作用 */
+function applyMove(st, mv, pid, now) {
+    if (st.status !== "play") return st;
+  if (mv.t === "timeup") { const U = rulesOf(st.mode).timeup; return U ? U(st, now) : st; }
+  const R = rulesOf(st.mode), cfg = cfgOf(st);
+  if (R.allow && !R.allow(st, pid, mv, now)) return st;
+  const s = JSON.parse(JSON.stringify(st));
+  s.contrib = s.contrib || {}; // Firebase 會丟掉空物件，讀回來可能是 undefined
+  if (mv.t === "flag") {
+    const v = toggleFlag(s.view, mv.i);
+    if (v === s.view) return st;
+    s.view = v; s.last = mv.i;
+    return s;
+  }
+  if (mv.t !== "open" || s.view[mv.i] !== "h") return st; // 已翻開或有旗子 → 忽略
+  if (!s.mines) { s.mines = genMines(cfg, s.seed, mv.i); s.t0 = now; } // 第一次翻開才生成地雷並開始計時
+  const r = openCell(s.view, s.mines, mv.i, cfg);
+  s.view = r.view; s.last = mv.i;
+  if (!r.boom) s.contrib[pid] = (s.contrib[pid] || 0) + r.opened.length;
+  if (R.after) R.after(s, pid, r, now);
+  if (s.status === "play" && isCleared(s.view, s.mines)) endGame(s, "won", now);
+  return s;
+}
+
+/* 送出一步：單人在本機算；多人交給 transaction，結果會從 onState 回來 */
+function submit(mv) {
+  const pid = myId(), now = Date.now();
+  if (SOLO) {
+    const n = applyMove(G, mv, pid, now);
+    if (n !== G) { G = n; render(); }
+    return;
+  }
+  if (!Net.code()) return UI.toast("尚未連線");
+  Net.updateState((cur) => {
+    const base = cur && cur.round === ctx.round ? cur : newState(ctx, Net.players().length);
+    const n = applyMove(base, mv, pid, now);
+    return n === cur ? undefined : n;
+  }).catch(() => UI.toast("同步失敗，請再試一次"));
+}
+
+function handleTap(idx) {
+  if (!G || G.status !== "play") return;
+  myTaps++;
+  submit({ t: tapMode === "flag" ? "flag" : "open", i: idx });
+}
+
+/* ===== 畫面 ===== */
+const fmtClock = (sec) => String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+const END_TXT = { won: "🎉 清除成功！", lost: "💥 挑戰失敗…", over: "🏁 遊戲結束" };
+
+function render() {
+  if (!G || !ctx) return;
+  const R = rulesOf(G.mode);
+  paintBoard(G.view, G.mines || null, { last: G.last, reveal: G.status !== "play" });
+  const boomed = G.mines ? [...G.mines].filter((m, i) => m === "1" && G.view[i] === "o").length : 0;
+  $("#minesLeft").textContent = "💣 " + (CFG.mines - countFlags(G.view) - boomed);
+
+  const name = SOLO ? (G.mode === "timed" ? "⏱ 限時挑戰" : "🧩 單人") : MODE_TXT[G.mode] || G.mode;
+  $("#modeInfo").textContent = name + "・" + CFG.cols + "×" + CFG.rows + "・" + CFG.mines + " 雷";
+  const hearts = G.lives > 1 ? "❤️".repeat(G.lives) + "　" : "";
+  $("#turnMsg").textContent = G.status !== "play" ? END_TXT[G.status] || ""
+    : R.status ? R.status(G) : hearts + (SOLO ? "清完所有安全格就過關！" : "一起清完所有安全格！");
+  $("#helpText").textContent = "用下方按鈕切換「翻開」或「插旗」，第一下一定安全。";
+  drawTimer();
+  if (!SOLO) renderPlayers(lastPlayers);
+  if (G.status !== "play" && !finished) { // 結算交給第 5 批的 onGameEnd
+    finished = true;
+    if (typeof onGameEnd === "function") onGameEnd(G);
+  }
+}
+
+function drawTimer() {
+  if (!G) return;
+  const R = rulesOf(G.mode), now = Date.now();
+  const sec = R.clock ? R.clock(G, now) : G.t0 ? Math.max(0, Math.floor(((G.t1 || now) - G.t0) / 1000)) : 0;
+  $("#timerBox").textContent = "⏱ " + fmtClock(sec);
+}
+setInterval(drawTimer, 500);
+
+function renderPlayers(list) {
+  lastPlayers = list;
+  const R = rulesOf(G ? G.mode : "coop");
+  $("#playerList").innerHTML = list.map((p) =>
+    '<li class="' + (p.me ? "me " : "") + (p.online ? "" : "offline ") + (p.host ? "host" : "") + '">' +
+    "<span>" + esc(PET_STAGES[p.petStage] ? PET_STAGES[p.petStage].emoji : "🥚") + " " + esc(p.nick || "???") + "</span>" +
+    '<span class="score">' + esc(G && R.tag ? R.tag(G, p.id) : "") + "</span></li>").join("");
+}
+
+/* ===== 開局與同步 ===== */
+function startRound() {
+  buildBoard(DIFF_CFG[ctx.diff]);
+  finished = false; myTaps = 0;
+  $("#resultBox").classList.add("hidden");
+  G = newState(ctx, SOLO ? 1 : Net.players().length);
+  render();
+}
+function syncFromRemote() {
+  if (!ctx) return;
+  G = remote && remote.round === ctx.round ? remote : newState(ctx, Net.players().length);
+  render();
+}
+function onMetaChange(m) {
+  if (!m) { UI.toast("房間已關閉"); setTimeout(() => { location.href = "index.html"; }, 1200); return; }
+  if (ctx && ctx.round === (m.round || 0)) return; // 只有換回合才需要重建
+  ctx = { mode: m.mode, diff: DIFF_IDS.includes(m.diff) ? m.diff : "easy",
+          timeLimit: Number(m.timeLimit) || 120, round: m.round || 0, seed: m.seed };
+  startRound();
+  if (remote !== undefined) syncFromRemote();
+}
+
+async function init() {
+  UI.boot(); UI.mountTopbar($("#topbar"));
+  setTapMode("open");
+  if (SOLO) {
+    const t = Number(qs.get("time"));
+    ctx = { mode: qs.get("mode") === "timed" ? "timed" : "coop", diff: DIFF_IDS.includes(qs.get("diff")) ? qs.get("diff") : "easy",
+            timeLimit: [90, 120, 180, 240].includes(t) ? t : 120, round: Date.now(), seed: Math.floor(Math.random() * 2147483647) };
+    $("#playersBox").classList.add("hidden");
+    return startRound();
+  }
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html"; }, 1200); return; }
+  $("#roomTag").textContent = code; $("#roomTag").classList.remove("hidden");
+  Net.onPlayers((l) => renderPlayers(l));
+  Net.onMeta(onMetaChange);
+  Net.onState((s) => { remote = s; syncFromRemote(); });
+}
+
+$("#btnExit").onclick = async () => {
+  if (G && G.status === "play" && G.t0 && !(await UI.confirmBox("離開", SOLO ? "這局還沒結束，確定要離開嗎？" : "確定要離開房間嗎？"))) return;
+  if (!SOLO) await Net.leave();
+  location.href = "index.html";
+};
+
+init();
+
+/* ===== minesweeper.html (4/5) 輪流制 / 限時制 / 凍結 ===== */
+const TURN_MS = 20e3, FREEZE_MS = 5e3, BOOM_PENALTY = 10;
+const scoreOf = (s) => (s.score = s.score || {});
+let lastUp = 0, wasFrozen = false;
+
+/* 輪流制：每人一步，踩雷 -10 分並跳過下一輪；20 秒沒動作自動換人 */
+function advanceTurn(s, now) {
+  const n = (s.order || []).length; if (!n) return;
+  s.skip = s.skip || {};
+  for (let k = 0; k < n; k++) {
+    s.ti = ((s.ti || 0) + 1) % n;
+    if (s.skip[s.order[s.ti]]) delete s.skip[s.order[s.ti]]; else break; // 被凍結的人這輪跳過
+  }
+  s.tEnd = now + TURN_MS;
+}
+const curPlayer = (s) => (s.order || [])[s.ti || 0];
+
+RULES.turn = {
+  init(s) { // 出手順序 = 開局時在線的玩家（依加入先後）；第一輪從房間開始時間起算
+    const m = Net.meta();
+    s.order = Net.players().filter((p) => p.online).map((p) => p.id);
+    s.ti = 0; s.score = {}; s.skip = {};
+    s.tEnd = ((m && m.startedAt) || Date.now()) + TURN_MS;
+  },
+  canMove: (s, pid) => !(s.order || []).length || curPlayer(s) === pid,
+  allow(s, pid) { return !(s.order || []).length || curPlayer(s) === pid; },
+  after(s, pid, r, now) {
+    const sc = scoreOf(s); s.skip = s.skip || {};
+    if (r.boom) { sc[pid] = (sc[pid] || 0) - BOOM_PENALTY; s.skip[pid] = 1; }
+    else sc[pid] = (sc[pid] || 0) + r.opened.length;
+    if (isCleared(s.view, s.mines)) return endGame(s, "over", now);
+    advanceTurn(s, now);
+  },
+  timeup(st, now) { // 超時換人，任何玩家都可以送出，只有第一個會生效
+    if (!(st.order || []).length || now < st.tEnd) return st;
+    const s = JSON.parse(JSON.stringify(st)); advanceTurn(s, now); return s;
+  },
+  expired: (s, now) => (s.order || []).length > 0 && now >= s.tEnd + 500,
+  status(s) {
+    const cur = curPlayer(s); if (!cur) return "等待玩家…";
+    const left = Math.max(0, Math.ceil(((s.tEnd || 0) - Date.now()) / 1000));
+    if (cur === myId()) return "👉 輪到你了！剩 " + left + " 秒";
+    const p = lastPlayers.find((x) => x.id === cur);
+    return "輪到 " + (p ? p.nick : "…") + "（" + left + " 秒）";
+  },
+  tag: (s, pid) => (curPlayer(s) === pid ? "👉 " : "") + "🏆 " + ((s.score || {})[pid] || 0) + ((s.skip || {})[pid] ? " 🧊" : "")
+};
+
+/* 限時制：大家同時翻格，第一下翻開後開始倒數；踩雷 -10 分並凍結 5 秒
+   單人限時挑戰也用這一組規則（清完全盤算 won，否則時間到算 over） */
+RULES.timed = {
+  init(s) { s.score = {}; s.frozen = {}; },
+  allow(s, pid, mv, now) {
+    if (s.t0 && now >= s.t0 + s.timeLimit * 1000) return false;
+    return !(now < ((s.frozen || {})[pid] || 0));
+  },
+  after(s, pid, r, now) {
+    const sc = scoreOf(s); s.frozen = s.frozen || {};
+    if (r.boom) { sc[pid] = (sc[pid] || 0) - BOOM_PENALTY; s.frozen[pid] = now + FREEZE_MS; }
+    else sc[pid] = (sc[pid] || 0) + r.opened.length;
+    if (isCleared(s.view, s.mines)) endGame(s, SOLO ? "won" : "over", now);
+  },
+  timeup(st, now) {
+    if (!st.t0 || now < st.t0 + st.timeLimit * 1000) return st;
+    const s = JSON.parse(JSON.stringify(st)); endGame(s, "over", st.t0 + st.timeLimit * 1000); return s;
+  },
+  expired: (s, now) => !!s.t0 && now >= s.t0 + s.timeLimit * 1000 + 300,
+  clock(s, now) { // 倒數：剩餘秒數；結束後固定在結束那一刻
+    if (!s.t0) return s.timeLimit;
+    return Math.max(0, Math.ceil((s.t0 + s.timeLimit * 1000 - (s.t1 || now)) / 1000));
+  },
+  status(s) {
+    if (!s.t0) return "第一下翻開後開始倒數 " + s.timeLimit + " 秒";
+    return "🏆 我的分數 " + ((s.score || {})[myId()] || 0) + "（踩雷 -" + BOOM_PENALTY + " 並凍結 " + FREEZE_MS / 1000 + " 秒）";
+  },
+  tag: (s, pid) => "🏆 " + ((s.score || {})[pid] || 0) + (((s.frozen || {})[pid] || 0) > Date.now() ? " 🧊" : "")
+};
+
+/* 每 0.5 秒：凍結倒數、棋盤變灰、倒數文字、時間到時送出 timeup */
+function tickUI() {
+  if (!G || !ctx) return;
+  const R = rulesOf(G.mode), now = Date.now(), pid = myId(), play = G.status === "play";
+  const until = play && G.frozen ? G.frozen[pid] || 0 : 0;
+  const fr = until > now ? Math.ceil((until - now) / 1000) : 0;
+  $("#freezeMsg").classList.toggle("hidden", !fr);
+  if (fr) $("#freezeMsg").textContent = "🧊 凍結中，" + fr + " 秒後解凍";
+  boardEl.classList.toggle("frozen", play && (fr > 0 || !!(R.canMove && !R.canMove(G, pid, now))));
+  if (!play) return;
+  if (R.status) $("#turnMsg").textContent = R.status(G); // 刷新「輪到誰／剩幾秒」
+  if (R.expired && R.expired(G, now) && now - lastUp > 1500) { lastUp = now; submit({ t: "timeup" }); }
+  if (wasFrozen && !fr) render(); // 解凍時順便更新玩家列表上的 🧊
+  wasFrozen = fr > 0;
+}
+setInterval(tickUI, 500);
+
+/* ===== minesweeper.html (5/5) 結算 / 發獎 / 再玩一局 / 重連 ===== */
+const DIFF_BONUS = { easy: 0, normal: 8, hard: 16 };
+
+/* 依這一局的表現算出要申請的獎勵（真正發多少，仍由 grantGameReward 的防刷規則決定） */
+function buildReward(s, pid) {
+  const cfg = cfgOf(s), safeTotal = cfg.cols * cfg.rows - cfg.mines;
+  const ct = s.contrib || {}, sc = s.score || {};
+  const mine = ct[pid] || 0, total = Object.values(ct).reduce((a, b) => a + b, 0);
+  let openedSafe = 0;
+  if (s.mines) for (let i = 0; i < s.view.length; i++) if (s.view[i] === "o" && s.mines[i] !== "1") openedSafe++;
+  const progress = Math.min(1, openedSafe / safeTotal);
+
+  let win = s.status === "won";
+  if (s.status === "over" && !SOLO) { // 對戰：最高分算贏（平手都算）
+    const vals = Object.values(sc);
+    win = vals.length > 0 && (sc[pid] || 0) >= Math.max(...vals);
+  }
+  const bonus = DIFF_BONUS[s.diff] || 0, idx = Math.max(0, DIFF_IDS.indexOf(s.diff));
+  const versusWin = win && s.mode !== "coop";
+  const coins = win ? 25 + bonus + (versusWin ? 8 : 0) : Math.round(15 * progress);
+  const exp = win ? 30 + idx * 5 : 10 + Math.round(10 * progress); // 約 10～40
+  const item = {};
+  if (win) { item.feed = 1; item.evoShard = 1; if (s.diff === "hard") item.evoStone = 1; } // 稀有道具仍要過機率與每日上限
+  else if (progress >= 0.5) item.feed = 1;
+
+  const t0 = s.t0 || 0, t1 = s.t1 || Date.now();
+  return { win, coins, exp, item, progress, mine,
+    steps: myTaps, seconds: t0 ? Math.max(0, Math.floor((t1 - t0) / 1000)) : 0,
+    contribution: SOLO ? 1 : (total ? mine / total : 0),
+    startedAt: t0 || ctx.round, endedAt: t1 };
+}
+
+/* 每局結束只會進來一次（render 以 finished 旗標擋住） */
+function onGameEnd(s) {
+  const info = buildReward(s, myId());
+  const r = grantGameReward({
+    game: "minesweeper", coins: info.coins, exp: info.exp, item: info.item,
+    playStats: { steps: info.steps, seconds: info.seconds, result: info.win ? "win" : "lose",
+      roomPlayers: SOLO ? 1 : (lastPlayers.length || 1), startedAt: info.startedAt, endedAt: info.endedAt,
+      contribution: info.contribution }
+  });
+  showResult(s, info, r);
+  // 房主把房間狀態改回等候，大家回大廳就能再開一局
+  if (!SOLO && Net.isHost()) {
+    const m = Net.meta();
+    if (m && m.status === "playing" && (m.round || 0) === ctx.round) Net.setMeta({ status: "lobby" });
+  }
+}
+
+const REASON_TXT = { "rapid-restart": "短時間內重複開局，獎勵減半", "low-contribution": "這局貢獻較少，獎勵減半", "too-short": "操作太少或時間太短，只給安慰金" };
+function rewardLines(r) {
+  if (r.reason === "duplicate") return ["這一局的獎勵已經領過了"];
+  if (r.tier === "none") return ["這局沒有實際操作，沒有獎勵"];
+  const g = r.granted, out = [];
+  const items = Object.keys(g.item).map((k) => SHOP[k].emoji + SHOP[k].name + " ×" + g.item[k]);
+  out.push("🪙 +" + g.coins + (g.exp ? "　⭐ +" + g.exp + " EXP" : "") + (items.length ? "　" + items.join("　") : ""));
+  String(r.reason || "").split(",").filter(Boolean).forEach((k) => { if (REASON_TXT[k]) out.push("⚠ " + REASON_TXT[k]); });
+  if (r.tier === "full" && g.coins === 0) out.push("⚠ 今天的金幣已達上限");
+  if (r.tier === "full" && g.exp === 0) out.push("⚠ 沒有獲得經驗（電子雞太餓、太無聊，或今日經驗已滿）");
+  return out;
+}
+
+function showResult(s, info, r) {
+  const pid = myId(), versus = s.mode !== "coop";
+  $("#resultTitle").textContent = SOLO && s.status === "over" ? "⏱ 時間到！"
+    : s.status === "over" ? (info.win ? "🏆 你贏了！" : "🏁 遊戲結束") : END_TXT[s.status] || "遊戲結束";
+  const src = SOLO ? [{ id: pid, nick: Store.get().profile.nick, me: true }] : lastPlayers;
+  const rows = src.map((p) => Object.assign({}, p, { val: (versus ? (s.score || {}) : (s.contrib || {}))[p.id] || 0 }))
+    .sort((a, b) => b.val - a.val);
+  const medal = ["🥇", "🥈", "🥉"];
+  $("#resultBody").innerHTML =
+    '<p class="center dim">⏱ ' + fmtClock(info.seconds) + "　⛏ 我翻了 " + info.mine + " 格　" + (versus ? "🏆 分數" : "⛏ 格數") + "</p>" +
+    '<ul class="players">' + rows.map((p, i) => '<li class="' + (p.me ? "me" : "") + '"><span>' + (medal[i] || "　") + " " +
+      esc(p.nick || "???") + '</span><span class="score">' + p.val + "</span></li>").join("") + "</ul>" +
+    "<h3>🎁 獎勵</h3>" + rewardLines(r).map((t) => "<p>" + esc(t) + "</p>").join("");
+  $("#resultBox").classList.remove("hidden");
+  refreshAgain();
+  $("#resultBox").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+/* 再玩一局：單人重新載入（會產生新種子）；多人只有房主能開新回合 */
+function refreshAgain() {
+  const b = $("#btnAgain"), wait = !SOLO && !Net.isHost();
+  b.textContent = wait ? "⏳ 等房主開新局" : "🔁 再玩一局";
+  b.classList.toggle("disabled", wait);
+}
+setInterval(() => { if (!$("#resultBox").classList.contains("hidden")) refreshAgain(); }, 1000);
+
+$("#btnAgain").onclick = () => {
+  if (SOLO) return location.reload();
+  if (!Net.isHost()) return UI.toast("請等房主開新局");
+  const m = Net.meta();
+  if (m.mode !== "coop" && Net.players().filter((p) => p.online).length < 2) return UI.toast("對戰模式至少需要 2 位玩家");
+  Net.setMeta({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) });
+};
+$("#btnLobby").onclick = () => { location.href = "index.html"; }; // 房號還在，大廳會自動回到等候室
+
+/* 斷線重連：切回分頁或網路恢復時，重新抓一次最新狀態 */
+if (!SOLO) Net.onResync(async () => {
+  $("#syncMsg").classList.remove("hidden");
+  try {
+    remote = await Promise.race([Net.getState(), new Promise((_, no) => setTimeout(no, 8000))]);
+    syncFromRemote();
+  } catch (e) {}
+  $("#syncMsg").classList.add("hidden");
+});
+
+init();
+</script>
+</body>
+</html>
