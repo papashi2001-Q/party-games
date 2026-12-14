@@ -426,3 +426,33 @@ a  { color: var(--sky-dark); }
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after, .bounce, .deco span, .sparkle, .toast, .daily-day.next, .bubble, .cutin .big { animation: none; }
 }
+/* ===== common.css 補強：雙層框 / 緞帶標題 / 四角裝飾 / 橫幅 ===== */
+.pbox.fancy { outline: 3px dashed var(--shade); outline-offset: -10px; padding: 20px 18px; } /* 內層虛線框 */
+.pbox[data-deco]::after, .pbox[data-deco-l]::before {
+  position: absolute; z-index: 2; top: -20px; font-size: 26px; line-height: 1; pointer-events: none;
+}
+.pbox[data-deco]::after   { content: attr(data-deco);   right: -8px; }
+.pbox[data-deco-l]::before { content: attr(data-deco-l); left: -8px; }
+
+/* 緞帶標題：<div class="ribbon">我的旅人</div> */
+.ribbon {
+  display: table; margin: -4px auto 14px; padding: 4px 22px; font-size: 13px; color: #fff; background: var(--coral);
+  box-shadow: 0 3px 0 var(--coral-dark); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+}
+.ribbon.sky { background: var(--sky); box-shadow: 0 3px 0 var(--sky-dark); }
+.ribbon.grass { background: var(--grass); box-shadow: 0 3px 0 var(--grass-dark); }
+
+/* 頁首橫幅：大標題 + 副標 */
+.hero {
+  margin-bottom: 18px; padding: 18px 10px 14px; text-align: center; background: linear-gradient(#fff, #fff3c4);
+  border: var(--px) solid var(--wood); box-shadow: 0 var(--px) 0 0 var(--shade), inset 0 0 0 3px #fff;
+}
+.hero h1 { margin: 0 0 4px; font-size: 17px; }
+.hero p { margin: 0; color: var(--ink-dim); font-size: 10px; }
+
+/* 清單列（任務、簽到說明、道具） */
+.row-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 11px;
+  background: var(--cream); border-left: var(--px) solid var(--sky);
+}
+.row-item .right { margin-left: auto; }
