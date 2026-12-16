@@ -150,7 +150,7 @@ function drawBeast() {
     return;
   }
   UI.renderBeast(box, id, b.stage, b.mood);
-  $("#homeBeastName").textContent = BEAST_MAP[id].name + "・" + Beasts.nameOf(id);
+    $("#homeBeastName").textContent = (b.stage > 1 ? BEAST_MAP[id].name + "・" : "") + Beasts.nameOf(id);
   UI.setBar($("#barHunger"), b.hunger); UI.setBar($("#barMood"), b.mood);
 }
 $("#btnEgg").onclick = () => {
