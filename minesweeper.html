@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#2d1b4e">
-<title>多人踩地雷・魔界派對</title>
+<meta name="theme-color" content="#bfe6ff">
+<title>多人踩地雷・四季靈島派對大廳</title>
 <link rel="stylesheet" href="common.css">
 </head>
 <body>
@@ -26,7 +26,7 @@
       <span class="badge" id="timerBox">⏱ --</span>
     </div>
     <p id="turnMsg" style="margin:10px 0 0"></p>
-    <p id="freezeMsg" class="hidden" style="margin:6px 0 0;color:var(--berry)"></p>
+    <p id="freezeMsg" class="hidden" style="margin:6px 0 0;color:var(--coral-dark)"></p>
     <p id="syncMsg" class="dim hidden" style="margin:6px 0 0">重新連線中…</p>
   </div>
 
@@ -181,7 +181,7 @@ const DIFF_IDS = Object.keys(DIFF_CFG);
 let ctx = null, G = null, remote, finished = false, myTaps = 0, lastPlayers = [];
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const rulesOf = (mode) => (has(RULES, mode) ? RULES[mode] : RULES.coop);
+const msRulesOf = (mode) => (has(RULES, mode) ? RULES[mode] : RULES.coop);
 const cfgOf = (s) => DIFF_CFG[DIFF_IDS.includes(s.diff) ? s.diff : "easy"];
 const myId = () => Store.get().profile.id;
 const endGame = (s, result, now) => { s.status = result; s.t1 = now; };
@@ -205,7 +205,7 @@ const RULES = {
 function newState(c, n) {
   const s = { round: c.round, seed: c.seed, mode: c.mode, diff: c.diff, timeLimit: c.timeLimit || 0,
     status: "play", view: emptyView(DIFF_CFG[c.diff]), mines: "", contrib: {}, last: -1, t0: 0, t1: 0 };
-  rulesOf(c.mode).init(s, n);
+  msRulesOf(c.mode).init(s, n);
   return s;
 }
 
@@ -213,8 +213,8 @@ function newState(c, n) {
    單人直接呼叫；多人放進 Net.updateState 的 transaction 裡，所以不能有副作用 */
 function applyMove(st, mv, pid, now) {
     if (st.status !== "play") return st;
-  if (mv.t === "timeup") { const U = rulesOf(st.mode).timeup; return U ? U(st, now) : st; }
-  const R = rulesOf(st.mode), cfg = cfgOf(st);
+  if (mv.t === "timeup") { const U = msRulesOf(st.mode).timeup; return U ? U(st, now) : st; }
+  const R = msRulesOf(st.mode), cfg = cfgOf(st);
   if (R.allow && !R.allow(st, pid, mv, now)) return st;
   const s = JSON.parse(JSON.stringify(st));
   s.contrib = s.contrib || {}; // Firebase 會丟掉空物件，讀回來可能是 undefined
@@ -262,7 +262,7 @@ const END_TXT = { won: "🎉 清除成功！", lost: "💥 挑戰失敗…", ove
 
 function render() {
   if (!G || !ctx) return;
-  const R = rulesOf(G.mode);
+  const R = msRulesOf(G.mode);
   paintBoard(G.view, G.mines || null, { last: G.last, reveal: G.status !== "play" });
   const boomed = G.mines ? [...G.mines].filter((m, i) => m === "1" && G.view[i] === "o").length : 0;
   $("#minesLeft").textContent = "💣 " + (CFG.mines - countFlags(G.view) - boomed);
@@ -283,7 +283,7 @@ function render() {
 
 function drawTimer() {
   if (!G) return;
-  const R = rulesOf(G.mode), now = Date.now();
+  const R = msRulesOf(G.mode), now = Date.now();
   const sec = R.clock ? R.clock(G, now) : G.t0 ? Math.max(0, Math.floor(((G.t1 || now) - G.t0) / 1000)) : 0;
   $("#timerBox").textContent = "⏱ " + fmtClock(sec);
 }
@@ -291,7 +291,7 @@ setInterval(drawTimer, 500);
 
 function renderPlayers(list) {
   lastPlayers = list;
-  const R = rulesOf(G ? G.mode : "coop");
+  const R = msRulesOf(G ? G.mode : "coop");
   $("#playerList").innerHTML = list.map((p) =>
     '<li class="' + (p.me ? "me " : "") + (p.online ? "" : "offline ") + (p.host ? "host" : "") + '">' +
     "<span>" + esc(PET_STAGES[p.petStage] ? PET_STAGES[p.petStage].emoji : "🥚") + " " + esc(p.nick || "???") + "</span>" +
@@ -427,7 +427,7 @@ RULES.timed = {
 /* 每 0.5 秒：凍結倒數、棋盤變灰、倒數文字、時間到時送出 timeup */
 function tickUI() {
   if (!G || !ctx) return;
-  const R = rulesOf(G.mode), now = Date.now(), pid = myId(), play = G.status === "play";
+  const R = msRulesOf(G.mode), now = Date.now(), pid = myId(), play = G.status === "play";
   const until = play && G.frozen ? G.frozen[pid] || 0 : 0;
   const fr = until > now ? Math.ceil((until - now) / 1000) : 0;
   $("#freezeMsg").classList.toggle("hidden", !fr);
