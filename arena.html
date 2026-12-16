@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#bfe6ff">
+<title>神獸擂台・四季靈島派對大廳</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main class="app">
+  <div id="topbar"></div>
+
+  <!-- ===== 標題列：離開 / 房號 ===== -->
+  <div class="btn-row">
+    <button id="btnExit" class="btn ghost">↩ 離開</button>
+    <span id="roomTag" class="room-code hidden" style="font-size:14px;letter-spacing:4px"></span>
+  </div>
+  <h1 class="center">⚔️ 神獸擂台</h1>
+
+  <!-- ===== 狀態訊息（等待對手、階段校正、斷線重連） ===== -->
+  <div class="pbox center">
+    <p id="infoMsg" style="margin:0">連線中…</p>
+    <p id="stageNote" class="dim hidden" style="margin:6px 0 0"></p>
+    <p id="syncMsg" class="dim hidden" style="margin:6px 0 0">重新連線中…</p>
+  </div>
+
+  <!-- ===== 戰場：左邊是你、右邊是對手（對手圖片會自動左右翻轉面向你） ===== -->
+  <div class="arena-field" id="field">
+    <div class="fighter you" id="youBox">
+      <div class="name" id="youName">你</div>
+      <div class="bar hp" id="youBar"><i></i></div>
+      <div class="hpnum" id="youHp">--</div>
+      <div class="sprite" id="youSprite"></div>
+      <div class="status" id="youStatus"></div>
+    </div>
+    <div class="fighter foe" id="foeBox">
+      <div class="name" id="foeName">對手</div>
+      <div class="bar hp" id="foeBar"><i></i></div>
+      <div class="hpnum" id="foeHp">--</div>
+      <div class="sprite" id="foeSprite"></div>
+      <div class="status" id="foeStatus"></div>
+    </div>
+  </div>
+
+  <!-- ===== 回合與倒數 ===== -->
+  <div class="turn-timer">
+    <span id="turnNo">第 - 回合</span>　<span id="timerText"></span>
+    <div class="bar exp" id="timerBar"><i></i></div>
+  </div>
+
+  <!-- ===== 出招區：技能格 + 普攻 + 防禦 ===== -->
+  <div class="pbox" id="movePanel">
+    <div class="skill-grid" id="skillGrid"></div>
+    <p class="dim center" id="moveDesc">選擇要使用的招式</p>
+    <button id="btnConfirm" class="btn coral block disabled">⚔️ 確定出招</button>
+  </div>
+
+  <!-- ===== 戰況紀錄（最近幾行，方便看不到動畫時也能知道發生什麼事） ===== -->
+  <div class="pbox">
+    <div class="ribbon sky">戰況</div>
+    <ul class="players" id="logList"></ul>
+  </div>
+
+  <!-- ===== 結算（戰鬥結束才顯示） ===== -->
+  <div class="pbox fancy hidden" id="resultBox" data-deco="🏆">
+    <div class="ribbon coral" id="resultTitle">結果</div>
+    <div id="resultBody"></div>
+    <div class="btn-row">
+      <button id="btnAgain" class="btn coral">🔁 再戰一場</button>
+      <button id="btnLobby" class="btn sun">🏠 回大廳</button>
+    </div>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="battle.js"></script>
+<script>
+/* ↓↓↓ 第 2～5 批的程式碼接在這一行下面 ↓↓↓ */
+/* ===== arena.html (2/5) 啟動 / 進房 / 搶座位 / 驗證對手快照 / 開局 ===== */
+const $ = UI.$;
+let ctx = null, seat = null, duel = {}, B = null, started = false, over = false, matchTok = 0;
+let selected = null, locked = false, turnStartAt = 0, lastApplied = 0;
+const foeSeat = () => (seat === "a" ? "b" : "a");
+const hook = (name, ...a) => (typeof window[name] === "function" ? window[name](...a) : undefined); // 呼叫後面批次才定義的函式（還沒貼到也不會報錯）
+const toLobby = (msg, ms) => { if (msg) UI.toast(msg, false, ms || 1800); setTimeout(() => { location.href = "index.html"; }, ms || 1200); };
+const setInfo = (t) => { $("#infoMsg").textContent = t; };
+const nickOf = (id) => { const p = Net.players().find((x) => x.id === id); return (p && p.nick) || "旅人"; };
+
+/* 出招與定案的字串格式：pa/pb = "回合:招式"、c = "1:A1|ATK;2:DEF|N05"（累積所有回合，斷線重連時可以從頭重播） */
+const parsePick = (s, turn) => { const m = /^(\d+):(\w+)$/.exec(s || ""); return m && Number(m[1]) === turn ? m[2] : null; };
+const parseLog = (s) => String(s || "").split(";").map((x) => /^(\d+):(\w+)\|(\w+)$/.exec(x)).filter(Boolean).map((m) => ({ turn: Number(m[1]), a: m[2], b: m[3] }));
+
+/* 清空戰場（每次新的一場開始前呼叫） */
+function resetField() {
+  ["you", "foe"].forEach((k) => {
+    $("#" + k + "Name").textContent = k === "you" ? "你" : "對手"; $("#" + k + "Hp").textContent = "--";
+    $("#" + k + "Bar").style.setProperty("--v", 0); $("#" + k + "Bar").classList.remove("low");
+    $("#" + k + "Sprite").innerHTML = ""; $("#" + k + "Status").textContent = "";
+  });
+  $("#skillGrid").innerHTML = ""; $("#logList").innerHTML = ""; $("#stageNote").classList.add("hidden");
+  $("#turnNo").textContent = "第 - 回合"; $("#timerText").textContent = ""; $("#timerBar").style.setProperty("--v", 0);
+  $("#moveDesc").textContent = "選擇要使用的招式"; $("#btnConfirm").classList.add("disabled");
+}
+
+async function init() {
+  UI.boot(); UI.mountTopbar($("#topbar"));
+  if (!Net.ready()) return toLobby("尚未連線，回大廳");
+  const code = await Net.resume();
+  if (!code) return toLobby("找不到房間，回大廳");
+  $("#roomTag").textContent = code; $("#roomTag").classList.remove("hidden");
+  Net.onPlayers(() => hook("onPlayersChange"));
+  Net.onMeta(onMeta);
+  Net.onResync(() => hook("resync")); // 切回分頁或網路恢復：第 3 批補上
+}
+
+function onMeta(m) {
+  if (!m) return toLobby("房間已關閉");
+  if (m.game !== "arena") return toLobby("這不是擂台房");
+  if (String(m.ver) !== NET_VER) return toLobby("遊戲版本不同，請重新整理頁面後再試", 2500);
+  if (ctx && ctx.round === (m.round || 0)) return; // 同一場：只有房主開新局（回合數增加）才需要重建
+  if (m.status !== "playing" && !over) return toLobby("擂台還沒開始，回大廳");
+  newMatch(m);
+}
+
+/* 新的一場：重設所有狀態 → 出戰快照 → 搶座位（A 或 B）→ 監聽 duel 節點 */
+async function newMatch(m) {
+  const tok = ++matchTok;
+  hook("stopTurnTimers");
+  ctx = { round: m.round || 0, seed: m.seed };
+  seat = null; duel = {}; B = null; started = false; over = false; selected = null; locked = false; lastApplied = 0;
+  Net.stopDuel(); $("#resultBox").classList.add("hidden"); resetField();
+  const snap = Beasts.snapshot(Store.get().activeId);
+  if (!snap) return toLobby("你的靈獸還不能出戰（要幼年期以上，並學會至少 1 個技能）", 2500);
+  setInfo("進入擂台中…");
+  try { seat = await Net.joinDuel(snap); }
+  catch (e) { if (tok === matchTok) setInfo(e && e.message === "room-full" ? "這場擂台已經滿員了" : "進入擂台失敗，請回大廳重試"); return; }
+  if (tok !== matchTok) return; // 等待期間房主又開了新的一場，這一場作廢
+  setInfo("等待對手進場…");
+  Net.watchDuel((d) => { if (tok === matchTok) onDuel(d); });
+}
+
+function onDuel(d) {
+  duel = d || {};
+  if (!started && !over) tryStart();
+  if (started) hook("onDuelUpdate"); // 第 3 批：處理對手出招、定案、逾時
+}
+
+/* 雙方快照都到了才開局。對手送來的字串一律重新驗證（神獸編號、階段、特訓上限、技能代號） */
+function tryStart() {
+  const d = duel;
+  if (!d.ua || !d.ub || !d.fa || !d.fb) return;
+  seat = Net.seatOf(d);
+  if (!seat) return setInfo("這場擂台已經滿員了");
+  const sa = parseSnapshot(d.fa), sb = parseSnapshot(d.fb);
+  if (!sa || !sb) { over = true; setInfo("對手的出戰資料無效，這場取消。請回大廳重新開始"); return; }
+  B = newBattle(sa, sb, ctx.seed, nickOf(d.ua), nickOf(d.ub));
+    started = true; lastApplied = 0; ctx.t0 = Date.now();
+  if (sa.stage !== sb.stage) { // 階段校正：雙方都用較低階段的倍率、特訓上限與技能格數
+    $("#stageNote").textContent = "雙方階段不同，已校正為「" + STAGE_NAME[B.stage - 1] + "」（技能只能用前 " + SKILL_SLOTS[B.stage] + " 格）";
+    $("#stageNote").classList.remove("hidden");
+  }
+  setInfo("對戰開始！⚔️");
+  hook("renderField"); hook("beginTurn"); // 第 4、3 批：畫出戰場、開始第 1 回合
+}
+
+/* ===== arena.html (3/5) 每回合流程：選招 / 出招 / 定案 / 逾時 / 重播 ===== */
+let tickId = 0, commitTimer = 0, committingTurn = 0, fallbackAt = 0, pumping = false;
+
+function stopTurnTimers() { clearInterval(tickId); clearTimeout(commitTimer); tickId = 0; commitTimer = 0; }
+function descOf(id) {
+  if (id === "ATK") return ACT_ATTACK.desc;
+  if (id === "DEF") return ACT_DEFEND.desc;
+  const sk = resolveSkill(id, B[seat].id);
+  return sk ? sk.desc : "";
+}
+
+/* 出招區：技能格在前、普攻與防禦在後。冷卻中或已送出的按鈕變灰 */
+function renderMoves() {
+  if (!B) return;
+  const f = B[seat], list = legalMoves(f), mv = list.filter((m) => m.skill).concat(list.filter((m) => !m.skill));
+  $("#skillGrid").innerHTML = mv.map((m) => {
+    let label = esc(m.name), sub = m.id === "ATK" ? "100% 傷害" : "減傷＋回血";
+    if (m.skill) {
+      const sk = resolveSkill(m.id, f.id);
+      label = (sk.tier === "native" ? (sk.bonus ? "🌟" : "📖") : AFF_ICON[sk.aff]) + " " + esc(sk.name);
+      sub = m.cd > 0 ? "冷卻中 " + m.cd : "冷卻 " + sk.cd;
+    }
+    const off = locked || !m.ok;
+    return '<button class="btn skill-btn' + (off ? " ghost disabled" : "") + (selected === m.id ? " picked" : "") + '" data-m="' + m.id + '">' + label + '<span class="cd">' + sub + "</span></button>";
+  }).join("");
+  $("#moveDesc").textContent = f.stun ? "💫 你被暈眩了，這回合無法行動" : selected ? descOf(selected) : "選擇要使用的招式";
+  const ready = !!selected && !locked;
+  $("#btnConfirm").classList.toggle("disabled", !ready);
+  $("#btnConfirm").textContent = locked ? "⏳ 等待對手出招…" : "⚔️ 確定出招";
+}
+$("#skillGrid").onclick = (e) => {
+  const b = e.target.closest("[data-m]"); if (!b || !started || over) return;
+  if (locked) return UI.toast("已經出招了，等對手一下");
+  if (b.classList.contains("disabled")) return UI.toast("這招還在冷卻中");
+  selected = b.dataset.m; renderMoves();
+};
+$("#btnConfirm").onclick = () => { if (selected && !locked) lockPick(selected); };
+
+/* 送出我的招式（寫入 pa 或 pb）。送出後就不能改 */
+function lockPick(move) {
+  if (!started || over || locked) return;
+  const turn = B.turn; locked = true; selected = move; renderMoves();
+  Promise.resolve(Net.pickMove(seat, turn, move)).catch(() => {
+    if (B && B.turn === turn && !over) { locked = false; renderMoves(); UI.toast("送出失敗，請再試一次"); }
+  });
+  checkCommit();
+}
+
+/* 開始一個回合：重設選擇、開始倒數。如果我之前已經出過招（重新整理後回來）就還原成已出招 */
+function beginTurn() {
+  if (!started || over) return;
+  stopTurnTimers(); committingTurn = 0; fallbackAt = 0;
+  selected = null; locked = false; turnStartAt = Date.now();
+  $("#turnNo").textContent = "第 " + B.turn + " 回合" + (B.turn >= BATTLE.suddenFrom ? "　🌪 天氣加劇中" : "");
+  const mine = parsePick(duel["p" + seat], B.turn);
+  if (mine && isLegalMove(B[seat], mine)) { selected = mine; locked = true; }
+  else if (B[seat].stun) { selected = "ATK"; lockPick("ATK"); } // 暈眩：這回合出什麼都沒用，直接送出，省得讓對手空等
+  renderMoves();
+  tickId = setInterval(tickTurn, 250); tickTurn();
+}
+const isLegalMove = (f, id) => legalMoves(f).some((m) => m.id === id && m.ok);
+
+/* 倒數與逾時：時間到自動送出你選的招（沒選就代打）；再過一小段時間還沒定案，就代對手定案 */
+function tickTurn() {
+  if (!started || over || !B) return;
+  const elapsed = Date.now() - turnStartAt, left = BATTLE.turnMs - elapsed;
+  $("#timerText").textContent = left > 0 ? "⏱ " + Math.ceil(left / 1000) + " 秒" : "⏱ 時間到";
+  $("#timerBar").style.setProperty("--v", Math.max(0, (left / BATTLE.turnMs) * 100));
+  if (left <= 0 && !locked) lockPick(selected && isLegalMove(B[seat], selected) ? selected : autoMove(B[seat]));
+  const grace = 2500 + (seat === "b" ? 1200 : 0); // 座位 B 晚一點動手，減少兩邊同時寫入
+  if (elapsed > BATTLE.turnMs + grace && Date.now() - fallbackAt > 3000 && !pumping && !parseLog(duel.c).some((x) => x.turn === B.turn)) {
+    fallbackAt = Date.now(); // 對手超時沒出招（斷線、切走分頁）：用他的代打招式定案，先寫的人生效
+    const a = parsePick(duel.pa, B.turn) || autoMove(B.a), b = parsePick(duel.pb, B.turn) || autoMove(B.b);
+    Promise.resolve(Net.commitTurn(B.turn, a, b)).catch(() => {});
+  }
+}
+
+/* 雙方都出招了：由座位 A 立刻定案，座位 B 等一下才補位（transaction 保證只有一邊生效） */
+function checkCommit() {
+  if (!started || over || pumping || committingTurn === B.turn) return;
+  const turn = B.turn, a = parsePick(duel.pa, turn), b = parsePick(duel.pb, turn);
+  if (!a || !b || parseLog(duel.c).some((x) => x.turn === turn)) return;
+  committingTurn = turn;
+  commitTimer = setTimeout(() => {
+    if (started && !over && B.turn === turn) Promise.resolve(Net.commitTurn(turn, a, b)).catch(() => { committingTurn = 0; });
+  }, seat === "a" ? 0 : 1200);
+}
+
+/* duel 節點有任何變動都會進來：先套用已定案的回合，再看要不要定案 */
+function onDuelUpdate() { pump(); checkCommit(); hook("checkRes"); }
+
+/* 套用已定案的回合。落後好幾回合（重新整理、切走分頁回來）就靜默快轉，只有最後一回合播動畫 */
+async function pump() {
+  if (pumping) return; pumping = true; let applied = false;
+  try {
+    for (;;) {
+      if (!started || over || B.over) break; // 分出勝負後就不再套用
+      const log = parseLog(duel.c), e = log.find((x) => x.turn === B.turn);
+      if (!e) break;
+      const r = playTurn(B, e.a, e.b); B = r.B; applied = true;
+      if (!log.some((x) => x.turn > e.turn)) await hook("animateTurn", r.ev, B); // 第 4 批：播放這一回合的演出
+    }
+  } finally { pumping = false; }
+  if (!applied || !started) return;
+  hook("renderField");
+  if (B.over) { over = true; stopTurnTimers(); hook("endMatch"); } else { beginTurn(); checkCommit(); }
+}
+
+/* 切回分頁或網路恢復：Firebase 會自動補資料，這裡只要顯示提示並重新檢查一次 */
+function resync() {
+  $("#syncMsg").classList.remove("hidden"); onDuelUpdate();
+  setTimeout(() => $("#syncMsg").classList.add("hidden"), 1200);
+}
+
+/* ===== arena.html (4/5) 演出：戰場繪製 / 事件播放 / 本命技演出 / 戰況紀錄 ===== */
+let shown = { a: 0, b: 0 }; // 畫面上顯示的血量（演出時隨事件逐步變動，回合結束再對齊實際狀態）
+const keyOf = (s) => (s === seat ? "you" : "foe");
+const boxOf = (s) => $("#" + keyOf(s) + "Box");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const whoName = (s) => (s === seat ? "你" : B[s].nick || "對手");
+
+/* 狀態小圖示：🔥灼燒 💫暈眩 🔒封印 🛡護盾 ✨反傷 💔易傷 ⛓韌性（暫時免疫控制） ⚔️🔰💨 + ↑↓ = 攻擊／防禦／速度增減 */
+function statusText(f) {
+  const s = [];
+  if (f.burn > 0) s.push("🔥"); if (f.stun) s.push("💫"); if (f.silence) s.push("🔒");
+  if (shieldTotal(f) > 0) s.push("🛡"); if (f.reflect) s.push("✨"); if (f.vuln) s.push("💔"); if (f.tough > 0) s.push("⛓");
+  [["atk", "⚔️"], ["def", "🔰"], ["spd", "💨"]].forEach(([k, ic]) => { const p = modPct(f, k); if (p > 0) s.push(ic + "↑"); else if (p < 0) s.push(ic + "↓"); });
+  return s.join("");
+}
+function drawHp(s) { // 依 shown[s] 更新血條與數字
+  const f = B[s], k = keyOf(s), hp = Math.max(0, Math.min(f.maxHp, shown[s]));
+  UI.setBar($("#" + k + "Bar"), (hp / f.maxHp) * 100);
+  const sh = shieldTotal(f);
+  $("#" + k + "Hp").textContent = Math.ceil(hp) + "/" + f.maxHp + (sh > 0 && hp === f.hp ? "　🛡" + sh : "");
+}
+/* 把目前的戰鬥狀態完整畫出來（開局、每回合結束、重播後都會呼叫） */
+function renderField() {
+  if (!B) return;
+  ["a", "b"].forEach((s) => {
+    const f = B[s], k = keyOf(s), sprite = $("#" + k + "Sprite"), sig = f.id + ":" + f.stage;
+    $("#" + k + "Name").textContent = whoName(s) + "・" + BEAST_MAP[f.id].name;
+    if (!sprite.firstChild || sprite.dataset.sig !== sig) { UI.renderBeast(sprite, f.id, f.stage, 80, { still: true }); sprite.dataset.sig = sig; }
+    shown[s] = f.hp; drawHp(s);
+    $("#" + k + "Status").textContent = statusText(f);
+    boxOf(s).classList.toggle("down", f.hp <= 0);
+  });
+  if (started && !over) renderMoves();
+}
+
+/* 戰況紀錄：最新的在最上面，只留 8 行 */
+function addLog(t) {
+  const ul = $("#logList"), li = document.createElement("li"); li.textContent = t; ul.insertBefore(li, ul.firstChild);
+  while (ul.children.length > 8) ul.lastChild.remove();
+}
+
+/* 本命技全螢幕演出：自己的本命技（有加乘）更華麗，持續約 1.5 秒 */
+function showCutin(s, name, own) {
+  const f = B[s], el = document.createElement("div");
+  el.className = "cutin";
+  el.innerHTML = '<div class="big">' + esc(Beasts.emojiOf(f.id, f.stage)) + '</div><div class="band"><b>' + esc(name) + "</b><small>" +
+    (own ? "🌟 本命加乘！" : "📖 高階技能") + "</small></div>";
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1650);
+  return sleep(1500);
+}
+
+/* 依事件順序播放一個回合：出招 → 傷害／回血／護盾／狀態 → 倒下。分頁在背景時直接跳過動畫 */
+async function animateTurn(ev) {
+  const tok = matchTok;
+  if (document.hidden) { renderField(); return; }
+  const k = ev.length > 16 ? 0.6 : 1; // 事件很多的回合播快一點
+  const wait = (ms) => sleep(ms * k);
+  addLog("—— 第 " + ev[0].n + " 回合 ——");
+  for (const e of ev) {
+    if (tok !== matchTok) return;
+    if (e.k === "use") {
+      const box = boxOf(e.s), name = whoName(e.s);
+      addLog(name + " 使用「" + e.name + "」" + (e.own ? " 🌟" : ""));
+      if (e.nat) await showCutin(e.s, e.name, e.own);
+      else { UI.floatNum(box, e.name, "note"); await wait(350); }
+      box.classList.add(e.s === seat ? "atk-r" : "atk-l"); setTimeout(() => box.classList.remove("atk-r", "atk-l"), 400);
+      await wait(250);
+    } else if (e.k === "dmg") {
+      const box = boxOf(e.s);
+      shown[e.s] = Math.max(0, shown[e.s] - e.n); drawHp(e.s);
+      if (e.abs) UI.floatNum(box, "🛡-" + e.abs, "shield");
+      if (e.n) { UI.floatNum(box, "-" + e.n + (e.crit ? " 暴擊!" : ""), e.crit ? "crit" : ""); UI.pulse(box, "hit", 450); }
+      addLog(whoName(e.s) + (e.refl ? " 受到反傷 " : e.self ? " 自損 " : e.raw ? " 受到持續傷害 " : " 受到 ") + e.n + " 點傷害" + (e.abs ? "（護盾吸收 " + e.abs + "）" : "") + (e.crit ? "【暴擊】" : ""));
+      await wait(420);
+    } else if (e.k === "heal") {
+      shown[e.s] = Math.min(B[e.s].maxHp, shown[e.s] + e.n); drawHp(e.s);
+      UI.floatNum(boxOf(e.s), "+" + e.n, "heal"); UI.pulse(boxOf(e.s), "heal", 450);
+      addLog(whoName(e.s) + " 回復 " + e.n + " 點生命"); await wait(380);
+    } else if (e.k === "shield") {
+      UI.floatNum(boxOf(e.s), "🛡+" + e.n, "shield"); addLog(whoName(e.s) + " 獲得 " + e.n + " 點護盾"); await wait(350);
+    } else if (e.k === "note") {
+      UI.floatNum(boxOf(e.s), e.t, "note"); addLog(whoName(e.s) + "：" + e.t); await wait(300);
+    } else if (e.k === "skip") {
+      UI.floatNum(boxOf(e.s), "💫", "note"); addLog(whoName(e.s) + " " + e.t); await wait(450);
+    } else if (e.k === "weather") {
+      addLog("🌪 天氣加劇：雙方都在損失生命"); await wait(300);
+    } else if (e.k === "down") {
+      boxOf(e.s).classList.add("down"); addLog(whoName(e.s) + " 倒下了…"); await wait(600);
+    }
+  }
+  if (tok === matchTok) renderField();
+}
+
+/* ===== arena.html (5/5) 結算 / 發獎 / 再戰 / 認輸 / 對手離線 ===== */
+let offlineSince = 0;
+const REASON_TXT = { "too-short": "這場太短，只給安慰金", "rapid-restart": "短時間內連續對戰，獎勵減半", "arena-cap": "今天的擂台獎勵場次（8 場）已用完",
+  "no-play": "沒有實際對戰，沒有獎勵", duplicate: "這一場的獎勵已經領過了" };
+const END_TXT = { ko: "擊倒對手", timeup: "時間到，比較剩餘血量", draw: "雙方同時倒下", forfeit: "對手認輸或離線" };
+const myUid = () => Store.get().profile.id;
+
+function rewardLines(r) {
+  if (r.reason === "duplicate") return [REASON_TXT.duplicate];
+  if (r.tier === "none") return [REASON_TXT[String(r.reason).split(",")[0]] || "沒有獎勵"];
+  const g = r.granted, items = Object.keys(g.item).map((k) => SHOP[k].emoji + SHOP[k].name + " ×" + g.item[k]);
+  const out = ["🪙 +" + g.coins + (g.exp ? "　⭐ +" + g.exp + " EXP" : "") + (items.length ? "　" + items.join("　") : "")];
+  String(r.reason || "").split(",").filter(Boolean).forEach((k) => { if (REASON_TXT[k]) out.push("⚠ " + REASON_TXT[k]); });
+  if (r.tier === "full" && g.coins === 0) out.push("⚠ 今天的金幣已達上限");
+  if (r.tier === "full" && g.exp === 0) out.push("⚠ 沒有獲得經驗（靈獸太餓、心情太低，或今日經驗已滿）");
+  return out;
+}
+
+/* 一場結束（分出勝負、時間到、認輸）只會進來一次：發獎、記戰績、顯示結算、房主把房間改回等候 */
+function endMatch() {
+  if (!ctx || ctx.settled) return;
+  ctx.settled = true; over = true; stopTurnTimers();
+  const w = B.winner, draw = w === "", win = w === seat;
+  const winnerUid = draw ? "-" : duel[w === "a" ? "ua" : "ub"];
+  Promise.resolve(Net.postResult(winnerUid + "|" + B.turn + "|" + Math.max(0, B.a.hp) + "-" + Math.max(0, B.b.hp))).catch(() => {});
+  const seconds = Math.max(0, Math.round((Date.now() - (ctx.t0 || Date.now())) / 1000));
+  const r = grantGameReward({ game: "arena", coins: win ? 25 : draw ? 12 : 10, exp: win ? 30 : 15, item: win ? { feed: 1, shard: 1 } : {},
+    playStats: { steps: B.turn, seconds, result: win ? "win" : "lose", roomPlayers: 2, startedAt: ctx.seed, endedAt: ctx.round, contribution: 1 } }); // 以種子與回合當簽章：重新整理後不會重複領獎
+  if (r.reason !== "duplicate") Store.commit((d) => { // 戰績（不是金幣或道具，不經過 Economy）
+    const p = d.beasts[d.activeId]; if (draw) return;
+    if (win) { if (p) p.wins++; d.arena.wins++; d.arena.streak++; } else { if (p) p.losses++; d.arena.losses++; d.arena.streak = 0; }
+  });
+  const me = B[seat], foe = B[foeSeat()];
+  $("#resultTitle").textContent = draw ? "🤝 平手" : win ? "🏆 你贏了！" : "💔 你輸了…";
+  $("#resultBody").innerHTML = '<p class="center">' + esc(END_TXT[B.reason] || "") + "　共 " + B.turn + " 回合</p>" +
+    '<ul class="players"><li class="me"><span>你・' + esc(BEAST_MAP[me.id].name) + '</span><span class="score">' + Math.max(0, me.hp) + "/" + me.maxHp + "</span></li>" +
+    "<li><span>" + esc(whoName(foeSeat())) + "・" + esc(BEAST_MAP[foe.id].name) + '</span><span class="score">' + Math.max(0, foe.hp) + "/" + foe.maxHp + "</span></li></ul>" +
+    "<h3>🎁 獎勵</h3>" + rewardLines(r).map((t) => "<p>" + esc(t) + "</p>").join("");
+  $("#resultBox").classList.remove("hidden"); $("#timerText").textContent = ""; $("#btnConfirm").classList.add("disabled");
+  setInfo(draw ? "平手！" : win ? "你贏了！🎉" : "再接再厲！");
+  refreshAgain(); $("#resultBox").scrollIntoView({ behavior: "smooth", block: "center" });
+  const m = Net.meta(); // 房主把房間改回等候，大家回大廳就能再開一場
+  if (Net.isHost() && m && m.status === "playing" && (m.round || 0) === ctx.round) Promise.resolve(Net.setMeta({ status: "lobby" })).catch(() => {});
+}
+
+/* 認輸或對手離線：寫入 res = "ff:輸的人的 uid"，另一邊的頁面看到就直接判贏。本機這邊同步結束 */
+function finishByForfeit(loserSeat) {
+  if (!started || over) return;
+  B.winner = loserSeat === "a" ? "b" : "a"; B.reason = "forfeit"; B.over = true; stopTurnTimers();
+  renderField(); endMatch();
+}
+function checkRes() { // 由第 3 批的 onDuelUpdate 呼叫
+  const r = String(duel.res || "");
+  if (!started || over || r.slice(0, 3) !== "ff:") return;
+  const loser = r.slice(3);
+  if (loser === myUid()) return; // 自己認輸寫的標記，自己不用處理（頁面馬上就要離開）
+  if (loser === duel.ua) finishByForfeit("a"); else if (loser === duel.ub) finishByForfeit("b");
+}
+function onPlayersChange() { // 對手離線提示；超過 40 秒沒回來就判你獲勝
+  if (!started || over) return;
+  const foeUid = duel[foeSeat() === "a" ? "ua" : "ub"], p = Net.players().find((x) => x.id === foeUid);
+  if (!p || !p.online) { if (!offlineSince) offlineSince = Date.now(); setInfo("對手離線中…（40 秒沒回來會判你獲勝，期間由系統代打）"); }
+  else if (offlineSince) { offlineSince = 0; setInfo("對戰進行中 ⚔️"); }
+}
+function checkOffline() {
+  if (!offlineSince || !started || over || Date.now() - offlineSince < 40e3) return;
+  const foeUid = duel[foeSeat() === "a" ? "ua" : "ub"];
+  Promise.resolve(Net.postResult("ff:" + foeUid)).catch(() => {});
+  finishByForfeit(foeSeat());
+}
+
+/* 再戰一場：只有房主能開；回合數 +1，所有人的頁面會自動換局 */
+function refreshAgain() {
+  const b = $("#btnAgain"), wait = !Net.isHost();
+  b.textContent = wait ? "⏳ 等房主開新局" : "🔁 再戰一場"; b.classList.toggle("disabled", wait);
+}
+$("#btnAgain").onclick = () => {
+  if (!Net.isHost()) return UI.toast("請等房主開新局");
+  if (Net.players().filter((p) => p.online).length < 2) return UI.toast("對手已經離開了");
+  const m = Net.meta();
+  Promise.resolve(Net.resetDuel()).then(() => Net.setMeta({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) }))
+    .catch(() => UI.toast("開新局失敗，請再試一次"));
+};
+$("#btnLobby").onclick = () => { location.href = "index.html"; }; // 房號還在，大廳會自動回到等候室
+
+/* 離開：戰鬥中離開視為認輸（記一敗、不發獎勵），並通知對手 */
+$("#btnExit").onclick = async () => {
+  if (started && !over && B) {
+    if (!(await UI.confirmBox("離開擂台", "戰鬥中離開視為認輸，確定要離開嗎？"))) return;
+    ctx.settled = true; // 這場由我自己認輸處理，不要再進入一般結算
+    await Promise.resolve(Net.postResult("ff:" + myUid())).catch(() => {});
+    Store.commit((d) => { const p = d.beasts[d.activeId]; if (p) p.losses++; d.arena.losses++; d.arena.streak = 0; });
+  }
+  await Net.leave(); location.href = "index.html";
+};
+
+setInterval(checkOffline, 2000);
+setInterval(() => { if (!$("#resultBox").classList.contains("hidden")) refreshAgain(); }, 1000);
+init();
+</script>
+</body>
+</html>

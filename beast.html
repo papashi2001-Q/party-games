@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe6ff">
+<title>靈獸島・四季靈島派對大廳</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<main class="app">
+  <div id="topbar"></div>
+  <div class="btn-row"><a href="index.html" class="btn ghost">↩ 回大廳</a></div>
+  <h1 class="center">🐾 靈獸島</h1>
+
+  <!-- 12 隻靈獸切換列：還沒擁有的顯示灰色剪影 -->
+  <div class="beast-bar" id="beastBar"></div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="care">🤲 照顧</button>
+    <button class="tab" data-t="train">💪 特訓</button>
+    <button class="tab" data-t="skill">📖 技能</button>
+    <button class="tab" data-t="shop">🛒 商店</button>
+    <button class="tab" data-t="dex">📔 圖鑑</button>
+  </div>
+
+  <!-- ===== 頁籤 1：照顧 ===== -->
+  <section class="tab-page on" id="tab-care">
+    <div class="pbox fancy sky" data-deco="🌼">
+      <div class="beast-stage" id="beastStage"></div>
+      <p class="center" id="beastName"></p>
+      <p class="center dim" id="beastSay"></p>
+      <button id="btnSetActive" class="btn sun block hidden" style="margin-bottom:10px">⭐ 設為前台靈獸</button>
+      <label class="dim">🍓 飽食度 <span id="vHunger"></span></label><div class="bar hunger" id="barHunger"><i></i></div>
+      <label class="dim">💗 心情值 <span id="vMood"></span></label><div class="bar mood" id="barMood"><i></i></div>
+      <label class="dim">🧼 整潔度 <span id="vClean"></span></label><div class="bar clean" id="barClean"><i></i></div>
+      <label class="dim">💞 親密度 <span id="vBond"></span></label><div class="bar mood" id="barBond"><i></i></div>
+      <label class="dim">⭐ 經驗值 <span id="vExp"></span></label><div class="bar exp" id="barExp"><i></i></div>
+    </div>
+
+    <div class="pbox">
+      <div class="ribbon grass">照顧牠</div>
+      <div class="btn-row">
+        <button id="btnFeed" class="btn coral">🍓 餵食 <small id="nFeed"></small></button>
+        <button id="btnPat" class="btn">💗 撫摸</button>
+        <button id="btnClean" class="btn grass">🧼 清潔 <small id="nBrush"></small></button>
+      </div>
+      <p class="dim" id="lowWarn"></p>
+    </div>
+
+    <div class="pbox">
+      <div class="ribbon sky">能力</div>
+      <div id="statBox"></div>
+      <p class="dim" id="statNote"></p>
+    </div>
+
+    <div class="pbox fancy" data-deco="✨">
+      <div class="ribbon">進化條件</div>
+      <div id="evoList"></div>
+      <button id="btnEvolve" class="btn sun block">🔮 進化</button>
+    </div>
+  </section>
+
+  <!-- ===== 頁籤 2：特訓（小遊戲本體在 training.js） ===== -->
+  <section class="tab-page" id="tab-train">
+    <div id="trainMenu">
+      <div class="pbox fancy" data-deco="💪">
+        <div class="ribbon coral">特訓與互動</div>
+        <p class="dim">每項每天前 4 次有效，成績越好，能力和經驗越多。每次會消耗飽食度。</p>
+        <div class="grid" id="trainGrid"></div>
+        <p class="dim" id="trainWarn"></p>
+      </div>
+    </div>
+    <div id="trainStage" class="hidden">
+      <div class="pbox">
+        <div class="train-hud"><span id="trainTitle"></span><span id="trainScore"></span></div>
+        <div class="train-area" id="trainArea"></div>
+        <div id="trainControls"></div>
+        <button id="btnTrainQuit" class="btn ghost block">放棄這次訓練</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 頁籤 3：技能 ===== -->
+  <section class="tab-page" id="tab-skill">
+    <div class="pbox fancy" data-deco="📖">
+      <div class="ribbon coral">技能格</div>
+      <p class="dim" id="slotInfo"></p>
+      <div id="slotList"></div>
+    </div>
+    <div class="pbox hidden" id="pendingBox">
+      <div class="ribbon">新技能！</div>
+      <div id="pendingInfo"></div>
+      <div class="btn-row" id="pendingActions"></div>
+    </div>
+    <div class="pbox">
+      <div class="ribbon sky">技能書</div>
+      <p class="dim">使用技能書有機會學會新技能，失敗了下次成功率會更高。擂台上只能用技能欄前面的格子，順序很重要。</p>
+      <div id="bookList"></div>
+    </div>
+  </section>
+
+  <!-- ===== 頁籤 4：商店 ===== -->
+  <section class="tab-page" id="tab-shop">
+    <div class="pbox">
+      <div class="ribbon">商店</div>
+      <p class="dim">持有金幣：<span id="shopCoins"></span>　玩遊戲、每日簽到就能賺金幣</p>
+      <button id="btnHatch" class="btn sun block" style="margin-bottom:12px">🥚 孵化靈蛋 <small id="nEgg"></small></button>
+      <div class="grid" id="shopGrid"></div>
+    </div>
+    <div class="pbox">
+      <div class="ribbon grass">背包</div>
+      <div id="bagList"></div>
+    </div>
+  </section>
+
+  <!-- ===== 頁籤 5：圖鑑 ===== -->
+  <section class="tab-page" id="tab-dex">
+    <div class="pbox fancy" data-deco="🌟">
+      <div class="ribbon grass">靈獸圖鑑</div>
+      <p class="dim center" id="dexCount"></p>
+      <div class="grid g3" id="dexGrid"></div>
+    </div>
+    <div class="pbox">
+      <div class="ribbon sky">進化紀錄</div>
+      <ul class="players" id="historyList"></ul>
+    </div>
+  </section>
+</main>
+
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="training.js"></script>
+<script>
+/* ↓↓↓ 第 2～5 批的程式碼接在這一行下面 ↓↓↓ */
+/* ===== beast.html (2/5) 啟動 / 頁籤 / 靈獸切換 / 照顧 / 進化 ===== */
+const $ = UI.$;
+UI.boot();
+UI.mountTopbar($("#topbar"));
+let viewId = Store.get().activeId, curTab = "care";
+const isActive = () => !!viewId && viewId === Store.get().activeId;
+const curBeast = () => (viewId ? Store.get().beasts[viewId] : null);
+
+/* 頁籤：網址可以帶 #shop、#skill 等直接開啟對應頁籤 */
+function showTab(k) {
+  curTab = k;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.t === k));
+  document.querySelectorAll(".tab-page").forEach((p) => p.classList.toggle("on", p.id === "tab-" + k));
+  if (k !== "train" && typeof Training !== "undefined" && Training.stop) Training.stop(); // 離開特訓頁就中止小遊戲
+  render();
+}
+$("#tabs").onclick = (e) => { const t = e.target.closest("[data-t]"); if (t) showTab(t.dataset.t); };
+
+/* 靈獸切換列：點已擁有的靈獸 = 查看牠；金框 = 目前查看，⭐ = 前台 */
+function renderBar() {
+  const d = Store.get();
+  $("#beastBar").innerHTML = BEASTS.map((bd) => {
+    const b = d.beasts[bd.id];
+    if (!b) return '<div class="beast-chip locked" title="還沒遇見">❔</div>';
+    return '<div class="beast-chip' + (viewId === bd.id ? " on" : "") + '" data-b="' + bd.id + '" title="' + esc(bd.name) + '">' + esc(Beasts.emojiOf(bd.id, b.stage)) + (d.activeId === bd.id ? "⭐" : "") + "</div>";
+  }).join("");
+}
+$("#beastBar").onclick = (e) => { const c = e.target.closest("[data-b]"); if (c) { viewId = c.dataset.b; render(); } };
+$("#btnSetActive").onclick = () => { const r = Beasts.setActive(viewId); UI.toast(r.msg, r.ok); render(); };
+
+function sayText(b, id) {
+  if (b.hunger < PET_DECAY.lowLine) return "肚子好餓…";
+  if (b.mood < PET_DECAY.lowLine) return "好無聊，想要摸摸…";
+  if (b.dirty >= 70) return "身上臭臭的…";
+  if (b.stage === 1) return "（蛋殼微微晃動著）";
+  return b.stage === 4 ? "我是最強的！" : "「" + BEAST_MAP[id].trait + "」";
+}
+
+function renderCare() {
+  const d = Store.get(), b = curBeast(), btns = ["#btnFeed", "#btnPat", "#btnClean"];
+  $("#nFeed").textContent = "×" + (d.bag.feed || 0); $("#nBrush").textContent = "×" + (d.bag.brush || 0);
+  if (!b) { // 還沒有任何靈獸
+    $("#beastStage").className = "beast-stage egg"; $("#beastStage").textContent = "🥚";
+    $("#beastName").textContent = "還沒有靈獸"; $("#beastSay").textContent = "到商店買一顆靈蛋，再到大廳或商店孵化";
+    btns.forEach((s) => $(s).classList.add("disabled")); $("#btnSetActive").classList.add("hidden");
+    $("#statBox").innerHTML = ""; $("#evoList").innerHTML = '<p class="dim center">孵出靈獸之後，這裡會顯示進化條件</p>'; $("#btnEvolve").classList.add("hidden");
+    ["#barHunger", "#barMood", "#barClean", "#barBond", "#barExp"].forEach((s) => UI.setBar($(s), 0));
+    return;
+  }
+  const bd = BEAST_MAP[viewId], ev = EVOLVE[b.stage], act = isActive();
+  UI.renderBeast($("#beastStage"), viewId, b.stage, b.mood);
+  $("#beastName").textContent = "階段 " + b.stage + "／4・" + (b.stage > 1 ? bd.name + "・" : "") + Beasts.nameOf(viewId); // 蛋殼期不透露是哪一隻
+  $("#beastSay").textContent = sayText(b, viewId);
+  $("#btnSetActive").classList.toggle("hidden", act);
+  UI.setBar($("#barHunger"), b.hunger); $("#vHunger").textContent = Math.round(b.hunger) + "/100";
+  UI.setBar($("#barMood"), b.mood);     $("#vMood").textContent = Math.round(b.mood) + "/100";
+  UI.setBar($("#barClean"), 100 - b.dirty); $("#vClean").textContent = Math.round(100 - b.dirty) + "/100";
+  $("#barBond").style.setProperty("--v", b.bond); $("#vBond").textContent = Math.round(b.bond) + "/100";
+  $("#barExp").style.setProperty("--v", ev ? Math.min(100, (b.exp / ev.exp) * 100) : 100); // 經驗條不用 setBar，避免進度低時閃爍
+  $("#vExp").textContent = ev ? b.exp + "/" + ev.exp : b.exp + "（最終階段）";
+  btns.forEach((s) => $(s).classList.toggle("disabled", !act));
+  $("#lowWarn").textContent = !act ? "這隻正在島上休息，不會變餓，也不會獲得經驗。設為前台才能照顧。"
+    : Beasts.isLow(viewId) ? "⚠ 飽食度或心情太低，暫時無法獲得經驗！"
+    : d.limits.expToday >= ANTI_ABUSE.dailyExp ? "今天的經驗已達上限，明天再來吧～" : b.dirty >= 70 ? "太髒了，心情會掉得比較快" : "";
+  renderStats(b); renderEvo(b);
+  updatePatBtn();
+}
+
+/* 能力表：幼年期以上才有；括號是特訓加成 */
+function renderStats(b) {
+  if (b.stage < 2) { $("#statBox").innerHTML = '<p class="dim center">蛋殼期還沒有能力值，孵化後才會有</p>'; $("#statNote").textContent = ""; return; }
+  const all = calcStats(viewId, b.stage, b.trained), base = calcStats(viewId, b.stage, {});
+  $("#statBox").innerHTML = [["❤️ 生命", "hp"], ["⚔️ 攻擊", "atk"], ["🛡️ 防禦", "def"], ["💨 速度", "spd"]].map(([n, k]) =>
+    '<div class="row-item"><span>' + n + '</span><span class="right">' + all[k] + (all[k] > base[k] ? ' <span class="dim">(+' + (all[k] - base[k]) + " 特訓)</span>" : "") + "</span></div>").join("");
+  $("#statNote").textContent = "特訓上限：攻／防／速各 +" + TRAIN_CAP[b.stage] + "（進化後會提高）　戰績 " + b.wins + " 勝 " + b.losses + " 敗";
+}
+
+/* 進化條件清單：每項一條進度；蛋殼期的進化叫「孵化」 */
+function renderEvo(b) {
+  const req = Beasts.requirements(viewId), btn = $("#btnEvolve");
+  if (!req) { $("#evoList").innerHTML = '<p class="center">🌟 已經是最終階段了！<br><span class="dim">繼續培養牠，去擂台挑戰吧</span></p>'; btn.classList.add("hidden"); return; }
+  btn.classList.remove("hidden"); btn.classList.toggle("disabled", !req.ok);
+  btn.textContent = b.stage === 1 ? "🐣 孵化" : "🔮 進化";
+  $("#evoList").innerHTML = req.list.map((r) => {
+    const txt = r.time ? UI.fmtDur(r.cur) + " / " + UI.fmtDur(r.need) : r.cur + " / " + r.need;
+    return "<div><div>" + (r.ok ? "✅ " : "⬜ ") + r.label + ' <span class="dim">' + txt + '</span></div><div class="bar" style="--v:' + Math.min(100, (r.cur / r.need) * 100) + '"><i></i></div></div>';
+  }).join("");
+}
+
+/* 照顧互動：Beasts 回傳 { ok, msg, exp }，這裡只負責顯示 */
+function act(fn) {
+  if (!isActive()) return UI.toast("先把這隻設為前台靈獸");
+  const r = fn();
+  UI.toast(r.msg + (r.ok && r.exp ? "　+" + r.exp + " EXP" : ""), r.ok);
+  if (r.ok) UI.floatNum($("#beastStage"), r.exp ? "+" + r.exp + " EXP" : "💗", "note");
+  render();
+}
+$("#btnFeed").onclick = () => act(Beasts.feed);
+$("#btnPat").onclick = () => act(Beasts.pat);
+$("#btnClean").onclick = () => act(Beasts.clean);
+function updatePatBtn() {
+  const b = curBeast(); if (!b) return;
+  const left = 60e3 - (Date.now() - (b.lastPat || 0));
+  $("#btnPat").textContent = left > 0 && isActive() ? "💗 撫摸 (" + Math.ceil(left / 1000) + ")" : "💗 撫摸";
+  $("#btnPat").classList.toggle("disabled", !isActive() || left > 0);
+}
+
+$("#btnEvolve").onclick = async () => {
+  if ($("#btnEvolve").classList.contains("disabled")) return UI.toast("進化條件還沒達成");
+  const b = curBeast(), id = viewId, from = Beasts.emojiOf(id, b.stage), hatch = b.stage === 1;
+  if (!(await UI.confirmBox(hatch ? "確定孵化？" : "確定進化？", "會消耗進化道具，經驗值也會歸零喔。"))) return;
+  const r = Beasts.evolve(id);
+  if (!r.ok) return UI.toast(r.msg);
+  render();
+  try { // 閃光動畫；舊瀏覽器不支援就略過
+    await $("#beastStage").animate([{ filter: "brightness(1)" }, { filter: "brightness(4)" }, { filter: "brightness(1)" }], { duration: 250, iterations: 4, easing: "steps(2)" }).finished;
+  } catch (e) {}
+  const bd = BEAST_MAP[id];
+  UI.modal(hatch ? "🐣 孵化成功！" : "✨ 進化成功！", '<p class="center" style="font-size:44px;margin:8px 0">' + esc(from) + " ➜ " + esc(Beasts.emojiOf(id, r.stage)) + "</p>" +
+    '<p class="center">' + esc(r.msg) + "</p>" + (hatch ? '<p class="center">原來是「' + esc(bd.name) + '」！</p><p class="center dim">' + esc(bd.trait) + "</p>" : ""));
+};
+
+/* 總重繪：每個頁籤的 render 函式由後面幾批定義（用 typeof 判斷，沒貼到也不會報錯） */
+function render() {
+  const d = Store.get();
+  if (!viewId || !d.beasts[viewId]) viewId = d.activeId;
+  renderBar(); renderCare();
+  [typeof renderTrain === "function" && renderTrain, typeof renderSkill === "function" && renderSkill,
+   typeof renderShop === "function" && renderShop, typeof renderDex === "function" && renderDex].forEach((f) => f && f());
+}
+const hashTab = location.hash.slice(1);
+if (["care", "train", "skill", "shop", "dex"].includes(hashTab)) showTab(hashTab); else render();
+setInterval(render, 10e3);       // 停留時間與數值定時更新
+setInterval(updatePatBtn, 1e3);  // 撫摸冷卻倒數
+Store.onChange(render);          // 存檔有變動（含其他分頁）就重繪
+/* ===== beast.html (3/5) 技能頁：技能格 / 新技能 / 技能書 ===== */
+const BOOKS = ["bookA", "bookB", "bookC", "bookD", "bookUlt"];
+const unlockStage = (i) => { for (let s = 2; s <= 4; s++) if (SKILL_SLOTS[s] > i) return s; return 4; }; // 第 i 格（從 0 起算）要幾階段才解鎖
+function skillCell(sid, bid) { // 一個技能的說明（本命加乘會顯示 🌟，描述自動換成加乘版）
+  const sk = resolveSkill(sid, bid);
+  const tag = sk.tier === "native" ? (sk.bonus ? "🌟 本命加乘" : "📖 高階・基礎版") : AFF_ICON[sk.aff] + " " + AFF_NAME[sk.aff];
+  return "<b>" + esc(sk.name) + '</b> <span class="badge">' + tag + '</span><br><span class="dim">' + esc(sk.desc) + "　冷卻 " + sk.cd + "</span>";
+}
+
+function renderSkill() {
+  const b = curBeast(), act = isActive(), d = Store.get();
+  if (!b) { $("#slotInfo").textContent = "還沒有靈獸"; $("#slotList").innerHTML = ""; $("#pendingBox").classList.add("hidden"); $("#bookList").innerHTML = ""; return; }
+  const max = Beasts.slotsOf(b.stage);
+  $("#slotInfo").textContent = (b.stage < 2 ? "蛋殼期還沒有技能格，孵化後解鎖。" : "目前可裝備 " + max + " 格（" + STAGE_NAME[b.stage - 1] + "）。") +
+    "擂台只會使用前面的格子，順序很重要。" + (act ? "" : "　要學習或調整技能，請先設為前台。");
+  let h = "";
+  for (let i = 0; i < 4; i++) {
+    if (i < b.skills.length) {
+      const mv = act ? (i > 0 ? '<button class="btn small ghost" data-mv="' + i + ":" + (i - 1) + '">▲</button>' : "") +
+        (i < b.skills.length - 1 ? '<button class="btn small ghost" data-mv="' + i + ":" + (i + 1) + '">▼</button>' : "") : "";
+      h += '<div class="row-item" style="align-items:flex-start"><span>' + (i + 1) + '.</span><span style="flex:1">' + skillCell(b.skills[i], viewId) + '</span><span style="display:flex;gap:4px">' + mv + "</span></div>";
+    } else if (i < max) h += '<div class="row-item" style="opacity:.7"><span>' + (i + 1) + ".</span><span>（空格）用技能書學習新技能</span></div>";
+    else h += '<div class="row-item" style="opacity:.5"><span>' + (i + 1) + ".</span><span>🔒 進化到「" + STAGE_NAME[unlockStage(i) - 1] + "」解鎖</span></div>";
+  }
+  $("#slotList").innerHTML = h;
+
+  const pend = b.pending; $("#pendingBox").classList.toggle("hidden", !pend);
+  if (pend) { // 新技能等你決定：放進空格、覆蓋舊技能，或放棄
+    $("#pendingInfo").innerHTML = '<div class="row-item" style="align-items:flex-start;border-left-color:var(--sun-dark)">' + skillCell(pend, viewId) + "</div>" +
+      '<p class="dim">' + (act ? "要放進哪一格？放棄的話，技能書不會退回。" : "請先把這隻設為前台，再決定新技能。") + "</p>";
+    let a = "";
+    if (act) {
+      if (b.skills.length < max) a += '<button class="btn grass block" data-eq="add">➕ 加入空格</button>';
+      b.skills.forEach((s, i) => { a += '<button class="btn sun block" data-eq="' + i + '">換掉第 ' + (i + 1) + " 格：" + esc(SKILLS[s].name) + "</button>"; });
+      a += '<button class="btn ghost block" data-eq="discard">放棄這個技能</button>';
+    }
+    $("#pendingActions").innerHTML = a;
+  }
+
+  $("#bookList").innerHTML = BOOKS.map((id) => {
+    const it = SHOP[id], n = d.bag[id] || 0, ult = id === "bookUlt", need = ult ? 4 : 2;
+    let info = "持有 " + n + " 本", reason = "";
+    if (!act) reason = "先設為前台"; else if (b.pending) reason = "先決定新技能"; else if (b.stage < need) reason = ult ? "需究極完全體" : "需先孵化"; else if (n < 1) reason = "沒有這本書";
+    if (act && b.stage >= need) { const r = Beasts.bookRate(id); info += "　成功率 " + r.rate + "%" + (r.pity ? "（連敗 " + r.pity + " 次，已加成）" : ""); }
+    const star = !ult && BEAST_MAP[viewId].aff === it.aff ? " ⭐擅長" : "";
+    return '<div class="row-item" style="align-items:flex-start"><span style="flex:1"><b>' + it.emoji + " " + esc(it.name) + "</b>" + star + '<br><span class="dim">' + info +
+      (ult ? "<br>從 12 個本命技中抽 1 個，抽到自己的機率較高（有加乘）" : "") + '</span></span><button class="btn small ' + (reason ? "ghost disabled" : "sun") + '" data-use="' + id + '">' + (reason || "使用") + "</button></div>";
+  }).join("");
+}
+
+/* 調整順序（互換兩格） */
+$("#slotList").onclick = (e) => {
+  const m = e.target.closest("[data-mv]"); if (!m || !isActive()) return;
+  const [from, to] = m.dataset.mv.split(":").map(Number);
+  Beasts.moveSkill(from, to); render();
+};
+/* 決定新技能 */
+$("#pendingActions").onclick = async (e) => {
+  const b = e.target.closest("[data-eq]"); if (!b || !isActive()) return;
+  const k = b.dataset.eq;
+  if (k === "discard" && !(await UI.confirmBox("放棄新技能", "放棄後技能書不會退回，確定嗎？"))) return;
+  const r = k === "discard" ? Beasts.discard() : Beasts.equip(k === "add" ? undefined : Number(k));
+  UI.toast(r.msg, r.ok); render();
+};
+/* 使用技能書：結果會用彈窗顯示；成功時新技能先放在「待決定」區 */
+$("#bookList").onclick = async (e) => {
+  const btn = e.target.closest("[data-use]"); if (!btn) return;
+  if (btn.classList.contains("disabled")) return UI.toast(btn.textContent);
+  const id = btn.dataset.use;
+  if (id === "bookUlt" && !(await UI.confirmBox("使用高階技能書", "成功率 " + Beasts.bookRate(id).rate + "%，不論成敗書都會消耗，要使用嗎？"))) return;
+  const r = Beasts.learn(id);
+  if (!r.ok) return UI.toast(r.msg);
+  render();
+  if (!r.success) return UI.modal("📖 失敗了…", '<p class="center" style="font-size:44px">💨</p><p class="center">這次的成功率是 ' + r.rate + '%</p><p class="center dim">連敗會累積保底，下次成功率更高。</p>' + (r.exp ? '<p class="center">安慰經驗 +' + r.exp + "</p>" : ""));
+  const sk = resolveSkill(r.skillId, viewId);
+  await UI.modal("✨ 學會新技能！", '<div class="row-item" style="align-items:flex-start;border-left-color:var(--sun-dark)">' + skillCell(r.skillId, viewId) + "</div>" +
+    (r.own ? '<p class="center">🌟 抽中自己的本命技！本命加乘生效</p>' : sk.tier === "native" ? '<p class="center dim">這是別隻靈獸的本命技，只有基礎版效果，但仍然很強。</p>' : "") +
+    '<p class="center dim">請到下方決定要放進哪一格。</p>');
+  $("#pendingBox").scrollIntoView({ behavior: "smooth", block: "center" });
+};
+/* ===== beast.html (4/5) 商店 / 背包 / 圖鑑 / 進化紀錄 ===== */
+const eggSoldOut = (d) => Object.keys(d.beasts).length + (d.bag.egg || 0) >= BEASTS.length; // 已擁有 + 背包裡的蛋 ≥ 12 就停售
+const ultLeft = (d) => SHOP.bookUlt.daily - (d.limits.day === Store.today() ? d.limits.ultBuyToday : 0);
+
+function renderShop() {
+  const d = Store.get();
+  $("#shopCoins").textContent = "🪙 " + d.wallet.coins;
+  $("#nEgg").textContent = "×" + (d.bag.egg || 0);
+  $("#btnHatch").classList.toggle("disabled", !(d.bag.egg > 0));
+  $("#shopGrid").innerHTML = Object.entries(SHOP).map(([id, it]) => {
+    const egg = it.special === "egg" && eggSoldOut(d), out = egg || (!!it.daily && ultLeft(d) <= 0);
+    const tip = egg ? "已蒐集齊" : it.daily ? "今日剩 " + Math.max(0, ultLeft(d)) + " 本" : "持有 " + (d.bag[id] || 0);
+    return '<div class="card' + (out ? " locked" : "") + '" data-buy="' + id + '"' + (!out && d.wallet.coins < it.price ? ' style="opacity:.6"' : "") + '><span class="emoji">' + it.emoji + "</span>" +
+      esc(it.name) + '<span class="badge">🪙 ' + it.price + '</span><span class="dim">' + esc(it.desc) + '</span><span class="dim">' + tip + "</span></div>";
+  }).join("");
+  const have = Object.entries(SHOP).filter(([id]) => (d.bag[id] || 0) > 0);
+  $("#bagList").innerHTML = have.length ? have.map(([id, it]) => '<div class="row-item"><span>' + it.emoji + " " + esc(it.name) + '</span><span class="right">×' + d.bag[id] + "</span></div>").join("")
+    : '<p class="dim center">背包是空的</p>';
+}
+/* 購買：先確認，再由 Economy.buy 扣款與入袋（這頁不直接動金幣） */
+$("#shopGrid").onclick = async (e) => {
+  const c = e.target.closest("[data-buy]"); if (!c) return;
+  const id = c.dataset.buy, it = SHOP[id], d = Store.get();
+  if (c.classList.contains("locked")) return UI.toast(it.special === "egg" ? "12 隻靈獸都蒐集齊了！" : "今天的限購數量已買完，明天再來");
+  if (d.wallet.coins < it.price) return UI.toast("金幣不足，去玩遊戲賺一點吧");
+  if (!(await UI.confirmBox("購買" + it.name, "花 " + it.price + " 金幣買 1 個" + it.name + "？"))) return;
+  const r = Economy.buy(id, 1); UI.toast(r.msg, r.ok); render();
+};
+/* 孵化靈蛋：孵出還沒擁有的靈獸（蛋殼期），孵出後自動切到牠 */
+$("#btnHatch").onclick = () => {
+  const r = Beasts.openEgg();
+  if (!r.ok) return UI.toast(r.msg);
+  viewId = r.id; render();
+  UI.modal("🥚 靈蛋有動靜了！", '<p class="center" style="font-size:56px;margin:8px 0">' + esc(Beasts.emojiOf(r.id, 1)) + "</p>" +
+    '<p class="center">' + esc(r.msg) + '</p><p class="center dim">牠還在蛋殼裡，照顧到滿足條件就能孵化！</p>');
+};
+
+/* 圖鑑：已擁有的顯示外觀與解鎖階段，沒遇過的顯示 ？？？ */
+function renderDex() {
+  const d = Store.get(); let stagesGot = 0, owned = 0;
+  $("#dexGrid").innerHTML = BEASTS.map((bd) => {
+    const b = d.beasts[bd.id];
+    if (!b) return '<div class="card locked"><span class="emoji">❓</span>？？？</div>';
+    const st = (d.dex[bd.id] && d.dex[bd.id].stages) || [b.stage], top = Math.max(...st); owned++; stagesGot += st.length;
+    return '<div class="card' + (viewId === bd.id ? " selected" : "") + '" data-dex="' + bd.id + '"><span class="emoji dexpic" data-id="' + bd.id + '" data-stage="' + top + '"></span>' +
+      esc(bd.name) + '<span class="dim">' + [1, 2, 3, 4].map((s) => (st.includes(s) ? "●" : "○")).join("") + (d.activeId === bd.id ? " ⭐" : "") + "</span></div>";
+  }).join("");
+  $("#dexGrid").querySelectorAll(".dexpic").forEach((el) => UI.renderBeast(el, el.dataset.id, Number(el.dataset.stage), 80, { still: true })); // 與主畫面同一個外觀函式，換圖時圖鑑一起換
+  $("#dexCount").textContent = "已蒐集 " + owned + "/" + BEASTS.length + "　已解鎖階段 " + stagesGot + "/" + BEASTS.length * 4;
+  const b = curBeast();
+  $("#historyList").innerHTML = !b ? '<li class="dim">還沒有紀錄</li>' :
+    '<li class="dim">🐾 ' + esc(Beasts.nameOf(viewId, 1)) + (b.stage > 1 ? "（" + esc(BEAST_MAP[viewId].name) + "）" : "") + " 的紀錄</li>" +
+    b.history.slice().reverse().map((h) => {
+      const word = h.type === "evolve" ? "進化成" : h.type === "hatch" ? "孵化為" : "取得";
+      return "<li><span>" + esc(Beasts.emojiOf(viewId, h.stage)) + " " + word + esc(BEAST_MAP[viewId].stages[h.stage - 1]) + '</span><span class="dim" style="margin-left:auto">' +
+        new Date(h.at).toLocaleString("zh-TW", { hour12: false }) + "</span></li>";
+    }).join("");
+}
+/* 點圖鑑裡的靈獸：看各階段名稱、個性、擅長系，也可以直接切過去查看 */
+$("#dexGrid").onclick = async (e) => {
+  const c = e.target.closest("[data-dex]"); if (!c) return;
+  const id = c.dataset.dex, bd = BEAST_MAP[id], d = Store.get(), st = (d.dex[id] && d.dex[id].stages) || [d.beasts[id].stage];
+  const rows = [1, 2, 3, 4].map((s) => '<div class="row-item"><span>' + (st.includes(s) ? esc(Beasts.emojiOf(id, s)) + " " + esc(bd.stages[s - 1]) : "？？？") + '</span><span class="right dim">' + STAGE_NAME[s - 1] + "</span></div>").join("");
+  const go = await UI.modal(bd.name, rows + '<p class="center" style="margin-top:8px">' + esc(bd.trait) + '</p><p class="center dim">擅長：' + AFF_ICON[bd.aff] + " " + AFF_NAME[bd.aff] + "</p>",
+    [{ text: "關閉", cls: "ghost", value: false }, { text: "查看牠", value: true }]);
+  if (go) { viewId = id; showTab("care"); }
+};
+/* ===== beast.html (5/5) 特訓頁：選單 / 開始 / 結算（小遊戲本體在 training.js） ===== */
+const TRAINS = [
+  { k: "spd", emoji: "🍃", name: "風鈴閃避", gain: "速度", how: "左右切換軌道，閃開花瓣、接住星星" },
+  { k: "atk", emoji: "🌳", name: "年輪蓄力", gain: "攻擊", how: "年輪光圈縮到金圈時點下去" },
+  { k: "def", emoji: "🪨", name: "岩盤守護", gain: "防禦", how: "岩塊飛來時點對應方向的盾牌" },
+  { k: "guess", emoji: "💗", name: "摸頭猜心", gain: "心情與親密度", how: "猜猜牠現在想要什麼" }
+];
+const usedToday = (b, k) => (b.train.day === Store.today() ? b.train[k === "guess" ? "pat" : k] || 0 : 0);
+const trainRunning = () => typeof Training !== "undefined" && !!Training.running && Training.running();
+function backToMenu() { $("#trainMenu").classList.remove("hidden"); $("#trainStage").classList.add("hidden"); }
+
+function renderTrain() {
+  if (trainRunning()) return; // 小遊戲進行中不重繪，避免蓋掉畫面
+  backToMenu();
+  const b = curBeast(), ok = !!b && isActive() && b.stage >= 2;
+  $("#trainGrid").innerHTML = TRAINS.map((t) => {
+    const left = b ? Math.max(0, TRAIN.dailyEffective - usedToday(b, t.k)) : 0;
+    return '<div class="card' + (ok ? "" : " locked") + '" data-train="' + t.k + '"><span class="emoji">' + t.emoji + "</span>" + esc(t.name) +
+      '<span class="badge">' + esc(t.gain) + '↑</span><span class="dim">' + esc(t.how) + '</span><span class="dim">今日有效 ' + left + "/" + TRAIN.dailyEffective + "</span></div>";
+  }).join("");
+  $("#trainWarn").textContent = !b ? "還沒有靈獸" : !isActive() ? "請先把這隻設為前台靈獸" : b.stage < 2 ? "蛋殼期還不能特訓，孵化後再來"
+    : b.hunger < TRAIN.minNeed || b.mood < TRAIN.minNeed ? "⚠ 飽食度或心情太低，訓練不會有效果，先餵食或撫摸吧" : "每次訓練會消耗 " + TRAIN.hungerCost + " 點飽食度";
+}
+
+$("#trainGrid").onclick = async (e) => {
+  const c = e.target.closest("[data-train]"); if (!c) return;
+  if (c.classList.contains("locked")) return UI.toast($("#trainWarn").textContent);
+  if (typeof Training === "undefined" || !Training.start) return UI.toast("特訓小遊戲還沒載入（training.js）");
+  const t = TRAINS.find((x) => x.k === c.dataset.train), b = curBeast();
+  const low = b.hunger < TRAIN.minNeed || b.mood < TRAIN.minNeed, none = usedToday(b, t.k) >= TRAIN.dailyEffective;
+  if ((low || none) && !(await UI.confirmBox(t.name, low ? "飽食度或心情太低，這次訓練不會有效果，還是要練習嗎？" : "今天的有效次數用完了，繼續練習不會增加能力與經驗，還是要練習嗎？"))) return;
+  $("#trainMenu").classList.add("hidden"); $("#trainStage").classList.remove("hidden");
+  $("#trainTitle").textContent = t.emoji + " " + t.name; $("#trainScore").textContent = "";
+  Training.start(t.k, { area: $("#trainArea"), controls: $("#trainControls"), score: $("#trainScore"), beast: { id: viewId, stage: b.stage } }, (res) => finishTrain(t, res));
+};
+
+/* 小遊戲結束：res = { tier: 0|1|2 }（0 普通、1 良好、2 完美）或 { correct: true|false }；結算一律由 Beasts 處理 */
+function finishTrain(t, res) {
+  const r = t.k === "guess" ? Beasts.guessDone(!!res.correct) : Beasts.trainDone(t.k, res.tier);
+  backToMenu(); render();
+  if (!r.ok) return UI.toast(r.msg);
+  const lines = [];
+  if (t.k !== "guess" && r.tier) lines.push("成績：" + r.tier);
+  if (r.gain) lines.push(t.gain + " +" + r.gain);
+  if (r.exp) lines.push("經驗 +" + r.exp);
+  UI.modal(t.k === "guess" ? "💗 猜心結果" : "💪 訓練完成", '<p class="center" style="font-size:44px;margin:8px 0">' + t.emoji + "</p>" +
+    '<p class="center">' + esc(r.msg) + "</p>" + lines.map((l) => '<p class="center dim">' + esc(l) + "</p>").join(""));
+}
+$("#btnTrainQuit").onclick = () => {
+  if (typeof Training !== "undefined" && Training.stop) Training.stop();
+  backToMenu(); render(); UI.toast("已放棄這次訓練（不會消耗飽食度）");
+};
+</script>
+</body>
+</html>
