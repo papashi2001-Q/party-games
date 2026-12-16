@@ -3,134 +3,213 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2d1b4e">
-<title>魔界派對遊戲合集</title>
+<meta name="theme-color" content="#bfe6ff">
+<title>四季靈島派對大廳</title>
 <link rel="stylesheet" href="common.css">
 </head>
 <body>
 <main class="app">
   <div id="topbar"></div>
-  <h1 class="center">🍓 魔界派對遊戲合集 🍓</h1>
-  <div class="deco"><span>💗</span><span>🌼</span><span>🍓</span><span>🌼</span><span>💗</span></div>
+  <div class="hero">
+    <h1>🌸 四季靈島派對大廳 🌸</h1>
+    <p>漂浮雲海上的微縮靈島，和十二隻靈獸夥伴一起玩</p>
+    <div class="deco"><span>🌸</span><span>🌿</span><span>☀️</span><span>🍁</span><span>❄️</span></div>
+  </div>
 
   <!-- ===== 首頁 ===== -->
   <section id="viewHome">
-    <div class="pbox">
-      <h2>👤 我的資料</h2>
+    <div class="step-title">Step 1　旅人與靈獸</div>
+
+    <div class="pbox fancy" data-deco="🌼" data-deco-l="🍓">
+      <div class="ribbon">我的旅人</div>
+      <div class="avatar-grid" id="avatarGrid"></div>
+      <input id="avatarFile" type="file" accept="image/*" class="hidden">
       <div class="field">
         <label for="nick">暱稱（最多 8 字）</label>
         <input id="nick" class="input" maxlength="8" autocomplete="off">
       </div>
+      <button id="btnNick" class="btn grass block">儲存暱稱</button>
+    </div>
+
+    <div class="pbox fancy sky" data-deco="⭐">
+      <div class="ribbon sky">我的靈獸</div>
+      <div class="beast-stage" id="homeBeast"></div>
+      <p class="center" id="homeBeastName"></p>
+      <label class="dim">🍓 飽食度</label><div class="bar hunger" id="barHunger"><i></i></div>
+      <label class="dim">💗 心情值</label><div class="bar mood" id="barMood"><i></i></div>
       <div class="btn-row">
-        <button id="btnNick" class="btn mint">儲存暱稱</button>
-        <a href="pet.html" class="btn yellow" style="text-decoration:none">🐣 照顧電子雞</a>
+        <button id="btnEgg" class="btn sun">🥚 孵化靈蛋 <small id="nEgg"></small></button>
+        <a href="beast.html" class="btn grass">🐾 去照顧</a>
       </div>
     </div>
 
+    <div class="pbox fancy" data-deco="🎁">
+      <div class="ribbon">每日簽到</div>
+      <div class="daily" id="dailyGrid"></div>
+      <p class="dim center" id="dailyInfo"></p>
+      <button id="btnDaily" class="btn coral block">📅 簽到</button>
+    </div>
+
+    <div class="step-title">Step 2　選擇遊戲</div>
     <div class="pbox">
-      <h2>🎮 單人遊玩</h2>
+      <div class="ribbon grass">單人遊玩</div>
       <div class="grid" id="soloGames"></div>
     </div>
-
     <div class="pbox">
-      <h2>👥 多人房間</h2>
+      <div class="ribbon sky">多人房間</div>
       <p id="netOff" class="dim hidden">尚未設定 Firebase，目前只能單人遊玩。</p>
       <div id="netOn">
-        <button id="btnCreate" class="btn berry block">🏠 建立房間</button>
+        <button id="btnCreate" class="btn coral block">🏠 建立房間</button>
         <div class="field" style="margin-top:14px">
           <label for="joinCode">輸入 4 碼房號加入</label>
-          <input id="joinCode" class="input code" maxlength="4" autocapitalize="characters"
-                 autocomplete="off" placeholder="ABCD">
+          <input id="joinCode" class="input code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD">
         </div>
-        <button id="btnJoin" class="btn mint block">🚪 加入房間</button>
+        <button id="btnJoin" class="btn grass block">🚪 加入房間</button>
       </div>
     </div>
-
     <div class="pbox">
-      <h2>🔜 更多遊戲</h2>
+      <div class="ribbon">更多遊戲</div>
       <div class="grid">
-        <div class="card locked"><span class="emoji">🃏</span>敬請期待</div>
-        <div class="card locked"><span class="emoji">🏎️</span>敬請期待</div>
+        <div class="card locked"><span class="emoji">⚖️</span>天平砝碼賽<span class="dim">敬請期待</span></div>
+        <div class="card locked"><span class="emoji">🎴</span>雙面印章賽<span class="dim">敬請期待</span></div>
       </div>
     </div>
   </section>
 
   <!-- ===== 房間等候室 ===== -->
   <section id="viewRoom" class="hidden">
-    <div class="pbox center">
-      <h2>🏠 房間等候室</h2>
+    <div class="pbox fancy center">
+      <div class="ribbon sky">房間等候室</div>
       <div class="room-code" id="roomCode">----</div>
       <p class="dim" style="margin-top:10px">把房號告訴朋友，請他們在大廳輸入加入</p>
       <p id="roomInfo"></p>
     </div>
     <div class="pbox">
-      <h2>玩家</h2>
+      <div class="ribbon grass">旅人</div>
       <ul class="players" id="playerList"></ul>
+      <p id="fightMsg" class="center hidden" style="color:var(--coral-dark)"></p>
       <p id="waitMsg" class="dim center"></p>
     </div>
-    <button id="btnStart" class="btn berry block hidden" style="margin-bottom:12px">▶ 開始遊戲</button>
-    <button id="btnBack" class="btn yellow block hidden" style="margin-bottom:12px">↩ 回到遊戲</button>
+    <button id="btnStart" class="btn coral block hidden" style="margin-bottom:12px">▶ 開始遊戲</button>
+    <button id="btnBack" class="btn sun block hidden" style="margin-bottom:12px">↩ 回到遊戲</button>
     <button id="btnLeave" class="btn ghost block">離開房間</button>
   </section>
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
 <script src="common.js"></script>
 <script>
 /* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
-/* ===== index.html (2/3) 啟動 / 暱稱 / 單人 / 建立與加入 ===== */
+  /* ===== index.html (2/3) 啟動 / 頭像 / 暱稱 / 靈獸 / 簽到 / 單人 / 建立與加入 ===== */
 const $ = UI.$;
 UI.boot();
 UI.mountTopbar($("#topbar"));
-
-const online = Net.ready(); // 沒設定 Firebase → 只顯示單人
+const online = Net.ready(); // 沒設定 Firebase 或沒載入 auth SDK → 只顯示單人
 $("#netOn").classList.toggle("hidden", !online);
 $("#netOff").classList.toggle("hidden", online);
+
+/* 旅人頭像：12 個編號頭像 + 1 格自訂上傳（自訂圖只存在本機，別人看到的是 📷） */
+function drawAvatars() {
+  const p = Store.get().profile;
+  $("#avatarGrid").innerHTML = AVATARS.map((a) =>
+    '<div class="avatar' + (p.avatar === a.id ? " selected" : "") + '" data-a="' + a.id + '" title="' + esc(a.name) + '">' + UI.avatarHtml(a.id) + "</div>").join("") +
+    '<div class="avatar upload' + (p.avatar === 0 ? " selected" : "") + '" data-a="0" title="自訂頭像">' + UI.avatarHtml(0, p.customAvatar) + "</div>";
+}
+$("#avatarGrid").onclick = (e) => {
+  const c = e.target.closest("[data-a]"); if (!c) return;
+  const n = Number(c.dataset.a), p = Store.get().profile;
+  if (n === 0 && (!p.customAvatar || p.avatar === 0)) return $("#avatarFile").click(); // 還沒上傳過，或已選中想換圖 → 開啟選檔
+  UI.setAvatar(n);
+};
+$("#avatarFile").onchange = async (e) => {
+  const ok = await UI.uploadAvatar(e.target.files[0]);
+  e.target.value = "";
+  UI.toast(ok ? "自訂頭像已設定（只有你自己看得到）" : "這個檔案無法當頭像", ok);
+};
 
 /* 暱稱 */
 $("#nick").value = Store.get().profile.nick;
 $("#btnNick").onclick = () => {
-  if (UI.setNick($("#nick").value)) UI.toast("暱稱已儲存 💗", true);
-  else UI.toast("暱稱不可空白");
+  if (UI.setNick($("#nick").value)) UI.toast("暱稱已儲存 🌸", true); else UI.toast("暱稱不可空白");
   $("#nick").value = Store.get().profile.nick;
 };
 
-/* 設定選項（踩地雷專用；之後新遊戲可依 GAMES 擴充） */
+/* 前台靈獸：沒有靈獸時顯示提示；有的話顯示外觀與兩條數值 */
+function drawBeast() {
+  const d = Store.get(), id = d.activeId, b = id && d.beasts[id], box = $("#homeBeast");
+  $("#nEgg").textContent = "×" + (d.bag.egg || 0);
+  $("#btnEgg").classList.toggle("disabled", !(d.bag.egg > 0));
+  if (!b) {
+    box.classList.add("egg"); box.style.setProperty("--bc", "#7ccf6a"); box.textContent = "🥚";
+    $("#homeBeastName").textContent = d.bag.egg > 0 ? "還沒有靈獸，先孵化一顆靈蛋吧！" : "還沒有靈獸，到養成頁的商店買一顆靈蛋";
+    UI.setBar($("#barHunger"), 0); UI.setBar($("#barMood"), 0);
+    return;
+  }
+  UI.renderBeast(box, id, b.stage, b.mood);
+  $("#homeBeastName").textContent = BEAST_MAP[id].name + "・" + Beasts.nameOf(id);
+  UI.setBar($("#barHunger"), b.hunger); UI.setBar($("#barMood"), b.mood);
+}
+$("#btnEgg").onclick = () => {
+  const r = Beasts.openEgg();
+  if (!r.ok) return UI.toast(r.msg);
+  UI.modal("🥚 靈蛋有動靜了！", '<p class="center" style="font-size:56px;margin:8px 0">' + Beasts.emojiOf(r.id, 1) + "</p>" +
+    '<p class="center">' + esc(r.msg) + '</p><p class="center dim">牠還在蛋殼裡，到養成頁照顧牠，累積條件就能孵化！</p>');
+};
+
+/* 每日簽到：累積制，漏簽不歸零，7 次一輪 */
+const rewardText = (r) => ["🪙 " + r.coins, r.feed ? "🍓×" + r.feed : "", r.brush ? "🧼×" + r.brush : "", r.randBook ? "📖 隨機技能書" : ""].filter(Boolean).join("　");
+function drawDaily() {
+  const info = Economy.dailyInfo();
+  $("#dailyGrid").innerHTML = DAILY.map((r, i) => {
+    const done = i < info.next || (info.next === 0 && info.claimed && info.count > 0);
+    return '<div class="daily-day' + (done ? " done" : !info.claimed && i === info.next ? " next" : "") + (i === 6 ? " big" : "") + '">第' + (i + 1) + "天<small>" + (i === 6 ? "🎁" : "🪙" + r.coins) + "</small></div>";
+  }).join("");
+  $("#dailyInfo").textContent = info.claimed ? "今天已簽到，明天再來！" : "今天可領：" + rewardText(info.reward);
+  $("#btnDaily").classList.toggle("disabled", info.claimed);
+}
+$("#btnDaily").onclick = () => {
+  const r = Economy.claimDaily();
+  if (!r.ok) return UI.toast(r.msg);
+  const g = r.reward, lines = ["🪙 金幣 +" + g.coins, g.feed ? "🍓 飼料 ×" + g.feed : "", g.brush ? "🧼 清潔刷 ×" + g.brush : "", g.book ? SHOP[g.book].emoji + " " + SHOP[g.book].name + " ×1" : ""].filter(Boolean);
+  UI.modal("📅 簽到成功！第 " + r.day + " 天", lines.map((t) => '<p class="center">' + esc(t) + "</p>").join(""));
+};
+
+function drawAll() { drawAvatars(); drawBeast(); drawDaily(); }
+drawAll(); Store.onChange(drawAll);
+
+/* 遊戲設定選項（踩地雷專用）。DIFFS 第 3 批的等候室也會用到 */
 const DIFFS = { easy: "簡單", normal: "普通", hard: "困難" };
 const TIMES = [90, 120, 180, 240];
 const soloModes = [["coop", "🧩 一般"], ["timed", "⏱ 限時挑戰"]];
 const roomModes = [["coop", "🤝 合作"], ["turn", "🔄 輪流對戰"], ["timed", "⏱ 限時對戰"]];
 
-/* 設定彈窗：回傳 { mode, diff, timeLimit }，取消則回傳 null */
+/* 踩地雷設定彈窗：回傳 { mode, diff, timeLimit }，取消則回傳 null */
 function pickConfig(title, modes) {
   const cfg = { mode: modes[0][0], diff: "easy", timeLimit: 120 };
-  const chips = (key, list) => '<div class="btn-row" data-k="' + key + '">' +
-    list.map(([v, t]) => '<button class="btn ghost" data-v="' + v + '">' + t + "</button>").join("") + "</div>";
-  const html = '<p class="dim">模式</p>' + chips("mode", modes) +
-    '<p class="dim">難度</p>' + chips("diff", Object.entries(DIFFS)) +
+  const chips = (key, list) => '<div class="btn-row" data-k="' + key + '">' + list.map(([v, t]) => '<button class="btn ghost" data-v="' + v + '">' + t + "</button>").join("") + "</div>";
+  const html = '<p class="dim">模式</p>' + chips("mode", modes) + '<p class="dim">難度</p>' + chips("diff", Object.entries(DIFFS)) +
     '<div id="cfgTime"><p class="dim">限時秒數</p>' + chips("timeLimit", TIMES.map((t) => [t, t + " 秒"])) + "</div>";
   const p = UI.modal(title, html, [{ text: "取消", cls: "ghost", value: false }, { text: "確定", value: true }]);
   const root = [...document.querySelectorAll(".modal-mask")].pop(); // modal 已同步插入頁面
   const paint = () => {
     root.querySelectorAll("[data-k]").forEach((row) => row.querySelectorAll("button").forEach((b) => {
-      const on = String(cfg[row.dataset.k]) === b.dataset.v;
-      b.classList.toggle("yellow", on); b.classList.toggle("ghost", !on);
+      const on = String(cfg[row.dataset.k]) === b.dataset.v; b.classList.toggle("sun", on); b.classList.toggle("ghost", !on);
     }));
     root.querySelector("#cfgTime").classList.toggle("hidden", cfg.mode !== "timed");
   };
   root.addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]"); if (!b) return;
-    const k = b.parentElement.dataset.k;
-    cfg[k] = k === "timeLimit" ? Number(b.dataset.v) : b.dataset.v;
-    paint();
+    const k = b.parentElement.dataset.k; cfg[k] = k === "timeLimit" ? Number(b.dataset.v) : b.dataset.v; paint();
   });
   paint();
   return p.then((ok) => (ok ? cfg : null));
 }
 
-/* 單人遊戲卡片：讀 GAMES 設定表，solo: true 的才會出現 */
+/* 單人遊戲卡片：讀 GAMES 表，solo: true 的才會出現 */
 $("#soloGames").innerHTML = Object.entries(GAMES).filter(([, g]) => g.solo)
   .map(([id, g]) => '<div class="card" data-g="' + id + '"><span class="emoji">' + g.emoji + "</span>" + esc(g.name) + "</div>").join("");
 $("#soloGames").onclick = async (e) => {
@@ -143,91 +222,113 @@ $("#soloGames").onclick = async (e) => {
 };
 
 /* 錯誤訊息對照（對應 Net 丟出的錯誤代碼） */
-const NET_ERR = { "no-firebase": "尚未設定連線", "code-busy": "房號產生失敗，請再試一次",
-  "bad-code": "房號要 4 碼英數字", "no-room": "找不到這個房間（可能已過期）",
-  "no-auth": "匿名登入失敗，請確認 Firebase 已開啟匿名登入" };
+const NET_ERR = { "no-firebase": "尚未設定連線", "code-busy": "房號產生失敗，請再試一次", "bad-code": "房號要 4 碼英數字",
+  "no-room": "找不到這個房間（可能已過期）", "no-auth": "匿名登入失敗，請確認 Firebase 已開啟匿名登入", "room-full": "這個房間人數已滿" };
 const netErr = (e) => NET_ERR[e && e.message] || "連線失敗，請檢查網路後再試";
-
 let busy = false; // 防止連點重複送出
-async function guard(fn) {
-  if (busy) return; busy = true;
-  try { await fn(); } catch (e) { UI.toast(netErr(e)); } finally { busy = false; }
-}
+async function guard(fn) { if (busy) return; busy = true; try { await fn(); } catch (e) { UI.toast(netErr(e)); } finally { busy = false; } }
 
-/* 建立房間 */
+/* 建立房間：先選遊戲（目前踩地雷與神獸擂台），踩地雷再選模式與難度 */
 $("#btnCreate").onclick = () => guard(async () => {
-  const cfg = await pickConfig("建立房間・踩地雷", roomModes);
-  if (!cfg) return;
-  const meta = { game: "minesweeper", mode: cfg.mode, diff: cfg.diff };
-  if (cfg.mode === "timed") meta.timeLimit = cfg.timeLimit;
+  const multi = Object.entries(GAMES).filter(([, g]) => g.multi);
+  const gid = await UI.modal("建立房間", '<p class="center">要玩哪一款？</p>', multi.map(([id, g]) => ({ text: g.emoji + " " + g.name, value: id })).concat([{ text: "取消", cls: "ghost", value: null }]));
+  if (!gid) return;
+  let meta;
+  if (gid === "arena") meta = { game: "arena", mode: "duel", max: 2 }; // 擂台：限 2 人、不需要其他設定
+  else {
+    const cfg = await pickConfig("建立房間・" + GAMES[gid].name, roomModes);
+    if (!cfg) return;
+    meta = { game: gid, mode: cfg.mode, diff: cfg.diff };
+    if (cfg.mode === "timed") meta.timeLimit = cfg.timeLimit;
+  }
   await Net.createRoom(meta);
   enterRoom(); // 第 3 批定義
 });
 
 /* 加入房間：輸入時自動轉大寫並濾掉不可能出現的字元 */
-$("#joinCode").addEventListener("input", (e) => {
-  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "");
-});
-$("#btnJoin").onclick = () => guard(async () => {
-  await Net.joinRoom($("#joinCode").value);
-  enterRoom();
-});
+$("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ""); });
+$("#btnJoin").onclick = () => guard(async () => { await Net.joinRoom($("#joinCode").value); enterRoom(); });
 $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
-
-/* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
-const MODE_NAME = { coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰" };
-let inRoom = false, wired = false, seen = null;
+  /* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
+const MODE_NAME = { coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
+let inRoom = false, wired = false, seen = null, lastReady = null;
 
 function showView(room) {
   $("#viewHome").classList.toggle("hidden", room);
   $("#viewRoom").classList.toggle("hidden", !room);
 }
 
+/* 擂台房：靈獸要「幼年期以上、至少學會 1 個技能」才能出戰；回傳不能出戰的原因（空字串 = 可以） */
+function fightReason() {
+  const d = Store.get(), b = d.activeId && d.beasts[d.activeId];
+  if (!b) return "你還沒有靈獸，先孵化一顆靈蛋吧";
+  if (b.stage < 2) return "你的靈獸還在蛋殼裡，孵化後才能出戰";
+  if (!b.skills.length) return "你的靈獸還沒學技能，到養成頁用技能書學習";
+  return "";
+}
+/* 把「我能不能出戰」同步給房間（只有擂台房需要；值沒變就不重複寫入） */
+function syncReady() {
+  const m = Net.meta(); if (!inRoom || !m || m.game !== "arena") return;
+  const ok = Beasts.canFight();
+  if (ok === lastReady) return;
+  lastReady = ok; Promise.resolve(Net.updateMe({ ready: ok })).catch(() => {});
+}
+
 function renderRoom() {
   const m = Net.meta(); if (!inRoom || !m) return;
-  const list = Net.players(), onlineN = list.filter((p) => p.online).length;
-  const g = GAMES[m.game] || { name: m.game, emoji: "🎮" };
+  const list = Net.players(), onlineN = list.filter((p) => p.online).length, arena = m.game === "arena";
+  const g = GAMES[m.game] || { name: m.game, emoji: "🎮" }, myCustom = Store.get().profile.customAvatar;
   $("#roomCode").textContent = Net.code();
-  $("#roomInfo").innerHTML = esc(g.emoji + " " + g.name) + "・" + esc(MODE_NAME[m.mode] || m.mode) + "・" +
-    esc(DIFFS[m.diff] || m.diff) + (m.mode === "timed" && m.timeLimit ? "・" + Number(m.timeLimit) + " 秒" : "");
-  $("#playerList").innerHTML = list.map((p) =>
-    '<li class="' + (p.me ? "me " : "") + (p.online ? "" : "offline ") + (p.host ? "host" : "") + '">' +
-    "<span>" + esc(PET_STAGES[p.petStage] ? PET_STAGES[p.petStage].emoji : "🥚") + " " + esc(p.nick || "???") + "</span>" +
-    (p.online ? "" : '<span class="dim" style="margin-left:auto">離線</span>') + "</li>").join("");
+  $("#roomInfo").innerHTML = esc(g.emoji + " " + g.name) + "・" + esc(MODE_NAME[m.mode] || m.mode) +
+    (m.diff ? "・" + esc(DIFFS[m.diff] || m.diff) : "") + (m.mode === "timed" && m.timeLimit ? "・" + Number(m.timeLimit) + " 秒" : "");
+  $("#playerList").innerHTML = list.map((p) => {
+    const pet = p.petId && BEAST_MAP[p.petId] ? Beasts.emojiOf(p.petId, Number(p.petStage) || 1) : "🥚";
+    return '<li class="' + (p.me ? "me " : "") + (p.online ? "" : "offline ") + (p.host ? "host" : "") + '">' +
+      '<span class="avatar" style="width:30px;height:30px;font-size:18px">' + UI.avatarHtml(p.avatar, p.me ? myCustom : "") + "</span>" +
+      "<span>" + esc(pet) + " " + esc(p.nick || "???") + "</span>" +
+      (p.online ? '<span class="score">' + (arena ? (p.ready ? "⚔️ 準備好了" : "💤 還沒準備") : "") + "</span>" : '<span class="dim" style="margin-left:auto">離線</span>') + "</li>";
+  }).join("");
 
   const playing = m.status === "playing", host = Net.isHost();
-  const needTwo = m.mode !== "coop" && onlineN < 2; // 對戰至少 2 人
+  const needTwo = m.mode !== "coop" && onlineN < 2;                       // 對戰與擂台至少 2 人
+  const allReady = !arena || list.filter((p) => p.online).every((p) => p.ready);
+  const reason = arena && !playing ? fightReason() : "";
+  $("#fightMsg").textContent = "⚠ " + reason; $("#fightMsg").classList.toggle("hidden", !reason);
   $("#btnStart").classList.toggle("hidden", !(host && !playing));
-  $("#btnStart").classList.toggle("disabled", needTwo);
+  $("#btnStart").classList.toggle("disabled", needTwo || !allReady);
   $("#btnBack").classList.toggle("hidden", !playing);
-  $("#waitMsg").textContent = playing ? "遊戲進行中" : host ? (needTwo ? "對戰模式至少需要 2 位玩家" : "準備好了就按開始！") : "等待房主開始…";
+  $("#waitMsg").textContent = playing ? "遊戲進行中" : host
+    ? (needTwo ? (arena ? "需要 2 位旅人才能切磋" : "對戰模式至少需要 2 位玩家") : !allReady ? "等雙方的靈獸都準備好…" : "準備好了就按開始！")
+    : "等待房主開始…";
 }
 
 function enterRoom() {
-  inRoom = true; seen = null; showView(true);
-  if (wired) return renderRoom();
+  inRoom = true; seen = null; lastReady = null; showView(true);
+  if (wired) { renderRoom(); syncReady(); return; }
   wired = true; // Net 的訂閱無法移除，所以只註冊一次，用 inRoom 判斷要不要處理
   Net.onMeta((m) => {
     if (!inRoom) return;
     if (!m) { leaveUi(); UI.toast("房間已關閉"); return; }
-    if (seen === "lobby" && m.status === "playing") { location.href = GAMES[m.game].page; return; } // 全員跳轉
-    seen = m.status; renderRoom();
+    const g = GAMES[m.game];
+    if (seen === "lobby" && m.status === "playing" && g) { location.href = g.page; return; } // 全員跳轉
+    seen = m.status; renderRoom(); syncReady();
   });
   Net.onPlayers(renderRoom);
+  Store.onChange(syncReady); // 在房間裡時靈獸狀態有變（例如別的分頁學了技能）就重新判斷
 }
-
 function leaveUi() { inRoom = false; showView(false); }
 
-/* 房主開始：換新種子與回合編號，遊戲頁以 round 區分新舊局（舊狀態與舊操作會被忽略） */
+/* 房主開始：換新種子與回合編號，遊戲頁以 round 區分新舊局；擂台先清掉上一場的 duel 資料 */
 $("#btnStart").onclick = () => {
-  if ($("#btnStart").classList.contains("disabled")) return UI.toast("對戰模式至少需要 2 位玩家");
+  if ($("#btnStart").classList.contains("disabled")) return UI.toast($("#waitMsg").textContent);
   if (!Net.isHost()) return;
-  const m = Net.meta();
-  Net.setMeta({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(),
-                seed: Math.floor(Math.random() * 2147483647) });
+  guard(async () => {
+    const m = Net.meta();
+    if (m.game === "arena") await Net.resetDuel();
+    await Net.setMeta({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) });
+  });
 };
-$("#btnBack").onclick = () => { location.href = GAMES[Net.meta().game].page; };
-
+$("#btnBack").onclick = () => { const g = GAMES[(Net.meta() || {}).game]; if (g) location.href = g.page; };
 $("#btnLeave").onclick = () => guard(async () => {
   if (!(await UI.confirmBox("離開房間", "確定要離開嗎？"))) return;
   await Net.leave(); leaveUi();
