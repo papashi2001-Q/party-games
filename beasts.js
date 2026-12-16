@@ -11,40 +11,40 @@
    stages  [蛋殼期, 幼年期, 成長期, 究極完全體] 的名稱 */
 const BEASTS = [
   { id: "01", name: "黑白無常", emoji: "👻", emoji4: "🖤🤍", color: "#9aa0b8", aff: "C", native: "N01",
-    base: { hp: 100, atk: 11, def: 8, spd: 9 }, trait: "雙子默契，愛開玩笑又很可靠",
+    base: { hp: 95, atk: 11, def: 8, spd: 9 }, trait: "雙子默契，愛開玩笑又很可靠",
     stages: ["無常靈蛋", "無常童子", "勾魂使者", "冥府無常大帝（雙使）"] },
   { id: "02", name: "九尾妖狐", emoji: "🦊", color: "#ff9f6b", aff: "C", native: "N02",
-    base: { hp: 90, atk: 12, def: 6, spd: 12 }, trait: "愛撒嬌、狡黠，動作快但怕痛",
+    base: { hp: 90, atk: 11, def: 6, spd: 12 }, trait: "愛撒嬌、狡黠，動作快但怕痛",
     stages: ["狐尾靈蛋", "小狐仙", "三尾靈狐", "九尾天狐"] },
   { id: "03", name: "齊天大聖", emoji: "🐵", color: "#e8b44a", aff: "A", native: "N03",
-    base: { hp: 105, atk: 12, def: 7, spd: 8 }, trait: "淘氣不服輸，愛挑戰",
+    base: { hp: 100, atk: 11, def: 7, spd: 8 }, trait: "淘氣不服輸，愛挑戰",
     stages: ["石卵", "石猴童", "鬥戰猴王", "齊天大聖"] },
   { id: "04", name: "應龍", emoji: "🐉", color: "#4aa8d8", aff: "B", native: "N04",
     base: { hp: 120, atk: 10, def: 8, spd: 6 }, trait: "穩重愛護同伴，慢熱",
     stages: ["雲紋靈蛋", "雲角幼龍", "翼龍", "雷翼應龍"] },
   { id: "05", name: "酒吞童子", emoji: "👹", color: "#e0605a", aff: "A", native: "N05",
-    base: { hp: 125, atk: 13, def: 6, spd: 4 }, trait: "豪爽愛喝酒，血少更猛",
+    base: { hp: 120, atk: 12, def: 6, spd: 4 }, trait: "豪爽愛喝酒，血少更猛",
     stages: ["赤紋靈蛋", "小鬼童", "赤鬼武者", "酒吞鬼王"] },
   { id: "06", name: "麒麟", emoji: "🦌", color: "#7ccf6a", aff: "B", native: "N06",
-    base: { hp: 115, atk: 7, def: 12, spd: 6 }, trait: "溫柔守護，最治癒",
+    base: { hp: 115, atk: 10, def: 12, spd: 6 }, trait: "溫柔守護，最治癒",
     stages: ["瑞光靈蛋", "麟仔", "青麟", "聖麒麟"] },
   { id: "07", name: "墮天使路西法", emoji: "👼", color: "#b79bea", aff: "D", native: "N07",
-    base: { hp: 95, atk: 12, def: 8, spd: 9 }, trait: "傲嬌，驕傲又孤獨",
+    base: { hp: 90, atk: 12, def: 8, spd: 9 }, trait: "傲嬌，驕傲又孤獨",
     stages: ["白羽靈蛋", "小光羽", "墮羽騎士", "晨星路西法"] },
   { id: "08", name: "地獄三頭犬", emoji: "🐕", color: "#8a6e4f", aff: "D", native: "N08",
-    base: { hp: 110, atk: 12, def: 7, spd: 7 }, trait: "三個腦袋三種心情，超黏人",
+    base: { hp: 110, atk: 11, def: 7, spd: 7 }, trait: "三個腦袋三種心情，超黏人",
     stages: ["黑曜靈蛋", "小黑犬", "雙首獵犬", "冥門三首犬"] },
   { id: "09", name: "吸血鬼德古拉", emoji: "🧛", color: "#c0506e", aff: "B", native: "N09",
     base: { hp: 100, atk: 10, def: 9, spd: 9 }, trait: "紳士講究，怕太陽怕蒜",
     stages: ["暮色靈蛋", "小蝠", "血族少爵", "德古拉伯爵"] },
   { id: "10", name: "美杜莎", emoji: "🐍", color: "#5fc9a0", aff: "C", native: "N10",
-    base: { hp: 95, atk: 9, def: 10, spd: 10 }, trait: "害羞怕對眼，凝視很強",
+    base: { hp: 95, atk: 10, def: 10, spd: 10 }, trait: "害羞怕對眼，凝視很強",
     stages: ["蛇紋靈蛋", "小蛇娃", "蛇髮少女", "美杜莎女王"] },
   { id: "11", name: "芬里爾", emoji: "🐺", color: "#8fb4d8", aff: "A", native: "N11",
-    base: { hp: 105, atk: 13, def: 7, spd: 7 }, trait: "倔強忠誠，認定主人就不離開",
+    base: { hp: 100, atk: 12, def: 7, spd: 7 }, trait: "倔強忠誠，認定主人就不離開",
     stages: ["霜銀靈蛋", "小狼崽", "銀牙狼", "滅世巨狼芬里爾"] },
   { id: "12", name: "克蘇魯眷屬", emoji: "🐙", color: "#4a9a9a", aff: "D", native: "N12",
-    base: { hp: 130, atk: 8, def: 7, spd: 7 }, trait: "呆萌好奇，行為難以預測",
+    base: { hp: 125, atk: 9, def: 7, spd: 7 }, trait: "呆萌好奇，行為難以預測",
     stages: ["深海靈蛋", "小觸團", "深海眷屬", "舊日眷屬"] }
 ];
 
@@ -65,27 +65,27 @@ const ACT_DEFEND = { id: "DEF", name: "防禦", pow: 0, cd: 0, prio: 1, fx: [{ t
 const SKILLS = {
   /* 猛攻系（赤紅卷軸） */
   A1: { id: "A1", name: "索命鎖鏈", aff: "A", tier: "basic", pow: 140, cd: 2, fx: [], desc: "單體 140% 傷害" },
-  A2: { id: "A2", name: "三昧真火", aff: "A", tier: "basic", pow: 120, cd: 3, fx: [{ t: "burn", chance: 100 }], desc: "120% 傷害並灼燒 3 回合" },
+  A2: { id: "A2", name: "三昧真火", aff: "A", tier: "basic", pow: 100, cd: 3, fx: [{ t: "burn", chance: 100 }], desc: "100% 傷害並灼燒 3 回合（每回合 4% 最大 HP）" },
   A3: { id: "A3", name: "撕咬連擊", aff: "A", tier: "basic", pow: 70, hits: 2, cd: 3, fx: [{ t: "pierce", pct: 20 }], desc: "2 段各 70%，無視 20% 防禦" },
-  A4: { id: "A4", name: "破甲重擊", aff: "A", tier: "basic", pow: 110, cd: 3, fx: [{ t: "debuff", stat: "def", pct: -20, turns: 2, chance: 100 }], desc: "110% 傷害，對方防禦 -20%（2 回合）" },
+  A4: { id: "A4", name: "破甲重擊", aff: "A", tier: "basic", pow: 130, cd: 3, fx: [{ t: "debuff", stat: "def", pct: -25, turns: 2, chance: 100 }], desc: "130% 傷害，對方防禦 -25%（2 回合）" },
 
-  /* 防禦續航系（翡翠卷軸） */
-  B1: { id: "B1", name: "護體結界", aff: "B", tier: "basic", pow: 0, cd: 3, prio: 1, fx: [{ t: "shield", pct: 20, turns: 2 }], desc: "獲得 20% 最大 HP 的護盾（2 回合）" },
+  /* 防禦續航系（翡翠卷軸）：都帶少量傷害，不再是空格 */
+  B1: { id: "B1", name: "護體結界", aff: "B", tier: "basic", pow: 20, cd: 3, prio: 1, fx: [{ t: "shield", pct: 20, turns: 2 }], desc: "先手：20% 傷害，並獲得 20% 最大 HP 護盾（2 回合）" },
   B2: { id: "B2", name: "血泉盛宴", aff: "B", tier: "basic", pow: 90, cd: 3, fx: [{ t: "drain", pct: 50 }], desc: "90% 傷害，回復傷害的 50%" },
-  B3: { id: "B3", name: "淨靈之光", aff: "B", tier: "basic", pow: 0, cd: 4, prio: 1, fx: [{ t: "heal", pct: 18 }, { t: "cleanse" }], desc: "回復 18% 最大 HP 並解除負面狀態" },
-  B4: { id: "B4", name: "岩甲壁壘", aff: "B", tier: "basic", pow: 0, cd: 3, prio: 1, fx: [{ t: "guard", pct: 50 }], desc: "本回合受到的傷害 -50%" },
+  B3: { id: "B3", name: "淨靈之光", aff: "B", tier: "basic", pow: 60, cd: 4, fx: [{ t: "heal", pct: 14 }, { t: "cleanse" }], desc: "60% 傷害，回復 14% 最大 HP 並解除負面狀態" },
+  B4: { id: "B4", name: "岩甲壁壘", aff: "B", tier: "basic", pow: 30, cd: 3, prio: 1, fx: [{ t: "guard", pct: 60 }, { t: "heal", pct: 5 }], desc: "先手：30% 傷害，本回合受傷 -60%，回復 5% 最大 HP" },
 
   /* 干擾控制系（紫幽卷軸）：暈眩與封印會觸發 2 回合韌性 */
-  C1: { id: "C1", name: "定身凝視", aff: "C", tier: "basic", pow: 0, cd: 4, fx: [{ t: "stun", chance: 45 }], desc: "45% 機率讓對方暈眩 1 回合" },
-  C2: { id: "C2", name: "鬼火迷魂", aff: "C", tier: "basic", pow: 60, cd: 3, acc: 85, fx: [{ t: "debuff", stat: "atk", pct: -25, turns: 2, chance: 100 }], desc: "60% 傷害（命中 85%），對方攻擊 -25%（2 回合）" },
-  C3: { id: "C3", name: "寒霜凍結", aff: "C", tier: "basic", pow: 70, cd: 3, fx: [{ t: "debuff", stat: "spd", pct: -30, turns: 2, chance: 100 }], desc: "70% 傷害，對方速度 -30%（2 回合）" },
-  C4: { id: "C4", name: "封印咒", aff: "C", tier: "basic", pow: 0, cd: 4, fx: [{ t: "silence", chance: 70 }], desc: "70% 機率讓對方下回合只能普攻" },
+  C1: { id: "C1", name: "定身凝視", aff: "C", tier: "basic", pow: 80, cd: 4, fx: [{ t: "stun", chance: 55 }], desc: "80% 傷害，55% 機率讓對方暈眩" },
+  C2: { id: "C2", name: "鬼火迷魂", aff: "C", tier: "basic", pow: 90, cd: 3, fx: [{ t: "debuff", stat: "atk", pct: -30, turns: 2, chance: 100 }], desc: "90% 傷害，對方攻擊 -30%（2 回合）" },
+  C3: { id: "C3", name: "寒霜凍結", aff: "C", tier: "basic", pow: 100, cd: 3, fx: [{ t: "debuff", stat: "spd", pct: -30, turns: 2, chance: 100 }], desc: "100% 傷害，對方速度 -30%（2 回合）" },
+  C4: { id: "C4", name: "封印咒", aff: "C", tier: "basic", pow: 90, cd: 4, fx: [{ t: "silence", chance: 100 }], desc: "90% 傷害，對方下一次行動只能普攻" },
 
   /* 博弈混沌系（星彩卷軸） */
   D1: { id: "D1", name: "千變萬化", aff: "D", tier: "basic", pow: 0, cd: 2, fx: [{ t: "randPow", min: 50, max: 220 }], desc: "傷害倍率在 50%～220% 之間隨機" },
-  D2: { id: "D2", name: "混沌骰子", aff: "D", tier: "basic", pow: 0, cd: 3, fx: [{ t: "dice", table: [{ selfMax: 10 }, { pow: 80 }, { pow: 80 }, { pow: 150 }, { pow: 150 }, { pow: 250 }] }], desc: "擲骰：1 自損 10% HP；2-3 為 80%；4-5 為 150%；6 為 250%" },
-  D3: { id: "D3", name: "掠奪之手", aff: "D", tier: "basic", pow: 0, cd: 3, fx: [{ t: "steal", elsePow: 80, elseBuff: { stat: "atk", pct: 15, turns: 2 } }], desc: "偷取對方一個增益；沒有增益則 80% 傷害並攻擊 +15%" },
-  D4: { id: "D4", name: "孤注一擲", aff: "D", tier: "basic", pow: 220, cd: 4, fx: [{ t: "selfDmg", of: "cur", pct: 25 }], desc: "自損 25% 目前 HP，造成 220% 傷害" }
+  D2: { id: "D2", name: "混沌骰子", aff: "D", tier: "basic", pow: 0, cd: 3, fx: [{ t: "dice", table: [{ selfMax: 10 }, { pow: 100 }, { pow: 100 }, { pow: 160 }, { pow: 160 }, { pow: 280 }] }], desc: "擲骰：1 自損 10% HP；2-3 為 100%；4-5 為 160%；6 為 280%" },
+  D3: { id: "D3", name: "掠奪之手", aff: "D", tier: "basic", pow: 0, cd: 3, fx: [{ t: "steal", elsePow: 140, elseBuff: { stat: "atk", pct: 15, turns: 2 } }], desc: "偷取對方一個增益；沒有增益則 140% 傷害並攻擊 +15%（2 回合）" },
+  D4: { id: "D4", name: "孤注一擲", aff: "D", tier: "basic", pow: 240, cd: 4, fx: [{ t: "selfDmg", of: "cur", pct: 20 }], desc: "自損 20% 目前 HP，造成 240% 傷害" }
 };
 
 /* 各系技能池（初階技能書抽取用）與其他常數 */
@@ -101,38 +101,38 @@ const NATIVE_SKILLS = {
     n: { fx: [{ t: "stun", chance: 60, bonusDmg: 60 }], desc: "🌟 暈眩提升至 60%，暈眩成功追加 60% 傷害" } },
   N02: { id: "N02", name: "天狐魅影", owner: "02", tier: "native", pow: 120, cd: 4,
     fx: [{ t: "crit", add: 10, mult: 1.5 }], desc: "120% 傷害，暴擊率 +10%",
-    n: { fx: [{ t: "crit", add: 35, mult: 2.0 }], desc: "🌟 暴擊率 +35%，暴擊傷害 ×2.0" } },
-  N03: { id: "N03", name: "如意金箍破", owner: "03", tier: "native", pow: 140, cd: 5,
+    n: { fx: [{ t: "crit", add: 45, mult: 2.0 }], desc: "🌟 暴擊率 +45%，暴擊傷害 ×2.0" } },
+  N03: { id: "N03", name: "如意金箍破", owner: "03", tier: "native", pow: 140, cd: 4,
     fx: [], desc: "140% 傷害",
-    n: { pow: 160, fx: [{ t: "sure" }], desc: "🌟 160% 傷害，必中並無視防禦、護盾與減傷" } },
+    n: { pow: 150, fx: [{ t: "sure" }], desc: "🌟 150% 傷害，必中並無視防禦、護盾與減傷" } },
   N04: { id: "N04", name: "九霄雷霆怒", owner: "04", tier: "native", pow: 100, cd: 4,
     fx: [{ t: "hpDmg", pct: 6 }], desc: "100% 傷害 + 自身最大 HP 6% 額外傷害",
     n: { fx: [{ t: "hpDmg", pct: 12 }], desc: "🌟 額外傷害提升為自身最大 HP 的 12%" } },
   N05: { id: "N05", name: "鬼王百鬼斬", owner: "05", tier: "native", pow: 150, cd: 4,
     fx: [], desc: "150% 傷害",
-    n: { fx: [{ t: "berserk", below: 50, mult: 2 }], desc: "🌟 自身 HP 低於 50% 時傷害翻倍（300%）" } },
+    n: { fx: [{ t: "berserk", below: 50, mult: 1.6 }], desc: "🌟 自身 HP 低於 50% 時傷害 ×1.6（240%）" } },
   N06: { id: "N06", name: "祥瑞聖光盾", owner: "06", tier: "native", pow: 0, cd: 5, prio: 1,
-    fx: [{ t: "shield", pct: 15, turns: 2 }, { t: "heal", pct: 12 }], desc: "護盾 15% + 回復 12% 最大 HP",
-    n: { fx: [{ t: "shield", pct: 30, turns: 2 }, { t: "heal", pct: 24 }, { t: "cleanse" }], desc: "🌟 護盾與回血翻倍，並解除負面狀態" } },
+    fx: [{ t: "shield", pct: 12, turns: 2 }, { t: "heal", pct: 10 }], desc: "護盾 12% + 回復 10% 最大 HP",
+    n: { fx: [{ t: "shield", pct: 18, turns: 2 }, { t: "heal", pct: 14 }, { t: "cleanse" }], desc: "🌟 護盾 18% + 回復 14%，並解除負面狀態" } },
   N07: { id: "N07", name: "晨星墮天罰", owner: "07", tier: "native", pow: 140, cd: 4,
     fx: [], desc: "140% 傷害",
     n: { fx: [{ t: "reflect", pct: 30, turns: 2 }], desc: "🌟 附帶反傷護罩：2 回合內反彈 30% 受到的傷害" } },
   N08: { id: "N08", name: "冥門三首連噬", owner: "08", tier: "native", pow: 50, hits: 3, cd: 4,
     fx: [], desc: "3 段各 50% 傷害",
-    n: { fx: [{ t: "burn", chance: 40, perHit: true }], desc: "🌟 每段 40% 機率附加灼燒" } },
+    n: { fx: [{ t: "burn", chance: 30, perHit: true }], desc: "🌟 每段 30% 機率附加灼燒" } },
   N09: { id: "N09", name: "血族猩紅盛宴", owner: "09", tier: "native", pow: 120, cd: 4,
     fx: [{ t: "drain", pct: 40 }], desc: "120% 傷害，回復傷害的 40%",
     n: { fx: [{ t: "drain", pct: 80 }], desc: "🌟 吸血比例提升至傷害的 80%" } },
-  N10: { id: "N10", name: "深淵石化凝視", owner: "10", tier: "native", pow: 80, cd: 5,
-    fx: [{ t: "stun", chance: 25 }], desc: "80% 傷害，25% 石化（暈眩）",
-    n: { fx: [{ t: "stun", chance: 50 }, { t: "vuln", pct: 30, turns: 1 }], desc: "🌟 石化提升至 50%，且對方下回合受傷 +30%" } },
-  N11: { id: "N11", name: "諸神黃昏噬月", owner: "11", tier: "native", pow: 150, cd: 4,
-    fx: [], desc: "150% 傷害",
-    n: { fx: [{ t: "debuff", stat: "def", pct: -15, turns: 99, stack: 2, chance: 100 }, { t: "buff", stat: "spd", pct: 15, turns: 99, stack: 2 }],
-         desc: "🌟 本場永久：對方防禦 -15%、自身速度 +15%（各可疊 2 次）" } },
-  N12: { id: "N12", name: "舊日混沌低語", owner: "12", tier: "native", pow: 90, cd: 4,
-    fx: [{ t: "randFx", chance: 50 }], desc: "90% 傷害，50% 機率觸發隨機效果",
-    n: { fx: [{ t: "randFx", chance: 100 }], desc: "🌟 必定觸發 1 個隨機效果" } }
+  N10: { id: "N10", name: "深淵石化凝視", owner: "10", tier: "native", pow: 100, cd: 5,
+    fx: [{ t: "stun", chance: 30 }], desc: "100% 傷害，30% 石化（暈眩）",
+    n: { fx: [{ t: "stun", chance: 60 }, { t: "vuln", pct: 40, turns: 1 }], desc: "🌟 石化提升至 60%，且對方下回合受傷 +40%" } },
+  N11: { id: "N11", name: "諸神黃昏噬月", owner: "11", tier: "native", pow: 140, cd: 4,
+    fx: [], desc: "140% 傷害",
+    n: { fx: [{ t: "debuff", stat: "def", pct: -8, turns: 99, stack: 2, chance: 100 }, { t: "buff", stat: "spd", pct: 8, turns: 99, stack: 2 }],
+         desc: "🌟 本場永久：對方防禦 -8%、自身速度 +8%（各可疊 2 次）" } },
+  N12: { id: "N12", name: "舊日混沌低語", owner: "12", tier: "native", pow: 100, cd: 4,
+    fx: [{ t: "randFx", chance: 50 }], desc: "100% 傷害，50% 機率觸發隨機效果",
+    n: { pow: 140, fx: [{ t: "randFx", chance: 100 }], desc: "🌟 140% 傷害，必定觸發 1 個隨機效果" } }
 };
 Object.assign(SKILLS, NATIVE_SKILLS); // 初階 16 + 本命 12 = 28 個，統一用 SKILLS 查詢
 
@@ -222,5 +222,5 @@ const ANTI_ABUSE = { minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsP
 
 /* 戰鬥常數（battle.js 讀取）。傷害 = 攻 × 威力% × 100 ÷ (100 + 防) × 浮動 */
 const BATTLE = { turnMs: 15000, critRate: 10, critMult: 1.5, variance: 8, dodgeBase: 5, dodgeSwing: 40, dodgeMax: 30,
-  burnPct: 5, burnTurns: 3, shieldCap: 40, buffCap: 40, toughTurns: 2, defendRedPct: 35,
-  suddenFrom: 16, suddenPct: 4, maxTurns: 25 };
+  burnPct: 4, burnTurns: 3, shieldCap: 40, buffCap: 40, toughTurns: 2, defendRedPct: 35,
+  suddenFrom: 16, suddenPct: 4, maxTurns: 25, dmgMul: 1.3 };
