@@ -609,7 +609,10 @@ const Net = (() => {
   }
   const seatOf = (d) => (d.ua === me().id ? "a" : d.ub === me().id ? "b" : null);
   const pickMove = (seat, turn, move) => ref("duel/p" + seat).set(turn + ":" + move);
-  const commitTurn = (turn, a, b) => ref("duel/c").transaction((cur) => (cur && parseInt(cur, 10) >= turn ? undefined : turn + ":" + a + "|" + b)); // 先寫的人生效
+    const commitTurn = (turn, a, b) => ref("duel/c").transaction((cur) => { // 累積所有回合的出招；同一回合先寫的人生效
+    const last = cur ? parseInt(cur.slice(cur.lastIndexOf(";") + 1), 10) : 0;
+    return last >= turn ? undefined : (cur ? cur + ";" : "") + turn + ":" + a + "|" + b;
+  });
   const postResult = (str) => ref("duel/res").transaction((cur) => (cur ? undefined : str));
   const resetDuel = () => ref("duel").remove(); // 房主開新局前呼叫
 
