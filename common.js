@@ -678,7 +678,7 @@ const UI = (() => {
   function avatarHtml(n, custom) {
     if (n === 0) return custom ? '<img src="' + esc(custom) + '" alt="">' : "📷";
     const a = AVATARS[(n || 1) - 1] || AVATARS[0];
-    return imgTag("assets/avatar_" + String(a.id).padStart(2, "0") + ".png", a.emoji, a.name);
+    return imgTag("assets/avatar/avatar_" + String(a.id).padStart(2, "0") + ".png", a.emoji, a.name);
   }
   function setAvatar(n) {
     n = clampInt(n, 0, AVATARS.length);
@@ -721,7 +721,7 @@ const UI = (() => {
     const sad = stage > 1 && mood < PET_DECAY.lowLine, emoji = Beasts.emojiOf(id, stage) + (sad ? "😢" : "");
     el.style.setProperty("--bc", info.color);
     el.classList.toggle("egg", stage <= 1);
-    const body = imgTag("assets/pet_" + id + "_" + stage + ".png", emoji, info.stages[stage - 1]);
+    const body = imgTag("assets/pet/pet_" + id + "_" + stage + ".png", emoji, info.stages[stage - 1]);
     el.innerHTML = '<span class="' + (sad || opt.still ? "" : "bounce") + '">' + body + "</span>";
   }
   const beastBadge = () => {
