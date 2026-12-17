@@ -8,7 +8,7 @@
 const firebaseConfig = {
   apiKey: "AIzaSyCUbYTkojMgWkrs8h4gSyJ9SrZa5p4CId0",
   authDomain: "https://firebaseapp.com",
-  databaseURL: "https://firebasedatabase.app",
+  databaseURL: "https://multiplayer-retro-mini-games-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "multiplayer-retro-mini-games",
   storageBucket: "multiplayer-retro-mini-games.firebasestorage.app",
   messagingSenderId: "451363161935",
