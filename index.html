@@ -7,7 +7,7 @@
 <title>四季靈島派對大廳</title>
 <link rel="stylesheet" href="common.css">
 </head>
-<body>
+<body class="lobby">
 <main class="app">
   <div id="topbar"></div>
   <div class="hero">
@@ -18,7 +18,7 @@
 
   <!-- ===== 首頁 ===== -->
   <section id="viewHome">
-    <div class="step-title">Step 1　旅人與靈獸</div>
+    <nav class="games" id="gameList" aria-label="遊戲列表"></nav>
 
     <div class="pbox fancy" data-deco="🌼" data-deco-l="🍓">
       <div class="ribbon">我的旅人</div>
@@ -50,28 +50,31 @@
       <button id="btnDaily" class="btn coral block">📅 簽到</button>
     </div>
 
-    <div class="step-title">Step 2　選擇遊戲</div>
-    <div class="pbox">
-      <div class="ribbon grass">單人遊玩</div>
-      <div class="grid" id="soloGames"></div>
+  </section>
+
+  <!-- ===== 遊戲分頁 ===== -->
+  <section id="viewGame" class="hidden">
+    <div class="game-head"><a class="btn ghost small" href="#">← 返回大廳</a><h2 id="gameTitle"></h2></div>
+    <div class="tabs" id="gameTabs"></div>
+    <div class="pbox" id="panelSolo">
+      <div id="soloOpts"></div>
+      <p class="note" id="soloNote"></p>
+      <button id="btnSolo" class="btn coral block">開始</button>
     </div>
-    <div class="pbox">
-      <div class="ribbon sky">多人房間</div>
-      <p id="netOff" class="dim hidden">尚未設定 Firebase，目前只能單人遊玩。</p>
+    <div id="panelMulti">
+      <p id="netOff" class="pbox note hidden">尚未設定 Firebase，目前只能單人遊玩。</p>
       <div id="netOn">
-        <button id="btnCreate" class="btn coral block">🏠 建立房間</button>
-        <div class="field" style="margin-top:14px">
-          <label for="joinCode">輸入 4 碼房號加入</label>
-          <input id="joinCode" class="input code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD">
+        <div class="pbox">
+          <h3>建立房間</h3>
+          <div id="roomOpts"></div>
+          <button id="btnCreate" class="btn coral block">開始（建立房間）</button>
         </div>
-        <button id="btnJoin" class="btn grass block">🚪 加入房間</button>
-      </div>
-    </div>
-    <div class="pbox">
-      <div class="ribbon">更多遊戲</div>
-      <div class="grid">
-        <div class="card locked"><span class="emoji">⚖️</span>天平砝碼賽<span class="dim">敬請期待</span></div>
-        <div class="card locked"><span class="emoji">🎴</span>雙面印章賽<span class="dim">敬請期待</span></div>
+        <div class="pbox">
+          <h3>加入房間</h3>
+          <div class="field"><label for="joinCode">4 碼房號</label>
+            <input id="joinCode" class="input code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD"></div>
+          <button id="btnJoin" class="btn grass block">加入房間</button>
+        </div>
       </div>
     </div>
   </section>
@@ -181,68 +184,82 @@ $("#btnDaily").onclick = () => {
 function drawAll() { drawAvatars(); drawBeast(); drawDaily(); }
 drawAll(); Store.onChange(drawAll);
 
-/* 遊戲設定選項（踩地雷專用）。DIFFS 第 3 批的等候室也會用到 */
+/* ===== 大廳卡片與遊戲分頁（用網址 # 切換，手機返回鍵也能用） ===== */
 const DIFFS = { easy: "簡單", normal: "普通", hard: "困難" };
 const TIMES = [90, 120, 180, 240];
 const soloModes = [["coop", "🧩 一般"], ["timed", "⏱ 限時挑戰"]];
 const roomModes = [["coop", "🤝 合作"], ["turn", "🔄 輪流對戰"], ["timed", "⏱ 限時對戰"]];
 
-/* 踩地雷設定彈窗：回傳 { mode, diff, timeLimit }，取消則回傳 null */
-function pickConfig(title, modes) {
-  const cfg = { mode: modes[0][0], diff: "easy", timeLimit: 120 };
-  const chips = (key, list) => '<div class="btn-row" data-k="' + key + '">' + list.map(([v, t]) => '<button class="btn ghost" data-v="' + v + '">' + t + "</button>").join("") + "</div>";
-  const html = '<p class="dim">模式</p>' + chips("mode", modes) + '<p class="dim">難度</p>' + chips("diff", Object.entries(DIFFS)) +
-    '<div id="cfgTime"><p class="dim">限時秒數</p>' + chips("timeLimit", TIMES.map((t) => [t, t + " 秒"])) + "</div>";
-  const p = UI.modal(title, html, [{ text: "取消", cls: "ghost", value: false }, { text: "確定", value: true }]);
-  const root = [...document.querySelectorAll(".modal-mask")].pop(); // modal 已同步插入頁面
-  const paint = () => {
-    root.querySelectorAll("[data-k]").forEach((row) => row.querySelectorAll("button").forEach((b) => {
-      const on = String(cfg[row.dataset.k]) === b.dataset.v; b.classList.toggle("sun", on); b.classList.toggle("ghost", !on);
-    }));
-    root.querySelector("#cfgTime").classList.toggle("hidden", cfg.mode !== "timed");
-  };
-  root.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-v]"); if (!b) return;
-    const k = b.parentElement.dataset.k; cfg[k] = k === "timeLimit" ? Number(b.dataset.v) : b.dataset.v; paint();
-  });
-  paint();
-  return p.then((ok) => (ok ? cfg : null));
-}
-
-/* 擂台練習賽設定彈窗：選電腦難度與對手神獸，確定後開啟 arena.html?solo=1（難度數值在 beasts.js 的 PRACTICE） */
-async function pickPractice() {
-  const why = fightReason(); if (why) return UI.toast(why);
-  const cfg = { ai: PRACTICE.default, foe: "" };
-  const chips = (key, list) => '<div class="btn-row" data-k="' + key + '">' + list.map(([v, t]) => '<button class="btn ghost" data-v="' + v + '">' + t + "</button>").join("") + "</div>";
-  const html = '<p class="dim">電腦難度</p>' + chips("ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
-    '<p class="center dim" id="aiDesc"></p><p class="dim">對手神獸</p>' +
-    chips("foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])));
-  const p = UI.modal("⚔️ 擂台練習賽", html, [{ text: "取消", cls: "ghost", value: false }, { text: "開始", value: true }]);
-  const root = [...document.querySelectorAll(".modal-mask")].pop();
-  const paint = () => {
-    root.querySelectorAll("[data-k]").forEach((row) => row.querySelectorAll("button").forEach((b) => {
-      const on = String(cfg[row.dataset.k]) === b.dataset.v; b.classList.toggle("sun", on); b.classList.toggle("ghost", !on);
-    }));
-    root.querySelector("#aiDesc").textContent = PRACTICE.levels[cfg.ai].desc;
-  };
-  root.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; cfg[b.parentElement.dataset.k] = b.dataset.v; paint(); });
-  paint();
-  if (!(await p)) return;
-  location.href = "arena.html?" + new URLSearchParams({ solo: 1, ai: cfg.ai, foe: cfg.foe });
-}
-
-/* 單人遊戲卡片：讀 GAMES 表，solo: true 的才會出現 */
-$("#soloGames").innerHTML = Object.entries(GAMES).filter(([, g]) => g.solo)
-  .map(([id, g]) => '<div class="card" data-g="' + id + '"><span class="emoji">' + g.emoji + "</span>" + esc(g.name) + "</div>").join("");
-$("#soloGames").onclick = async (e) => {
-  const c = e.target.closest("[data-g]"); if (!c) return;
-  if (c.dataset.g === "arena") return pickPractice(); // 擂台單人 = 練習賽（對電腦）
-  const g = GAMES[c.dataset.g], cfg = await pickConfig(g.name + "・單人", soloModes);
-  if (!cfg) return;
-  const q = new URLSearchParams({ solo: 1, mode: cfg.mode, diff: cfg.diff });
-  if (cfg.mode === "timed") q.set("time", cfg.timeLimit);
-  location.href = g.page + "?" + q;
+/* 陣列順序 = 大廳顯示順序；tabs 決定分頁裡有單人、多人哪幾種 */
+const LOBBY = [
+  { id: "practice", tabs: ["solo"] },
+  { id: "arena", tabs: ["multi"] },
+  { id: "minesweeper", tabs: ["solo", "multi"] }
+];
+const LOCKED = [["⚖️", "天平砝碼賽"], ["🎴", "雙面印章賽"]];
+const TAB_NAME = { solo: "單人", multi: "多人" };
+const cfg = {
+  practice: { ai: PRACTICE.default, foe: "" },
+  solo: { mode: "coop", diff: "easy", timeLimit: 120 },
+  room: { mode: "coop", diff: "easy", timeLimit: 120 }
 };
+let game = null, tab = "solo";
+
+$("#gameList").innerHTML = LOBBY.map(({ id }) =>
+  '<a class="card" href="#' + id + '"><span class="emoji">' + GAMES[id].emoji + "</span>" + esc(GAMES[id].name) + "</a>").join("") +
+  LOCKED.map(([e, n]) => '<div class="card locked"><span class="emoji">' + e + "</span>" + n + "</div>").join("");
+
+/* 平鋪選項：label 是小標題，set / key 指向 cfg 裡要改的值 */
+const chips = (label, set, key, list) => '<p class="opt-label">' + label + '</p><div class="chips" data-set="' + set + '" data-k="' + key + '">' +
+  list.map(([v, t]) => '<button type="button" class="btn small ' + (String(cfg[set][key]) === String(v) ? "sun" : "ghost") + '" data-v="' + v + '">' + t + "</button>").join("") + "</div>";
+
+const mineOpts = (set, modes) => chips("模式", set, "mode", modes) + chips("難度", set, "diff", Object.entries(DIFFS)) +
+  (cfg[set].mode === "timed" ? chips("限時秒數", set, "timeLimit", TIMES.map((t) => [t, t + " 秒"])) : "");
+
+function drawGame() {
+  if (!game) return;
+  const id = game.id, practice = id === "practice";
+  $("#gameTitle").textContent = GAMES[id].emoji + " " + GAMES[id].name;
+  $("#gameTabs").classList.toggle("hidden", game.tabs.length < 2);
+  $("#gameTabs").innerHTML = game.tabs.map((t) => '<button type="button" class="tab' + (t === tab ? " on" : "") + '" data-tab="' + t + '">' + TAB_NAME[t] + "</button>").join("");
+  $("#panelSolo").classList.toggle("hidden", tab !== "solo");
+  $("#panelMulti").classList.toggle("hidden", tab !== "multi");
+  $("#soloOpts").innerHTML = practice
+    ? chips("電腦難度", "practice", "ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
+      chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
+    : mineOpts("solo", soloModes);
+  const why = practice ? fightReason() : "";
+  $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
+  $("#btnSolo").classList.toggle("disabled", !!why);
+  $("#roomOpts").innerHTML = id === "minesweeper" ? mineOpts("room", roomModes) : '<p class="note">1 對 1 切磋，限 2 位旅人。</p>';
+}
+
+$("#viewGame").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tab]");
+  if (t) { tab = t.dataset.tab; return drawGame(); }
+  const b = e.target.closest("[data-v]"); if (!b) return;
+  const { set, k } = b.parentElement.dataset;
+  cfg[set][k] = k === "timeLimit" ? Number(b.dataset.v) : b.dataset.v;
+  drawGame();
+});
+
+$("#btnSolo").onclick = () => {
+  if (game.id === "practice") {
+    const why = fightReason(); if (why) return UI.toast(why);
+    location.href = "arena.html?" + new URLSearchParams({ solo: 1, ai: cfg.practice.ai, foe: cfg.practice.foe });
+    return;
+  }
+  const c = cfg.solo, q = new URLSearchParams({ solo: 1, mode: c.mode, diff: c.diff });
+  if (c.mode === "timed") q.set("time", c.timeLimit);
+  location.href = GAMES[game.id].page + "?" + q;
+};
+
+function route() {
+  const next = LOBBY.find((g) => "#" + g.id === location.hash) || null;
+  if (next !== game) { game = next; if (next) tab = next.tabs[0]; window.scrollTo(0, 0); }
+  showView(inRoom);
+  drawGame();
+}
 
 /* 錯誤訊息對照（對應 Net 丟出的錯誤代碼） */
 const NET_ERR = { "no-firebase": "尚未設定連線", "code-busy": "房號產生失敗，請再試一次", "bad-code": "房號要 4 碼英數字",
@@ -251,21 +268,16 @@ const netErr = (e) => NET_ERR[e && e.message] || "連線失敗，請檢查網路
 let busy = false; // 防止連點重複送出
 async function guard(fn) { if (busy) return; busy = true; try { await fn(); } catch (e) { UI.toast(netErr(e)); } finally { busy = false; } }
 
-/* 建立房間：先選遊戲（目前踩地雷與神獸擂台），踩地雷再選模式與難度 */
+/* 建立房間：遊戲由目前分頁決定 */
 $("#btnCreate").onclick = () => guard(async () => {
-  const multi = Object.entries(GAMES).filter(([, g]) => g.multi);
-  const gid = await UI.modal("建立房間", '<p class="center">要玩哪一款？</p>', multi.map(([id, g]) => ({ text: g.emoji + " " + g.name, value: id })).concat([{ text: "取消", cls: "ghost", value: null }]));
-  if (!gid) return;
-  let meta;
-  if (gid === "arena") meta = { game: "arena", mode: "duel", max: 2 }; // 擂台：限 2 人、不需要其他設定
-  else {
-    const cfg = await pickConfig("建立房間・" + GAMES[gid].name, roomModes);
-    if (!cfg) return;
-    meta = { game: gid, mode: cfg.mode, diff: cfg.diff };
-    if (cfg.mode === "timed") meta.timeLimit = cfg.timeLimit;
+  const c = cfg.room;
+  let meta = { game: "arena", mode: "duel", max: 2 };
+  if (game.id === "minesweeper") {
+    meta = { game: game.id, mode: c.mode, diff: c.diff };
+    if (c.mode === "timed") meta.timeLimit = c.timeLimit;
   }
   await Net.createRoom(meta);
-  enterRoom(); // 第 3 批定義
+  enterRoom();
 });
 
 /* 加入房間：輸入時自動轉大寫並濾掉不可能出現的字元 */
@@ -277,7 +289,8 @@ const MODE_NAME = { coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
 function showView(room) {
-  $("#viewHome").classList.toggle("hidden", room);
+  $("#viewHome").classList.toggle("hidden", room || !!game);
+  $("#viewGame").classList.toggle("hidden", room || !game);
   $("#viewRoom").classList.toggle("hidden", !room);
 }
 
@@ -356,6 +369,10 @@ $("#btnLeave").onclick = () => guard(async () => {
   if (!(await UI.confirmBox("離開房間", "確定要離開嗎？"))) return;
   await Net.leave(); leaveUi();
 });
+
+window.addEventListener("hashchange", route);
+Store.onChange(drawGame);
+route();
 
 /* 重新整理或從遊戲頁回來：自動回到原本的房間 */
 if (online) Net.resume().then((c) => { if (c) enterRoom(); });

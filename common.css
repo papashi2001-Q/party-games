@@ -456,3 +456,21 @@ a  { color: var(--sky-dark); }
   background: var(--cream); border-left: var(--px) solid var(--sky);
 }
 .row-item .right { margin-left: auto; }
+
+/* ===== 大廳與遊戲分頁排版（只作用在 index.html 的 body.lobby） ===== */
+.lobby .app { padding-inline: 16px; }
+.lobby .pbox { margin-bottom: 20px; }
+.lobby .dim, .lobby .field > label, .lobby .hero p { font-size: 12px; line-height: 1.6; }
+.lobby .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin: 16px 0 24px; }
+.lobby .games .card { min-height: 104px; justify-content: center; gap: 10px; font-size: 14px; text-decoration: none; color: var(--ink); }
+.lobby .game-head { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.lobby .game-head h2 { margin: 0; align-self: center; font-size: 18px; }
+.lobby h3 { margin: 0 0 12px; font-size: 14px; }
+.lobby .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.lobby .tab { flex: 1; min-height: 44px; font: inherit; font-size: 13px; color: var(--ink-dim); background: var(--cream-2); border: var(--px) solid var(--wood); cursor: pointer; }
+.lobby .tab.on { color: var(--wood); background: var(--sun); box-shadow: 0 4px 0 var(--sun-dark); }
+.lobby .opt-label { margin: 0 0 8px; font-size: 12px; color: var(--ink-dim); }
+.lobby .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.lobby .chips .btn { min-height: 44px; font-size: 12px; }
+.lobby .note { font-size: 12px; line-height: 1.6; color: var(--ink-dim); margin: 0 0 14px; }
+.lobby .note:empty { display: none; }
