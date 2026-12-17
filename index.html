@@ -99,6 +99,17 @@
   </section>
 </main>
 
+<script>
+/* 載入錯誤提示：某個 .js 找不到或寫錯時，直接顯示在畫面最上方 */
+window.addEventListener("error", function (e) {
+  var src = e.target && e.target.src;
+  if (!src && !e.message) return;
+  var box = document.createElement("p");
+  box.style.cssText = "margin:8px;padding:10px;background:#fff;border:3px solid #d9606a;color:#8a1f2b;font-size:13px;word-break:break-all";
+  box.textContent = src ? "載入失敗：" + src : "程式錯誤：" + e.message + "（" + String(e.filename).split("/").pop() + " 第 " + e.lineno + " 行）";
+  document.body.prepend(box);
+}, true);
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>

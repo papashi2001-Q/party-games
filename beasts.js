@@ -210,9 +210,9 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
-  practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
   arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人練習賽（對電腦）
   minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
+  practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
 };
 
 /* 防刷分：perGame 可覆寫個別遊戲的門檻（擂台一場本來就只有幾回合，所以步數門檻較低） */
