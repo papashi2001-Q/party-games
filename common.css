@@ -474,3 +474,32 @@ a  { color: var(--sky-dark); }
 .lobby .chips .btn { min-height: 44px; font-size: 12px; }
 .lobby .note { font-size: 12px; line-height: 1.6; color: var(--ink-dim); margin: 0 0 14px; }
 .lobby .note:empty { display: none; }
+
+/* ===== 大廳自適應排版：手機 → 平板 → 電腦（只作用在 body.lobby） ===== */
+.lobby .games { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.lobby .games .card { min-width: 0; min-height: 108px; }
+.lobby .games .card .emoji { font-size: 36px; }
+.lobby .hero h1 { font-size: clamp(16px, 4.6vw, 24px); }
+.lobby .hero p { font-size: 12px; }
+#viewGame, #viewRoom { max-width: 600px; margin-inline: auto; }
+
+@media (min-width: 600px) {
+  .lobby .app { padding-inline: 24px; }
+  .lobby .games { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+}
+@media (min-width: 700px) {
+  .lobby .app { max-width: 760px; }
+  .lobby #viewHome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .lobby #viewHome > * { margin: 0; }
+  .lobby #viewHome > .games, .lobby #viewHome > :last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .lobby .app { max-width: 1120px; }
+  .lobby #viewHome { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lobby #viewHome > :last-child { grid-column: auto; }
+  .lobby .games .card { min-height: 128px; font-size: 16px; }
+}
+@media (hover: hover) {
+  .lobby .games a.card:hover { transform: translateY(-4px); border-color: var(--sun-dark); }
+}
+@media (prefers-reduced-motion: no-preference) { .lobby .games .card { transition: transform .15s; } }
