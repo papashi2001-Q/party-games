@@ -7,7 +7,7 @@
 // ▼▼▼ 貼上區開始（取代整個 firebaseConfig 物件） ▼▼▼
 const firebaseConfig = {
   apiKey: "AIzaSyCUbYTkojMgWkrs8h4gSyJ9SrZa5p4CId0",
-  authDomain: "https://firebaseapp.com",
+  authDomain: "multiplayer-retro-mini-games.firebaseapp.com",
   databaseURL: "https://multiplayer-retro-mini-games-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "multiplayer-retro-mini-games",
   storageBucket: "multiplayer-retro-mini-games.firebasestorage.app",
