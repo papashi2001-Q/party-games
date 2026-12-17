@@ -210,17 +210,40 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
-  minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
-  arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: false, multi: true, min: 2, max: 2 }
+   arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人練習賽（對電腦）
+   practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
+   minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
+  
 };
 
 /* 防刷分：perGame 可覆寫個別遊戲的門檻（擂台一場本來就只有幾回合，所以步數門檻較低） */
 const ANTI_ABUSE = { minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsPerGame: 60,
   dailyCoins: { solo: 180, multi: 300 }, dailyExp: 600, dailyRare: 2, rapidRestartMs: 30e3, rapidFactor: 0.5,
   minContribution: 0.1, rareChance: 0.15, arenaRewardsPerDay: 8, bookDropChance: 0.05,
-  perGame: { arena: { minSteps: 3, minSeconds: 20 } } };
+  perGame: { arena: { minSteps: 3, minSeconds: 20 }, practice: { minSteps: 3, minSeconds: 20 } } };
 
 /* 戰鬥常數（battle.js 讀取）。傷害 = 攻 × 威力% × 100 ÷ (100 + 防) × 浮動 */
 const BATTLE = { turnMs: 15000, critRate: 10, critMult: 1.5, variance: 8, dodgeBase: 5, dodgeSwing: 40, dodgeMax: 30,
   burnPct: 4, burnTurns: 3, shieldCap: 40, buffCap: 40, toughTurns: 2, defendRedPct: 35,
   suddenFrom: 16, suddenPct: 4, maxTurns: 25, dmgMul: 1.3 };
+/* 擂台單人練習賽（practice.js 讀取）。想調 AI 強度、獎勵，只改這裡
+   statMul  對手的 HP／攻／防／速倍率（1 = 與你同階段的標準值）
+   train    對手特訓值占該階段上限的比例（0～1）
+   native   對手是否帶自己的本命技
+   slotCut  技能格比你的階段上限少幾格（最少仍有 1 格）
+   brain    每回合有幾成機率照「打分數 AI」出招，其餘隨機亂出（0～1）
+   look     預判強度：每組招式模擬幾次後選最佳（0 = 不預判；數字越大越準也越耗效能）
+   reward   勝／平／敗各給的金幣與經驗（仍受每日金幣、經驗上限與防刷分限制）*/
+const PRACTICE = {
+  default: "normal", thinkMs: [350, 1100], rewardOn: true,
+  levels: {
+    easy:   { name: "簡單", emoji: "🌱", desc: "不帶本命技、技能少，常常亂出招，適合測手感", statMul: 1.0,  train: 1, native: false, slotCut: 2, brain: 0.25, look: 0,
+      reward: { win: { coins: 6, exp: 8 },   draw: { coins: 3, exp: 4 },   lose: { coins: 2, exp: 3 } } },
+    normal: { name: "普通", emoji: "🌿", desc: "有本命技，但少一個技能格，偶爾失誤", statMul: 0.97, train: 1, native: true,  slotCut: 1, brain: 0.65, look: 0,
+      reward: { win: { coins: 10, exp: 12 }, draw: { coins: 5, exp: 6 },   lose: { coins: 3, exp: 4 } } },
+    hard:   { name: "困難", emoji: "🔥", desc: "和你同等級、技能齊全，很少失誤", statMul: 1.0,  train: 1, native: true,  slotCut: 0, brain: 0.95, look: 0,
+      reward: { win: { coins: 16, exp: 18 }, draw: { coins: 8, exp: 9 },   lose: { coins: 4, exp: 5 } } },
+    hell:   { name: "地獄", emoji: "🌋", desc: "能力略高，還會預判你的出招，幾乎不失誤", statMul: 1.05, train: 1, native: true,  slotCut: 0, brain: 1,    look: 2,
+      reward: { win: { coins: 24, exp: 26 }, draw: { coins: 12, exp: 13 }, lose: { coins: 5, exp: 6 } } }
+  }
+};
