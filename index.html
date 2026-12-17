@@ -208,12 +208,33 @@ function pickConfig(title, modes) {
   paint();
   return p.then((ok) => (ok ? cfg : null));
 }
-
+/* 擂台練習賽設定彈窗：選電腦難度與對手神獸，確定後開啟 arena.html?solo=1（難度數值在 beasts.js 的 PRACTICE） */
+async function pickPractice() {
+  const why = fightReason(); if (why) return UI.toast(why);
+  const cfg = { ai: PRACTICE.default, foe: "" };
+  const chips = (key, list) => '<div class="btn-row" data-k="' + key + '">' + list.map(([v, t]) => '<button class="btn ghost" data-v="' + v + '">' + t + "</button>").join("") + "</div>";
+  const html = '<p class="dim">電腦難度</p>' + chips("ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
+    '<p class="center dim" id="aiDesc"></p><p class="dim">對手神獸</p>' +
+    chips("foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])));
+  const p = UI.modal("⚔️ 擂台練習賽", html, [{ text: "取消", cls: "ghost", value: false }, { text: "開始", value: true }]);
+  const root = [...document.querySelectorAll(".modal-mask")].pop();
+  const paint = () => {
+    root.querySelectorAll("[data-k]").forEach((row) => row.querySelectorAll("button").forEach((b) => {
+      const on = String(cfg[row.dataset.k]) === b.dataset.v; b.classList.toggle("sun", on); b.classList.toggle("ghost", !on);
+    }));
+    root.querySelector("#aiDesc").textContent = PRACTICE.levels[cfg.ai].desc;
+  };
+  root.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; cfg[b.parentElement.dataset.k] = b.dataset.v; paint(); });
+  paint();
+  if (!(await p)) return;
+  location.href = "arena.html?" + new URLSearchParams({ solo: 1, ai: cfg.ai, foe: cfg.foe });
+}
 /* 單人遊戲卡片：讀 GAMES 表，solo: true 的才會出現 */
 $("#soloGames").innerHTML = Object.entries(GAMES).filter(([, g]) => g.solo)
   .map(([id, g]) => '<div class="card" data-g="' + id + '"><span class="emoji">' + g.emoji + "</span>" + esc(g.name) + "</div>").join("");
 $("#soloGames").onclick = async (e) => {
   const c = e.target.closest("[data-g]"); if (!c) return;
+  if (c.dataset.g === "arena") return pickPractice(); // 擂台單人 = 練習賽（對電腦）
   const g = GAMES[c.dataset.g], cfg = await pickConfig(g.name + "・單人", soloModes);
   if (!cfg) return;
   const q = new URLSearchParams({ solo: 1, mode: cfg.mode, diff: cfg.diff });
