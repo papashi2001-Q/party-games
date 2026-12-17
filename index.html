@@ -22,6 +22,7 @@
 
     <div class="pbox fancy" data-deco="🌼" data-deco-l="🍓">
       <div class="ribbon">我的旅人</div>
+      <details class="fold"><summary>✏️ 更換頭像與暱稱</summary>
       <div class="avatar-grid" id="avatarGrid"></div>
       <input id="avatarFile" type="file" accept="image/*" class="hidden">
       <div class="field">
@@ -29,6 +30,7 @@
         <input id="nick" class="input" maxlength="8" autocomplete="off">
       </div>
       <button id="btnNick" class="btn grass block">儲存暱稱</button>
+      </details>
     </div>
 
     <div class="pbox fancy sky" data-deco="⭐">
@@ -219,8 +221,8 @@ const cfg = {
 let game = null, tab = "solo";
 
 $("#gameList").innerHTML = LOBBY.map(({ id }) =>
-  '<a class="card" href="#' + id + '"><span class="emoji">' + GAMES[id].emoji + "</span>" + esc(GAMES[id].name) + "</a>").join("") +
-  LOCKED.map(([e, n]) => '<div class="card locked"><span class="emoji">' + e + "</span>" + n + "</div>").join("");
+  '<a class="card" href="#' + id + '"><span class="emoji">' + GAMES[id].emoji + '</span><span class="sign">' + esc(GAMES[id].name) + "</span></a>").join("") +
+  LOCKED.map(([e, n]) => '<div class="card locked"><span class="emoji">' + e + '</span><span class="sign">' + n + "</span></div>").join("");
 
 /* 平鋪選項：label 是小標題，set / key 指向 cfg 裡要改的值 */
 const chips = (label, set, key, list) => '<p class="opt-label">' + label + '</p><div class="chips" data-set="' + set + '" data-k="' + key + '">' +

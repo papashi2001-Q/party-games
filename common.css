@@ -475,31 +475,42 @@ a  { color: var(--sky-dark); }
 .lobby .note { font-size: 12px; line-height: 1.6; color: var(--ink-dim); margin: 0 0 14px; }
 .lobby .note:empty { display: none; }
 
-/* ===== 大廳自適應排版：手機 → 平板 → 電腦（只作用在 body.lobby） ===== */
-.lobby .games { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.lobby .games .card { min-width: 0; min-height: 108px; }
-.lobby .games .card .emoji { font-size: 36px; }
+/* ===== 浮島航圖大廳（只作用在 body.lobby） ===== */
+.lobby .games { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 24px 14px; margin: 8px 0 28px; }
+.lobby .games .card {
+  --sky1: #ffe3e8; --top: var(--grass); --edge: var(--grass-dark);
+  position: relative; min-height: 164px; padding: 0 4px 10px; justify-content: flex-end; gap: 0;
+  background: linear-gradient(var(--sky1), var(--cream) 75%); border: var(--px) solid var(--wood); box-shadow: 0 6px 0 var(--shade);
+}
+.lobby .games .card:nth-child(4n+2) { --sky1: #cfeaff; --top: #5fd0b0; --edge: #2f9c80; }
+.lobby .games .card:nth-child(4n+3) { --sky1: #ffedb5; --top: var(--sun); --edge: var(--sun-dark); }
+.lobby .games .card:nth-child(4n) { --sky1: #e4e6ff; --top: #eef6ff; --edge: #9fb4d8; }
+.lobby .games .card::before { /* 浮島：草皮 + 階梯狀岩底 */
+  content: ""; position: absolute; left: 14%; right: 14%; top: 82px; height: 34px;
+  background: linear-gradient(var(--top) 0 9px, var(--edge) 9px 13px, var(--wood-2) 13px);
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 38%, 88% 68%, 68% 68%, 68% 100%, 34% 100%, 34% 74%, 12% 74%, 12% 38%, 0 38%);
+}
+.lobby .games .card .emoji { position: absolute; top: 34px; z-index: 1; font-size: 48px; }
+.lobby .games .sign { width: calc(100% - 12px); padding: 8px 4px; font-size: 13px; color: var(--cream); background: var(--wood); box-shadow: inset 0 0 0 2px var(--wood-2); }
+.lobby .games .card.locked .sign { background: var(--wood-2); }
+.lobby .fold summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
+.lobby .fold[open] summary { margin-bottom: 12px; }
 .lobby .hero h1 { font-size: clamp(16px, 4.6vw, 24px); }
-.lobby .hero p { font-size: 12px; }
 #viewGame, #viewRoom { max-width: 600px; margin-inline: auto; }
 
-@media (min-width: 600px) {
-  .lobby .app { padding-inline: 24px; }
-  .lobby .games { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (min-width: 600px) { .lobby .app { max-width: 720px; padding-inline: 24px; } }
+@media (min-width: 900px) { /* 電腦：左邊航圖，右邊旅人側欄 */
+  .lobby .app { max-width: 1080px; }
+  .lobby #viewHome { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto 1fr; gap: 24px 28px; align-items: start; }
+  .lobby #viewHome > * { grid-column: 2; margin: 0; }
+  .lobby #viewHome > .games { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+  .lobby .games .card { min-height: 190px; }
+  .lobby .games .card::before { top: 102px; }
+  .lobby .games .card .emoji { top: 44px; font-size: 60px; }
+  .lobby .games .sign { font-size: 15px; }
 }
-@media (min-width: 700px) {
-  .lobby .app { max-width: 760px; }
-  .lobby #viewHome { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-  .lobby #viewHome > * { margin: 0; }
-  .lobby #viewHome > .games, .lobby #viewHome > :last-child { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .lobby .games a.card .emoji { animation: isle-float 3s ease-in-out infinite alternate; }
+  @keyframes isle-float { to { transform: translateY(-7px); } }
 }
-@media (min-width: 1024px) {
-  .lobby .app { max-width: 1120px; }
-  .lobby #viewHome { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lobby #viewHome > :last-child { grid-column: auto; }
-  .lobby .games .card { min-height: 128px; font-size: 16px; }
-}
-@media (hover: hover) {
-  .lobby .games a.card:hover { transform: translateY(-4px); border-color: var(--sun-dark); }
-}
-@media (prefers-reduced-motion: no-preference) { .lobby .games .card { transition: transform .15s; } }
+@media (hover: hover) { .lobby .games a.card:hover { transform: translateY(-4px); } }
