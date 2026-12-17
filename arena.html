@@ -110,7 +110,7 @@ function resetField() {
 }
 
 async function init() {
-    UI.boot(); UI.mountTopbar($("#topbar"));
+  UI.boot(); UI.mountTopbar($("#topbar"));
   if (new URLSearchParams(location.search).get("solo") === "1") { // 單人練習賽：不連線，邏輯在 practice.js
     if (typeof startPractice !== "function") return toLobby("找不到 practice.js，請確認檔案已上傳", 2500);
     return startPractice();

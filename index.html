@@ -208,6 +208,7 @@ function pickConfig(title, modes) {
   paint();
   return p.then((ok) => (ok ? cfg : null));
 }
+
 /* 擂台練習賽設定彈窗：選電腦難度與對手神獸，確定後開啟 arena.html?solo=1（難度數值在 beasts.js 的 PRACTICE） */
 async function pickPractice() {
   const why = fightReason(); if (why) return UI.toast(why);
@@ -229,6 +230,7 @@ async function pickPractice() {
   if (!(await p)) return;
   location.href = "arena.html?" + new URLSearchParams({ solo: 1, ai: cfg.ai, foe: cfg.foe });
 }
+
 /* 單人遊戲卡片：讀 GAMES 表，solo: true 的才會出現 */
 $("#soloGames").innerHTML = Object.entries(GAMES).filter(([, g]) => g.solo)
   .map(([id, g]) => '<div class="card" data-g="' + id + '"><span class="emoji">' + g.emoji + "</span>" + esc(g.name) + "</div>").join("");

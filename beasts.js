@@ -210,10 +210,9 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
-   arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人練習賽（對電腦）
-   practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
-   minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
-  
+  minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
+  arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人練習賽（對電腦）
+  practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
 };
 
 /* 防刷分：perGame 可覆寫個別遊戲的門檻（擂台一場本來就只有幾回合，所以步數門檻較低） */
@@ -226,6 +225,7 @@ const ANTI_ABUSE = { minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsP
 const BATTLE = { turnMs: 15000, critRate: 10, critMult: 1.5, variance: 8, dodgeBase: 5, dodgeSwing: 40, dodgeMax: 30,
   burnPct: 4, burnTurns: 3, shieldCap: 40, buffCap: 40, toughTurns: 2, defendRedPct: 35,
   suddenFrom: 16, suddenPct: 4, maxTurns: 25, dmgMul: 1.3 };
+
 /* 擂台單人練習賽（practice.js 讀取）。想調 AI 強度、獎勵，只改這裡
    statMul  對手的 HP／攻／防／速倍率（1 = 與你同階段的標準值）
    train    對手特訓值占該階段上限的比例（0～1）
