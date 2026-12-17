@@ -1,5 +1,5 @@
 /* ===== common.css (1/4) 四季靈島：變數 / 重置 / 天空雲朵 / 排版 ===== */
-@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Huninn&display=swap");
 
 :root {
   --cream: #fff7e6;  --cream-2: #f6e8c8;  --white: #ffffff;
@@ -10,7 +10,7 @@
   --wood: #5a4632;   --wood-2: #8a6e4f;
   --ink: #4a3626;    --ink-dim: #8a7358;  --shade: #c9b48f;
   --px: 4px; /* 像素邊框粗細 */
-  --font-pixel: "Press Start 2P", "PingFang TC", "Noto Sans TC",
+  --font-pixel: "Huninn", "PingFang TC", "Noto Sans TC",
     "Microsoft JhengHei", sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -58,7 +58,7 @@ body::after { top: 190px; transform: scale(1.4); opacity: 0.85; animation-durati
 .app { width: 100%; max-width: 480px; margin: 0 auto; padding: 16px 14px calc(44px + var(--safe-b)); }
 
 h1, h2, h3 { margin: 0 0 12px; line-height: 1.6; }
-h1 { font-size: 16px; color: var(--wood); text-shadow: 2px 2px 0 var(--white), 4px 4px 0 var(--shade); }
+h1 { font-size: 16px; color: var(--wood); text-shadow: 0 2px 0 var(--white); }
 h2 { font-size: 13px; color: var(--coral-dark); }
 h3 { font-size: 12px; color: var(--grass-dark); }
 p  { margin: 0 0 10px; }
@@ -514,3 +514,9 @@ a  { color: var(--sky-dark); }
   @keyframes isle-float { to { transform: translateY(-7px); } }
 }
 @media (hover: hover) { .lobby .games a.card:hover { transform: translateY(-4px); } }
+
+/* 手機：旅人、靈獸、簽到在上，遊戲浮島排到下面 */
+@media (max-width: 899px) {
+  .lobby #viewHome { display: flex; flex-direction: column; }
+  .lobby #viewHome > .games { order: 1; }
+}
