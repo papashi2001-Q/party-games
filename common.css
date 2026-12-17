@@ -475,48 +475,66 @@ a  { color: var(--sky-dark); }
 .lobby .note { font-size: 12px; line-height: 1.6; color: var(--ink-dim); margin: 0 0 14px; }
 .lobby .note:empty { display: none; }
 
-/* ===== 浮島航圖大廳（只作用在 body.lobby） ===== */
-.lobby .games { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 24px 14px; margin: 8px 0 28px; }
+/* ===== Q 版浮島大廳（只作用在 body.lobby） ===== */
+.lobby { --line: 3px solid var(--wood); }
+
+/* 頂部固定列：往下捲也一直看得到 */
+.lobby .appbar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 26px; padding: 8px 10px; background: var(--cream); border: var(--line); border-radius: 22px; box-shadow: 0 5px 0 var(--shade); }
+.lobby .appbar .hero { margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.lobby .appbar .hero > :not(h1) { display: none; }
+.lobby .appbar .hero h1 { margin: 0; font-size: clamp(16px, 4.4vw, 22px); }
+.lobby .appbar .topbar { flex: 0 1 auto; margin: 0 0 0 auto; padding: 4px 10px; gap: 10px; border: 2px solid var(--shade); border-radius: 999px; box-shadow: none; }
+.lobby .appbar .topbar .avatar { border-radius: 50%; overflow: hidden; }
+
+/* Q 版外框：圓角、粗線、厚底陰影 */
+.lobby .pbox { margin: 0 0 20px; border: var(--line); border-radius: 24px; box-shadow: 0 6px 0 var(--shade); }
+.lobby .pbox.fancy { outline-offset: -11px; }
+.lobby .btn { border: var(--line); border-radius: 999px; box-shadow: 0 4px 0 var(--wood); }
+.lobby .btn:active { transform: translateY(4px); box-shadow: none; }
+.lobby .ribbon { clip-path: none; border-radius: 999px; }
+.lobby .tab, .lobby .input { border-radius: 16px; }
+
+.lobby .games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; margin-bottom: 20px; }
 .lobby .games .card {
   --sky1: #ffe3e8; --top: var(--grass); --edge: var(--grass-dark);
-  position: relative; min-height: 164px; padding: 0 4px 10px; justify-content: flex-end; gap: 0;
-  background: linear-gradient(var(--sky1), var(--cream) 75%); border: var(--px) solid var(--wood); box-shadow: 0 6px 0 var(--shade);
+  position: relative; min-width: 0; min-height: 170px; padding: 0 6px 12px; justify-content: flex-end; text-decoration: none; color: var(--ink);
+  background: linear-gradient(var(--sky1), var(--cream) 78%); border: var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--shade);
 }
-.lobby .games .card:nth-child(4n+2) { --sky1: #cfeaff; --top: #5fd0b0; --edge: #2f9c80; }
-.lobby .games .card:nth-child(4n+3) { --sky1: #ffedb5; --top: var(--sun); --edge: var(--sun-dark); }
-.lobby .games .card:nth-child(4n) { --sky1: #e4e6ff; --top: #eef6ff; --edge: #9fb4d8; }
-.lobby .games .card::before { /* 浮島：草皮 + 階梯狀岩底 */
-  content: ""; position: absolute; left: 14%; right: 14%; top: 82px; height: 34px;
-  background: linear-gradient(var(--top) 0 9px, var(--edge) 9px 13px, var(--wood-2) 13px);
-  clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 38%, 88% 68%, 68% 68%, 68% 100%, 34% 100%, 34% 74%, 12% 74%, 12% 38%, 0 38%);
+.lobby .games .card:nth-child(6n+2) { --sky1: #cfeaff; --top: #5fd0b0; --edge: #2f9c80; }
+.lobby .games .card:nth-child(6n+3) { --sky1: #ffedb5; --top: var(--sun); --edge: var(--sun-dark); }
+.lobby .games .card:nth-child(6n+4) { --sky1: #e4e6ff; --top: #eef6ff; --edge: #9fb4d8; }
+.lobby .games .card::before { /* 圓滾滾的小浮島 */
+  content: ""; position: absolute; left: 50%; bottom: 52px; width: 108px; height: 40px; transform: translateX(-50%);
+  background: linear-gradient(var(--top) 0 40%, var(--wood-2) 40%); border: var(--line); border-radius: 30px 30px 60px 60px / 14px 14px 30px 30px;
 }
-.lobby .games .card .emoji { position: absolute; top: 34px; z-index: 1; font-size: 48px; }
-.lobby .games .sign { width: calc(100% - 12px); padding: 8px 4px; font-size: 13px; color: var(--cream); background: var(--wood); box-shadow: inset 0 0 0 2px var(--wood-2); }
-.lobby .games .card.locked .sign { background: var(--wood-2); }
-.lobby .fold summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
-.lobby .fold[open] summary { margin-bottom: 12px; }
-.lobby .hero h1 { font-size: clamp(16px, 4.6vw, 24px); }
+.lobby .games .card .emoji { position: absolute; left: 0; right: 0; bottom: 76px; z-index: 1; font-size: 52px; text-align: center; }
+.lobby .games .sign { width: 100%; padding: 8px 4px; font-size: 14px; text-align: center; background: var(--white); border: var(--line); border-radius: 999px; }
+.lobby .games .card.locked { opacity: .6; border-style: dashed; }
+.lobby .fold summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
 #viewGame, #viewRoom { max-width: 600px; margin-inline: auto; }
 
-@media (min-width: 600px) { .lobby .app { max-width: 720px; padding-inline: 24px; } }
-@media (min-width: 900px) { /* 電腦：左邊航圖，右邊旅人側欄 */
-  .lobby .app { max-width: 1080px; }
-  .lobby #viewHome { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto 1fr; gap: 24px 28px; align-items: start; }
-  .lobby #viewHome > * { grid-column: 2; margin: 0; }
-  .lobby #viewHome > .games { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
-  .lobby .games .card { min-height: 190px; }
-  .lobby .games .card::before { top: 102px; }
-  .lobby .games .card .emoji { top: 44px; font-size: 60px; }
-  .lobby .games .sign { font-size: 15px; }
+/* 手機、平板：旅人、靈獸、簽到在上，遊戲在下 */
+.lobby #viewHome { display: flex; flex-direction: column; }
+.lobby #viewHome > .games { order: 1; }
+@media (min-width: 600px) {
+  .lobby .app { max-width: 720px; padding-inline: 20px; }
+  .lobby .games { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* 電腦：依範本排版，上排三欄、下排四格，全部對齊 12 欄格線 */
+@media (min-width: 960px) {
+  .lobby .app { max-width: 1160px; }
+  .lobby #viewHome { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 1fr 1fr auto; gap: 26px 20px; }
+  .lobby #viewHome > .games { display: contents; }
+  .lobby #viewHome > .pbox { margin: 0; display: flex; flex-direction: column; justify-content: center; }
+  .lobby #viewHome > :nth-child(2) { grid-area: 1 / 1 / 2 / 5; }
+  .lobby #viewHome > :nth-child(3) { grid-area: 1 / 5 / 3 / 9; }
+  .lobby #viewHome > :nth-child(4) { grid-area: 2 / 1 / 3 / 5; }
+  .lobby .games .card { grid-column: span 3; grid-row: 3; min-height: 200px; }
+  .lobby .games .card:nth-child(1) { grid-area: 1 / 9 / 2 / 13; }
+  .lobby .games .card:nth-child(2) { grid-area: 2 / 9 / 3 / 13; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lobby .games a.card .emoji { animation: isle-float 3s ease-in-out infinite alternate; }
-  @keyframes isle-float { to { transform: translateY(-7px); } }
+  .lobby .games a.card .emoji { animation: isle-float 2.4s ease-in-out infinite alternate; }
+  @keyframes isle-float { to { transform: translateY(-6px) rotate(4deg); } }
 }
 @media (hover: hover) { .lobby .games a.card:hover { transform: translateY(-4px); } }
-
-/* 手機：旅人、靈獸、簽到在上，遊戲浮島排到下面 */
-@media (max-width: 899px) {
-  .lobby #viewHome { display: flex; flex-direction: column; }
-  .lobby #viewHome > .games { order: 1; }
-}
