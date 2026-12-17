@@ -205,12 +205,14 @@ const roomModes = [["coop", "🤝 合作"], ["turn", "🔄 輪流對戰"], ["tim
 const LOBBY = [
   { id: "practice", tabs: ["solo"] },
   { id: "arena", tabs: ["multi"] },
-  { id: "minesweeper", tabs: ["solo", "multi"] }
+  { id: "minesweeper", tabs: ["solo", "multi"] },
+  { id: "balance", tabs: ["solo", "multi"] }
 ];
-const LOCKED = [["⚖️", "天平砝碼賽"], ["🎴", "雙面印章賽"]];
+const LOCKED = [["🎴", "雙面印章賽"]];
 const TAB_NAME = { solo: "單人", multi: "多人" };
 const cfg = {
   practice: { ai: PRACTICE.default, foe: "" },
+  scales: { ai: "normal" },
   solo: { mode: "coop", diff: "easy", timeLimit: 120 },
   room: { mode: "coop", diff: "easy", timeLimit: 120 }
 };
@@ -238,11 +240,12 @@ function drawGame() {
   $("#soloOpts").innerHTML = practice
     ? chips("電腦難度", "practice", "ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
       chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
+    : id === "balance" ? chips("電腦難度", "scales", "ai", Object.entries(DIFFS))
     : mineOpts("solo", soloModes);
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
   $("#btnSolo").classList.toggle("disabled", !!why);
-  $("#roomOpts").innerHTML = id === "minesweeper" ? mineOpts("room", roomModes) : '<p class="note">1 對 1 切磋，限 2 位旅人。</p>';
+  $("#roomOpts").innerHTML = id === "minesweeper" ? mineOpts("room", roomModes) : '<p class="note">' + (id === "balance" ? "1 對 1 搶分" : "1 對 1 切磋") + "，限 2 位旅人。</p>";
 }
 
 $("#viewGame").addEventListener("click", (e) => {
@@ -260,6 +263,7 @@ $("#btnSolo").onclick = () => {
     location.href = "arena.html?" + new URLSearchParams({ solo: 1, ai: cfg.practice.ai, foe: cfg.practice.foe });
     return;
   }
+  if (game.id === "balance") { location.href = "scales.html?solo=1&ai=" + cfg.scales.ai; return; }
   const c = cfg.solo, q = new URLSearchParams({ solo: 1, mode: c.mode, diff: c.diff });
   if (c.mode === "timed") q.set("time", c.timeLimit);
   location.href = GAMES[game.id].page + "?" + q;
@@ -283,6 +287,7 @@ async function guard(fn) { if (busy) return; busy = true; try { await fn(); } ca
 $("#btnCreate").onclick = () => guard(async () => {
   const c = cfg.room;
   let meta = { game: "arena", mode: "duel", max: 2 };
+  if (game.id === "balance") meta.game = "balance";
   if (game.id === "minesweeper") {
     meta = { game: game.id, mode: c.mode, diff: c.diff };
     if (c.mode === "timed") meta.timeLimit = c.timeLimit;

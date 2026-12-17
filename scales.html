@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>天平砝碼搶分賽</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .sc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .sc-pot { text-align: center; font-size: 28px; margin: 16px 0; }
+  .sc-msg { text-align: center; font-size: 13px; line-height: 1.7; min-height: 44px; }
+  .sc-hand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .sc-hand .btn { min-height: 52px; font-size: 16px; }
+</style>
+</head>
+<body>
+<main class="app">
+  <div id="topbar"></div>
+  <div class="pbox center">
+    <h2>⚖️ 天平砝碼搶分賽</h2>
+    <p class="dim" id="scInfo"></p>
+    <div class="sc-row"><b id="scMe"></b><b id="scAi"></b></div>
+    <div class="sc-pot" id="scPot"></div>
+    <p class="sc-msg" id="scMsg"></p>
+  </div>
+  <div class="pbox"><div class="sc-hand" id="scHand"></div><p class="dim" id="scFoe"></p></div>
+  <div class="btn-row">
+    <button id="scAgain" class="btn coral hidden">再玩一局</button>
+    <a class="btn ghost" id="scExit" href="index.html#balance">返回大廳</a>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="scales.js"></script>
+<script>
+UI.boot();
+UI.mountTopbar(UI.$("#topbar"));
+const q = new URLSearchParams(location.search);
+const SOLO = q.get("solo") === "1";
+const level = SCALES.levels[q.get("ai")] ? q.get("ai") : SCALES.default;
+const foeName = SOLO ? "電腦" : "對手";
+let s, startedAt, done = false, waiting = false;
+let meta = null, round = 0, picks = {}, mine = [], foeId = "", pickRef = null;
+
+function draw(msg) {
+  const over = ScalesRules.over(s);
+  UI.$("#scInfo").textContent = (SOLO ? "電腦" + SCALES.levels[level].name : "房號 " + Net.code()) + "・第 " + Math.min(s.round + 1, s.prizes.length) + " / " + s.prizes.length + " 回合・重的拿分，平手累積";
+  UI.$("#scMe").textContent = "你 " + s.score[0] + " 分";
+  UI.$("#scAi").textContent = foeName + " " + s.score[1] + " 分";
+  UI.$("#scPot").textContent = over ? "🏁" : "🍓 " + ScalesRules.pot(s) + " 分";
+  UI.$("#scMsg").textContent = msg;
+  UI.$("#scHand").innerHTML = over ? "" : s.hands[0].map((w) => '<button type="button" class="btn ' + (waiting ? "ghost disabled" : "sun") + '" data-w="' + w + '">' + w + "</button>").join("");
+  UI.$("#scFoe").textContent = over ? "" : foeName + "剩下的砝碼：" + s.hands[1].join("、");
+  UI.$("#scAgain").classList.toggle("hidden", !over || (!SOLO && !Net.isHost()));
+}
+
+const describe = (l) => !l ? "挑一個砝碼放上天平。" :
+  "你出 " + l.a + "，" + foeName + "出 " + l.b + "。" + (l.win < 0 ? "平手！" : (l.win ? foeName : "你") + "拿下 " + l.pot + " 分。");
+
+function finish() {
+  const [me, foe] = s.score, result = me > foe ? "win" : me < foe ? "lose" : "draw";
+  const r = grantGameReward({
+    game: "balance", coins: SCALES.levels[SOLO ? level : SCALES.default].reward[result], exp: SCALES.exp[result],
+    item: result === "win" ? SCALES.winItem : {},
+    playStats: { steps: s.round, seconds: (Date.now() - startedAt) / 1000, result, roomPlayers: SOLO ? 1 : 2,
+      startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }
+  });
+  const got = r.granted, fruit = got.item.feed ? "、飼料 +" + got.item.feed : "";
+  const note = r.reason === "duplicate" ? "這局獎勵已領過。" :
+    "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + fruit + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
+  draw(describe(s.last) + " " + { win: "你贏了！", lose: foeName + "獲勝。", draw: "平手。" }[result] + note);
+}
+
+/* 多人：每人只寫自己的 pick/uid =「局號:出過的砝碼」，雙方都出了才結算該回合 */
+function parsePick(id) {
+  const [r, list] = String(picks[id] || "").split(":");
+  return Number(r) === round && list ? list.split(",").map(Number) : [];
+}
+
+function sync() {
+  if (!meta || !round) return;
+  const myId = Store.get().profile.id, list = Net.players();
+  const other = list.find((p) => !p.me);
+  if (other) foeId = other.id;
+  mine = parsePick(myId);
+  const theirs = foeId ? parsePick(foeId) : [];
+  s = ScalesRules.create(meta.seed);
+  for (let i = 0; i < Math.min(mine.length, theirs.length); i++) s = ScalesRules.play(s, mine[i], theirs[i]);
+  waiting = mine.length > s.round;
+  if (ScalesRules.over(s)) {
+    if (done) return draw(UI.$("#scMsg").textContent);
+    done = true; finish();
+    if (Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
+    return;
+  }
+  const offline = !other || !other.online;
+  draw(describe(s.last) + (offline ? " 對手目前離線，可以等他回來或離開房間。" : waiting ? " 已出 " + mine[s.round] + "，等待對手…" : ""));
+}
+
+function start() {
+  if (SOLO) { s = ScalesRules.create(); startedAt = Date.now(); return draw(describe(null)); }
+  if (!Net.players().some((p) => !p.me && p.online)) return UI.toast("需要 2 位旅人才能開新局");
+  Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) });
+}
+
+async function joinGame() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#balance"; }, 1200); return; }
+  UI.$("#scExit").textContent = "離開房間";
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  pickRef.on("value", (snap) => { picks = snap.val() || {}; sync(); });
+  Net.onPlayers(sync);
+  Net.onMeta((m) => {
+    if (!m) return;
+    meta = m;
+    if (m.round && m.round !== round) { round = m.round; done = false; startedAt = Date.now(); }
+    sync();
+  });
+}
+
+UI.$("#scHand").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-w]"); if (!b || waiting) return;
+  const w = Number(b.dataset.w);
+  if (SOLO) {
+    s = ScalesRules.play(s, w, ScalesRules.aiPick(s, level));
+    return ScalesRules.over(s) ? finish() : draw(describe(s.last));
+  }
+  waiting = true;
+  pickRef.child(Store.get().profile.id).set(round + ":" + mine.concat(w).join(","))
+    .catch(() => { waiting = false; UI.toast("送出失敗，請再試一次"); sync(); });
+});
+UI.$("#scAgain").onclick = start;
+UI.$("#scExit").onclick = async (e) => {
+  if (SOLO) return;
+  e.preventDefault(); await Net.leave(); location.href = "index.html#balance";
+};
+if (SOLO) start(); else joinGame();
+</script>
+</body>
+</html>
