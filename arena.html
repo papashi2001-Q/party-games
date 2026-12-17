@@ -80,6 +80,7 @@
 <script src="beasts.js"></script>
 <script src="common.js"></script>
 <script src="battle.js"></script>
+<script src="practice.js"></script>
 <script>
 /* ↓↓↓ 第 2～5 批的程式碼接在這一行下面 ↓↓↓ */
 /* ===== arena.html (2/5) 啟動 / 進房 / 搶座位 / 驗證對手快照 / 開局 ===== */
@@ -109,7 +110,11 @@ function resetField() {
 }
 
 async function init() {
-  UI.boot(); UI.mountTopbar($("#topbar"));
+    UI.boot(); UI.mountTopbar($("#topbar"));
+  if (new URLSearchParams(location.search).get("solo") === "1") { // 單人練習賽：不連線，邏輯在 practice.js
+    if (typeof startPractice !== "function") return toLobby("找不到 practice.js，請確認檔案已上傳", 2500);
+    return startPractice();
+  }
   if (!Net.ready()) return toLobby("尚未連線，回大廳");
   const code = await Net.resume();
   if (!code) return toLobby("找不到房間，回大廳");
@@ -396,6 +401,7 @@ function rewardLines(r) {
 
 /* 一場結束（分出勝負、時間到、認輸）只會進來一次：發獎、記戰績、顯示結算、房主把房間改回等候 */
 function endMatch() {
+  if (typeof PRACTICE_ON !== "undefined" && PRACTICE_ON) return practiceEnd(); // 練習賽有自己的結算
   if (!ctx || ctx.settled) return;
   ctx.settled = true; over = true; stopTurnTimers();
   const w = B.winner, draw = w === "", win = w === seat;
