@@ -553,3 +553,49 @@ a  { color: var(--sky-dark); }
 /* 圖示更順更清楚：不旋轉、交給 GPU，圖片用高品質縮放 */
 .lobby .games .card .emoji { will-change: transform; backface-visibility: hidden; }
 .lobby .games .card .emoji img { image-rendering: auto; -webkit-user-drag: none; pointer-events: none; }
+
+/* ===== 字級加大 ===== */
+.lobby { font-size: 15px; }
+.lobby .dim, .lobby .note, .lobby .field > label, .lobby label { font-size: 14px; line-height: 1.7; }
+.lobby .btn { font-size: 15px; }
+.lobby .tab { font-size: 15px; min-height: 46px; }
+.lobby .chips .btn { font-size: 14px; min-height: 46px; }
+.lobby .opt-label { font-size: 14px; }
+.lobby .games .sign { font-size: 15px; }
+
+/* ===== 遊戲分頁：單人／多人切換、玩法與獎勵說明 ===== */
+.lobby .game-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.lobby .game-head h2 { align-self: auto; margin: 0; font-size: clamp(20px, 5vw, 26px); }
+.lobby #gameTabs { padding: 5px; gap: 6px; background: var(--cream-2); border: var(--line); border-radius: 999px; box-shadow: 0 4px 0 var(--shade); }
+.lobby #gameTabs .tab { min-height: 50px; font-size: 17px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; }
+.lobby #gameTabs .tab.on { background: var(--sun); color: var(--wood); box-shadow: 0 3px 0 var(--sun-dark); }
+.lobby .game-cols { display: grid; gap: 18px; }
+.lobby .game-main .pbox, .lobby .info { margin: 0 0 18px; }
+.lobby .info { background: linear-gradient(var(--cream), var(--white)); }
+.lobby .info h3 { margin: 0 0 10px; font-size: 17px; }
+.lobby .info .steps { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: s; }
+.lobby .info .steps li { counter-increment: s; position: relative; margin-bottom: 10px; padding: 8px 12px 8px 46px; font-size: 15px; line-height: 1.6; background: var(--cream-2); border-radius: 16px; }
+.lobby .info .steps li::before { content: counter(s); position: absolute; left: 10px; top: 8px; width: 26px; height: 26px; line-height: 26px; text-align: center; font-size: 14px; color: var(--white); background: var(--coral); border-radius: 50%; }
+.lobby .info .rw { margin: 0 0 12px; padding: 0; list-style: none; }
+.lobby .info .rw li { margin-bottom: 8px; padding: 8px 14px; font-size: 15px; line-height: 1.6; background: #fff4cf; border: 2px solid var(--sun); border-radius: 999px; }
+.lobby #btnSolo, .lobby #btnCreate { min-height: 54px; font-size: 18px; }
+.lobby .note.players { padding: 8px 14px; text-align: center; background: var(--cream-2); border-radius: 999px; }
+@media (min-width: 960px) {
+  #viewGame { max-width: 980px; }
+  .lobby .game-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: start; }
+  .lobby .info { margin: 0; }
+}
+
+/* ===== 靈獸島：手機、平板、電腦自適應 ===== */
+.beast .tabs { max-width: 100%; }
+.beast h1 { font-size: clamp(22px, 5vw, 30px); }
+@media (min-width: 600px) { .beast .app { max-width: 720px; } }
+@media (min-width: 960px) {
+  .beast .app { max-width: 1160px; }
+  .beast .tab-page.on { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; align-items: start; }
+  .beast .tab-page.on > * { margin: 0; }
+  .beast #tab-care.on > :first-child { grid-row: 1 / span 3; position: sticky; top: 16px; }
+  .beast #tab-train.on, .beast #tab-dex.on { display: block; max-width: 780px; margin-inline: auto; }
+  .beast #tab-train.on > *, .beast #tab-dex.on > * { margin-bottom: 20px; }
+  .beast .tabs { margin-inline: auto; }
+}

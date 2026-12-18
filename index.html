@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#bfe6ff">
 <title>四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css?v=7">
+<link rel="stylesheet" href="common.css?v=8">
 </head>
 <body class="lobby">
 <main class="app">
@@ -62,6 +62,9 @@
   <!-- ===== 遊戲分頁 ===== -->
   <section id="viewGame" class="hidden">
     <div class="game-head"><a class="btn ghost small" href="#">← 返回大廳</a><h2 id="gameTitle"></h2></div>
+    <div class="game-cols">
+    <aside class="pbox info" id="gameInfo"></aside>
+    <div class="game-main">
     <div class="tabs" id="gameTabs"></div>
     <div class="pbox" id="panelSolo">
       <div id="soloOpts"></div>
@@ -83,6 +86,8 @@
           <button id="btnJoin" class="btn grass block">加入房間</button>
         </div>
       </div>
+    </div>
+    </div>
     </div>
   </section>
 
@@ -123,6 +128,7 @@ window.addEventListener("error", function (e) {
 <script src="firebase-config.js"></script>
 <script src="beasts.js"></script>
 <script src="common.js"></script>
+<script src="scales.js"></script>
 <script>
 /* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
   /* ===== index.html (2/3) 啟動 / 頭像 / 暱稱 / 靈獸 / 簽到 / 單人 / 建立與加入 ===== */
@@ -216,7 +222,29 @@ const LOBBY = [
   { id: "balance", tabs: ["solo", "multi"] }
 ];
 const LOCKED = [["seal", "🎴", "雙面印章賽"], ["soon", "❔", "敬請期待"]];
-const TAB_NAME = { solo: "單人", multi: "多人" };
+const TAB_NAME = { solo: "🧍 單人", multi: "👥 多人" };
+const playersText = (id) => { const g = GAMES[id]; return g.max ? (g.min && g.min !== g.max ? g.min + "～" + g.max : "限 " + g.max) + " 人" : "2～8 人"; };
+const LV_ICON = { easy: "🌱", normal: "🌿", hard: "🔥", hell: "🌋" };
+const RULE_NOTE = "每日金幣有上限；短時間連續重打，獎勵會減半。";
+/* 玩法與獎勵說明：新增遊戲時在這裡加一筆 */
+const GAME_INFO = {
+  practice: {
+    play: ["選好電腦難度與對手神獸", "用你的靈獸 1 對 1 輪流出招對戰", "把對手的生命打到 0 就獲勝"],
+    reward: () => Object.values(PRACTICE.levels).map((l) => l.emoji + " " + l.name + "　勝 🪙" + l.reward.win.coins + " ⭐" + l.reward.win.exp + "　平 🪙" + l.reward.draw.coins + "　敗 🪙" + l.reward.lose.coins)
+  },
+  arena: {
+    play: ["一人建立房間，另一人輸入房號加入", "雙方靈獸輪流選招，同時出招、依速度結算", "擊倒對手，或時間到時剩餘生命較多者獲勝"],
+    reward: () => ["依勝負給金幣、經驗與道具", "道具獎勵有機率與每日上限"]
+  },
+  minesweeper: {
+    play: ["翻開安全的格子，用旗子標出地雷，第一下一定安全", "單人可選一般或限時挑戰；多人可合作、輪流或限時對戰", "合作共用生命；對戰踩雷扣 10 分並暫停一下"],
+    reward: () => ["獲勝：🪙 25～49　⭐ 30～40　🍓 飼料 ×1", "失敗：依清掉的進度給 🪙 最多 15", "難度越高、對戰獲勝，獎勵越多"]
+  },
+  balance: {
+    play: ["共 " + SCALES.prizes.length + " 回合，每回合公開一份靈果分數", "雙方從 1～" + SCALES.weights.length + " 號砝碼中暗出一個，每個只能用一次", "砝碼重的拿分；平手時分數累積到下一回合"],
+    reward: () => Object.values(SCALES.levels).map((l) => l.name + "　勝 🪙" + l.reward.win + "　平 🪙" + l.reward.draw + "　敗 🪙" + l.reward.lose).concat("獲勝再加 🍓 飼料 ×1；多人沿用普通難度")
+  }
+};
 const cfg = {
   practice: { ai: PRACTICE.default, foe: "" },
   scales: { ai: "normal" },
@@ -241,11 +269,14 @@ const mineOpts = (set, modes) => chips("模式", set, "mode", modes) + chips("�
 function drawGame() {
   if (!game) return;
   const id = game.id, practice = id === "practice";
-  $("#gameTitle").textContent = GAMES[id].emoji + " " + GAMES[id].name;
+  $("#gameTitle").textContent = GAMES[id].name;
   $("#gameTabs").classList.toggle("hidden", game.tabs.length < 2);
   $("#gameTabs").innerHTML = game.tabs.map((t) => '<button type="button" class="tab' + (t === tab ? " on" : "") + '" data-tab="' + t + '">' + TAB_NAME[t] + "</button>").join("");
   $("#panelSolo").classList.toggle("hidden", tab !== "solo");
   $("#panelMulti").classList.toggle("hidden", tab !== "multi");
+  const info = GAME_INFO[id];
+  $("#gameInfo").innerHTML = info ? '<h3>📖 玩法</h3><ol class="steps">' + info.play.map((t) => "<li>" + esc(t) + "</li>").join("") +
+    '</ol><h3>🎁 獎勵</h3><ul class="rw">' + info.reward().map((t) => "<li>" + esc(t) + "</li>").join("") + '</ul><p class="note">' + RULE_NOTE + "</p>" : "";
   $("#soloOpts").innerHTML = practice
     ? chips("電腦難度", "practice", "ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
       chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
@@ -254,7 +285,7 @@ function drawGame() {
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
   $("#btnSolo").classList.toggle("disabled", !!why);
-  $("#roomOpts").innerHTML = id === "minesweeper" ? mineOpts("room", roomModes) : '<p class="note">' + (id === "balance" ? "1 對 1 搶分" : "1 對 1 切磋") + "，限 2 位旅人。</p>";
+  $("#roomOpts").innerHTML = (id === "minesweeper" ? mineOpts("room", roomModes) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>";
 }
 
 $("#viewGame").addEventListener("click", (e) => {
