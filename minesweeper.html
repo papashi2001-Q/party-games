@@ -71,7 +71,8 @@ const $ = UI.$;
 const DIFF_CFG = {
   easy:   { cols: 9,  rows: 9,  mines: 10 },
   normal: { cols: 10, rows: 12, mines: 20 },
-  hard:   { cols: 12, rows: 14, mines: 36 }
+  hard:   { cols: 12, rows: 14, mines: 36 },
+  hell:   { cols: 14, rows: 14, mines: 50 } // 196 格，房間資料上限是 200 格
 };
 const boardEl = $("#board");
 let CFG = DIFF_CFG.easy, tapMode = "open"; // tapMode: "open" 翻開 / "flag" 插旗
@@ -443,7 +444,7 @@ function tickUI() {
 setInterval(tickUI, 500);
 
 /* ===== minesweeper.html (5/5) 結算 / 發獎 / 再玩一局 / 重連 ===== */
-const DIFF_BONUS = { easy: 0, normal: 8, hard: 16 };
+const DIFF_BONUS = { easy: 0, normal: 8, hard: 16, hell: 24 };
 
 /* 依這一局的表現算出要申請的獎勵（真正發多少，仍由 grantGameReward 的防刷規則決定） */
 function buildReward(s, pid) {
@@ -464,7 +465,7 @@ function buildReward(s, pid) {
   const coins = win ? 25 + bonus + (versusWin ? 8 : 0) : Math.round(15 * progress);
   const exp = win ? 30 + idx * 5 : 10 + Math.round(10 * progress); // 約 10～40
   const item = {};
-  if (win) { item.feed = 1; item.shard = 1; if (s.diff === "hard") item.stone = 1; } // 稀有道具仍要過機率與每日上限
+  if (win) { item.feed = 1; item.shard = 1; if (s.diff === "hard" || s.diff === "hell") item.stone = 1; } // 稀有道具仍要過機率與每日上限
   else if (progress >= 0.5) item.feed = 1;
 
   const t0 = s.t0 || 0, t1 = s.t1 || Date.now();

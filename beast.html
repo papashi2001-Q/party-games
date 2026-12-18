@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#bfe6ff">
 <title>靈獸島・四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css?v=8">
+<link rel="stylesheet" href="common.css?v=9">
 </head>
 <body class="lobby beast">
 <main class="app">
@@ -67,8 +67,8 @@
       <div class="pbox fancy" data-deco="💪">
         <div class="ribbon coral">特訓與互動</div>
         <p class="dim">每項每天前 4 次有效，成績越好，能力和經驗越多。每次會消耗飽食度。</p>
+        <p class="banner" id="trainWarn"></p>
         <div class="grid" id="trainGrid"></div>
-        <p class="dim" id="trainWarn"></p>
       </div>
     </div>
     <div id="trainStage" class="hidden">
@@ -151,13 +151,97 @@ function showTab(k) {
 }
 $("#tabs").onclick = (e) => { const t = e.target.closest("[data-t]"); if (t) showTab(t.dataset.t); };
 
+/* ===== 靈獸活起來：會走動、跳躍、睡覺，點牠或點地面有反應，照顧時有動作 ===== */
+const PetLife = (() => {
+  const FACES_RIGHT = true; // 立繪預設朝右；如果牠走路時看起來倒著走，改成 false
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let el = null, key = "", x = 50, face = 1, token = 0, busy = false, taps = 0, tapTimer = 0, st = {};
+  const pet = () => el && el.querySelector(".pet"), body = () => el && el.querySelector(".pet-body");
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  async function play(cls, ms) { const b = body(); if (!b) return; b.classList.add(cls); await wait(ms); b.classList.remove(cls); }
+  function fx(emoji, n = 1, cls = "") {
+    const p = pet(); if (!p) return;
+    for (let i = 0; i < n; i++) setTimeout(() => {
+      const s = document.createElement("span"); s.className = "fx " + cls; s.textContent = emoji; s.style.left = rand(15, 75) + "%";
+      s.addEventListener("animationend", () => s.remove()); p.appendChild(s);
+    }, i * 220);
+  }
+  function say(t) { const p = pet(); if (!p) return; const s = p.querySelector(".pet-say"); s.textContent = t; s.classList.add("show"); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove("show"), 2200); }
+  function setFace(f) { face = f; const fl = el && el.querySelector(".pet-flip"); if (fl) fl.style.transform = "scaleX(" + f + ")"; }
+  async function walkTo(nx) {
+    const p = pet(), b = body(); if (!p) return;
+    setFace((nx > x) === FACES_RIGHT ? 1 : -1);
+    const dur = Math.abs(nx - x) * 45 + 300;
+    p.style.transition = "left " + dur + "ms linear"; p.style.left = nx + "%"; b.classList.add("walking");
+    await wait(dur); b.classList.remove("walking"); x = nx;
+  }
+  async function nap() { const b = body(); b.classList.add("sleep"); for (let i = 0; i < 3; i++) { fx("💤"); await wait(1100); } b.classList.remove("sleep"); }
+
+  async function behave() {
+    if (st.egg) return play("rock", 1300);
+    const r = Math.random();
+    if (st.low) {
+      if (r < 0.4) { say(st.hungry ? "肚子好餓…" : "摸摸我嘛…"); return play("sigh", 1600); }
+      if (r < 0.75) return walkTo(Math.min(85, Math.max(15, x + rand(-15, 15))));
+      return nap();
+    }
+    if (st.dirty && r < 0.2) fx("💨", 2);
+    if (r < 0.38) return walkTo(rand(15, 85));
+    if (r < 0.56) return play("hop", 650);
+    if (r < 0.68 && st.happy) { fx("🎵", 2); return play("dance", 1500); }
+    if (r < 0.8) return nap();
+    setFace(-face); await wait(700); setFace(-face); await wait(400); // 左右看看
+  }
+  async function loop(t) {
+    while (t === token) {
+      await wait(rand(1800, 4200));
+      if (t !== token || reduce || busy || document.hidden || !el || !el.isConnected || !el.offsetParent) continue;
+      busy = true; try { await behave(); } finally { busy = false; }
+    }
+  }
+
+  function poke() {
+    if (busy) return; busy = true; taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => { taps = 0; }, 2000);
+    const run = taps >= 6 ? (taps = 0, say("頭暈暈…"), fx("💫", 3), play("dizzy", 1200)) : (fx("💗"), say(["嘿嘿～", "好癢！", "再摸一下～", "我最喜歡你了"][Math.floor(Math.random() * 4)]), play("hop", 650));
+    run.then(() => { busy = false; });
+  }
+  async function react(kind) {
+    if (!el || st.egg) return; busy = true;
+    if (kind === "feed") { fx("🍓", 1, "fall"); await wait(550); await play("chew", 1000); fx("✨", 2); }
+    else if (kind === "pat") { fx("💗", 3); await play("happy", 1300); }
+    else if (kind === "clean") { fx("🫧", 4); await play("wash", 1200); }
+    busy = false;
+  }
+
+  function show(stage, id, b) {
+    const low = PET_DECAY.lowLine, sad = b.stage > 1 && b.mood < low;
+    st = { egg: b.stage <= 1, low: b.stage > 1 && (b.hunger < low || b.mood < low), hungry: b.hunger < low, dirty: b.dirty >= 70, happy: b.mood >= 70 && b.hunger >= 40 };
+    const k = id + "|" + b.stage + "|" + (sad ? 1 : 0);
+    if (stage === el && k === key && stage.querySelector(".pet")) return;
+    UI.renderBeast(stage, id, b.stage, b.mood, { still: true });
+    const inner = stage.firstElementChild ? stage.firstElementChild.innerHTML : "";
+    stage.innerHTML = '<div class="pet" style="left:' + x + '%"><div class="pet-say"></div><div class="pet-flip" style="transform:scaleX(' + face + ')"><div class="pet-body">' + inner + "</div></div></div>";
+    el = stage; key = k; busy = false; loop(++token);
+    stage.onpointerdown = (e) => {
+      if (e.target.closest(".pet")) return poke();
+      if (busy || st.egg) return;
+      const r = stage.getBoundingClientRect(); busy = true;
+      walkTo(Math.min(86, Math.max(14, ((e.clientX - r.left) / r.width) * 100))).then(() => { busy = false; });
+    };
+  }
+  return { show, react };
+})();
+
 /* 靈獸切換列：點已擁有的靈獸 = 查看牠；金框 = 目前查看，⭐ = 前台 */
 function renderBar() {
   const d = Store.get();
   $("#beastBar").innerHTML = BEASTS.map((bd) => {
     const b = d.beasts[bd.id];
-    if (!b) return '<div class="beast-chip locked" title="還沒遇見">❔</div>';
-    return '<div class="beast-chip' + (viewId === bd.id ? " on" : "") + '" data-b="' + bd.id + '" title="' + esc(bd.name) + '">' + esc(Beasts.emojiOf(bd.id, b.stage)) + (d.activeId === bd.id ? "⭐" : "") + "</div>";
+    if (!b) return '<div class="beast-chip locked" title="還沒遇見">？</div>';
+    return '<div class="beast-chip' + (viewId === bd.id ? " on" : "") + '" data-b="' + bd.id + '" title="' + esc(bd.name) + '">' +
+      UI.imgTag("assets/pet/pet_" + bd.id + "_" + b.stage + ".png", Beasts.emojiOf(bd.id, b.stage), bd.name) + (d.activeId === bd.id ? '<i class="star">⭐</i>' : "") + "</div>";
   }).join("");
 }
 $("#beastBar").onclick = (e) => { const c = e.target.closest("[data-b]"); if (c) { viewId = c.dataset.b; render(); } };
@@ -183,7 +267,7 @@ function renderCare() {
     return;
   }
   const bd = BEAST_MAP[viewId], ev = EVOLVE[b.stage], act = isActive();
-  UI.renderBeast($("#beastStage"), viewId, b.stage, b.mood);
+  PetLife.show($("#beastStage"), viewId, b);
   $("#beastName").textContent = "階段 " + b.stage + "／4・" + (b.stage > 1 ? bd.name + "・" : "") + Beasts.nameOf(viewId); // 蛋殼期不透露是哪一隻
   $("#beastSay").textContent = sayText(b, viewId);
   $("#btnSetActive").classList.toggle("hidden", act);
@@ -223,16 +307,17 @@ function renderEvo(b) {
 }
 
 /* 照顧互動：Beasts 回傳 { ok, msg, exp }，這裡只負責顯示 */
-function act(fn) {
+function act(fn, kind) {
   if (!isActive()) return UI.toast("先把這隻設為前台靈獸");
   const r = fn();
   UI.toast(r.msg + (r.ok && r.exp ? "　+" + r.exp + " EXP" : ""), r.ok);
   if (r.ok) UI.floatNum($("#beastStage"), r.exp ? "+" + r.exp + " EXP" : "💗", "note");
   render();
+  if (r.ok) PetLife.react(kind);
 }
-$("#btnFeed").onclick = () => act(Beasts.feed);
-$("#btnPat").onclick = () => act(Beasts.pat);
-$("#btnClean").onclick = () => act(Beasts.clean);
+$("#btnFeed").onclick = () => act(Beasts.feed, "feed");
+$("#btnPat").onclick = () => act(Beasts.pat, "pat");
+$("#btnClean").onclick = () => act(Beasts.clean, "clean");
 function updatePatBtn() {
   const b = curBeast(); if (!b) return;
   const left = 60e3 - (Date.now() - (b.lastPat || 0));
@@ -470,3 +555,51 @@ $("#btnTrainQuit").onclick = () => {
 </script>
 </body>
 </html>
+/* ===== 靈獸島：舞台、切換列、動作 ===== */
+.beast .beast-stage { width: 100%; max-width: 440px; min-height: 0; aspect-ratio: 1 / 1; margin: 0 auto 14px; align-items: flex-end; border: var(--line); border-radius: 30px; box-shadow: 0 6px 0 var(--shade), inset 0 -2px 0 rgba(255,255,255,.6); background: radial-gradient(ellipse at 50% 85%, #fff 0, var(--sky-light) 55%, #bfe3ff 100%); cursor: pointer; touch-action: manipulation; user-select: none; }
+.beast .beast-stage::after { height: 22%; border-radius: 50% 50% 0 0 / 28% 28% 0 0; background: linear-gradient(var(--grass) 0 70%, var(--grass-dark)); box-shadow: none; }
+.beast .beast-stage.egg { border-style: solid; box-shadow: 0 6px 0 var(--shade), inset 0 0 40px var(--bc); }
+.beast .beast-stage img { width: 100%; height: auto; image-rendering: pixelated; }
+.beast .pet { position: absolute; z-index: 2; bottom: 13%; width: 46%; transform: translateX(-50%); }
+.beast .pet-flip { transition: transform .12s; }
+.beast .pet-body { transform-origin: 50% 100%; animation: pet-breathe 3.2s ease-in-out infinite; }
+.beast .pet-body > span { display: block; font-size: 120px; text-align: center; line-height: 1; }
+.beast .pet::after { content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -4%; height: 10%; border-radius: 50%; background: rgba(60, 90, 40, .28); }
+.beast .pet-body.walking { animation: pet-bob .36s ease-in-out infinite; }
+.beast .pet-body.hop { animation: pet-hop .65s ease-out; }
+.beast .pet-body.happy { animation: pet-wiggle .35s ease-in-out 4; }
+.beast .pet-body.dance { animation: pet-dance .5s ease-in-out 3; }
+.beast .pet-body.chew { animation: pet-chew .3s ease-in-out 3; }
+.beast .pet-body.wash { animation: pet-shake .12s linear 8; }
+.beast .pet-body.rock { animation: pet-rock .5s ease-in-out 2; }
+.beast .pet-body.sigh { animation: pet-sigh 1.6s ease-in-out; }
+.beast .pet-body.sleep { animation: pet-breathe 2s ease-in-out infinite; filter: brightness(.92); transform: scale(1, .94); }
+.beast .pet-body.dizzy { animation: pet-dizzy .6s linear 2; }
+.beast .pet-say { position: absolute; left: 50%; bottom: 100%; z-index: 3; padding: 6px 12px; font-size: 14px; white-space: nowrap; background: var(--white); border: 3px solid var(--wood); border-radius: 16px; opacity: 0; transform: translate(-50%, 6px); transition: .2s; pointer-events: none; }
+.beast .pet-say.show { opacity: 1; transform: translate(-50%, -4px); }
+.beast .fx { position: absolute; z-index: 3; top: 5%; font-size: 24px; pointer-events: none; animation: fx-rise 1.3s ease-out forwards; }
+.beast .fx.fall { top: -30%; animation: fx-fall .55s ease-in forwards; }
+@keyframes pet-breathe { 50% { transform: scale(1.03, .97); } }
+@keyframes pet-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8%) rotate(2deg); } }
+@keyframes pet-hop { 0% { transform: scale(1.08, .88); } 35% { transform: translateY(-28%) scale(.94, 1.08); } 70% { transform: translateY(0) scale(1.08, .9); } 100% { transform: none; } }
+@keyframes pet-wiggle { 50% { transform: translateY(-10%) rotate(8deg); } 0%, 100% { transform: rotate(-8deg); } }
+@keyframes pet-dance { 0%, 100% { transform: translateX(-6%) rotate(-6deg); } 50% { transform: translateX(6%) translateY(-8%) rotate(6deg); } }
+@keyframes pet-chew { 50% { transform: scale(1.1, .88); } }
+@keyframes pet-shake { 50% { transform: translateX(4%); } }
+@keyframes pet-rock { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes pet-sigh { 40%, 70% { transform: scale(1.04, .86) translateY(3%); } }
+@keyframes pet-dizzy { to { transform: rotate(360deg); } }
+@keyframes fx-rise { from { opacity: 1; transform: translateY(0) scale(.8); } to { opacity: 0; transform: translateY(-90px) scale(1.2); } }
+@keyframes fx-fall { to { transform: translateY(95px); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .beast .pet-body { animation: none !important; } }
+
+.beast .beast-bar { gap: 10px; padding: 8px 6px 12px; justify-content: safe center; }
+.beast .beast-chip { position: relative; width: 62px; height: 62px; padding: 4px; font-size: 26px; background: var(--white); border: var(--line); border-radius: 20px; box-shadow: 0 4px 0 var(--shade); }
+.beast .beast-chip img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.beast .beast-chip.on { background: #fff3c4; border-color: var(--sun-dark); transform: translateY(-3px); box-shadow: 0 7px 0 var(--sun-dark); }
+.beast .beast-chip.locked { color: var(--wood-2); font-size: 28px; background: var(--cream-2); border-style: dashed; box-shadow: none; filter: none; opacity: .7; }
+.beast .beast-chip .star { position: absolute; right: -6px; top: -8px; font-style: normal; font-size: 18px; }
+.beast .banner { margin: 0 0 14px; padding: 10px 14px; font-size: 15px; line-height: 1.6; text-align: center; background: #fff4cf; border: 2px solid var(--sun); border-radius: 18px; }
+.beast .banner:empty { display: none; }
+.beast .card.locked { opacity: .8; filter: none; border-style: dashed; }
+.beast .card.locked::after { content: "🔒"; font-size: 16px; }

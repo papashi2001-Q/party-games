@@ -8,7 +8,8 @@ const SCALES = {
   levels: {                            // noise = 電腦亂出的機率
     easy:   { name: "簡單", noise: 1,    bonus: 0, reward: { win: 8,  draw: 5, lose: 3 } },
     normal: { name: "普通", noise: 0.35, bonus: 0, reward: { win: 14, draw: 8, lose: 4 } },
-    hard:   { name: "困難", noise: 0.15, bonus: 1, reward: { win: 20, draw: 10, lose: 5 } }
+    hard:   { name: "困難", noise: 0.15, bonus: 1, reward: { win: 20, draw: 10, lose: 5 } },
+    hell:   { name: "地獄", noise: 0.03, bonus: 1, reward: { win: 28, draw: 14, lose: 6 } }
   },
   exp: { win: 12, draw: 7, lose: 4 },
   winItem: { feed: 1 }                 // 獲勝多給的靈果飼料
