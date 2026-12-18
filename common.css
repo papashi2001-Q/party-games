@@ -680,3 +680,6 @@ a  { color: var(--sky-dark); }
   .beast #tab-shop.on > .pbox { margin-bottom: 22px; }
 }
 
+/* 高解析度靈獸圖（256px 以上）：用平滑縮放，顯示得更大更清楚 */
+.beast .pet.hires { width: 224px; }
+.beast .pet.hires img { image-rendering: auto; }
