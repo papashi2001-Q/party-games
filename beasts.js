@@ -217,7 +217,7 @@ const GAMES = {
 };
 
 /* 防刷分：perGame 可覆寫個別遊戲的門檻（擂台一場本來就只有幾回合，所以步數門檻較低） */
-const ANTI_ABUSE = { minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsPerGame: 60,
+const ANTI_ABUSE = { dailyFeed: 6, /* 遊戲結算每天最多送幾個飼料（簽到、商店不算） */ minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsPerGame: 60,
   dailyCoins: { solo: 180, multi: 300 }, dailyExp: 600, dailyRare: 2, rapidRestartMs: 30e3, rapidFactor: 0.5,
   minContribution: 0.1, rareChance: 0.15, arenaRewardsPerDay: 8, bookDropChance: 0.05,
   perGame: { arena: { minSteps: 3, minSeconds: 20 }, practice: { minSteps: 3, minSeconds: 20 }, balance: { minSteps: 6, minSeconds: 15 } } };

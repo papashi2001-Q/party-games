@@ -16,7 +16,7 @@ function newBeastData(now = Date.now()) {
     skills: [], train: { day: "", atk: 0, def: 0, spd: 0, pat: 0 }, lastPat: 0,
     history: [{ stage: 1, at: now, type: "egg" }], wins: 0, losses: 0 };
 }
-const freshLimits = (day) => ({ day, coinsToday: 0, expToday: 0, rareToday: 0, arenaToday: 0, ultBuyToday: 0 });
+const freshLimits = (day) => ({ day, coinsToday: 0, expToday: 0, rareToday: 0, arenaToday: 0, ultBuyToday: 0, feedToday: 0 });
 
 /* ===== Store：localStorage 讀寫、校驗、v1 遷移 ===== */
 const Store = (() => {
@@ -207,7 +207,14 @@ const Economy = (() => {
             if (RARE_ITEMS.includes(k)) { // 稀有：完整獎勵、無減免、每日上限、機率
               if (ev.factor < 1 || d.limits.rareToday >= th.dailyRare || Math.random() > th.rareChance) continue;
               d.limits.rareToday++; give(k, 1);
-            } else if (GRANT_COMMON.includes(k)) give(k, clampInt(o.item[k], 1, 3));
+            } else if (GRANT_COMMON.includes(k)) {
+              let q = clampInt(o.item[k], 1, 3);
+              if (k === "feed") { // 遊戲送的飼料有每日上限
+                q = Math.min(q, Math.max(0, th.dailyFeed - (d.limits.feedToday || 0)));
+                d.limits.feedToday = (d.limits.feedToday || 0) + q;
+              }
+              if (q > 0) give(k, q);
+            }
           }
           if (ps.result === "win" && ev.factor === 1 && Math.random() < th.bookDropChance) give(pickOne(BOOK_IDS), 1); // 贏了有機會掉初階書
         }

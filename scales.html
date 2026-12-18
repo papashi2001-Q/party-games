@@ -4,16 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>天平砝碼搶分賽</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=15">
 <style>
-  .sc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-  .sc-pot { text-align: center; font-size: 28px; margin: 16px 0; }
-  .sc-msg { text-align: center; font-size: 13px; line-height: 1.7; min-height: 44px; }
-  .sc-hand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .sc-hand .btn { min-height: 52px; font-size: 16px; }
+  .sc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; }
+  .sc-pot { text-align: center; font-size: 34px; margin: 16px 0; }
+  .sc-msg { text-align: center; font-size: 16px; line-height: 1.7; min-height: 56px; }
+  .sc-hand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .sc-hand .btn { min-height: 58px; font-size: 22px; }
+  .sc-foe { margin: 0; padding: 10px 14px; font-size: 15px; text-align: center; background: var(--cream-2); border-radius: 999px; }
+  .sc-foe:empty { display: none; }
 </style>
 </head>
-<body>
+<body class="lobby">
 <main class="app">
   <div id="topbar"></div>
   <div class="pbox center">
@@ -23,7 +25,7 @@
     <div class="sc-pot" id="scPot"></div>
     <p class="sc-msg" id="scMsg"></p>
   </div>
-  <div class="pbox"><div class="sc-hand" id="scHand"></div><p class="dim" id="scFoe"></p></div>
+  <div class="pbox"><div class="sc-hand" id="scHand"></div><p class="sc-foe" id="scFoe"></p></div>
   <div class="btn-row">
     <button id="scAgain" class="btn coral hidden">再玩一局</button>
     <a class="btn ghost" id="scExit" href="index.html#balance">返回大廳</a>
@@ -43,11 +45,12 @@ const q = new URLSearchParams(location.search);
 const SOLO = q.get("solo") === "1";
 const level = SCALES.levels[q.get("ai")] ? q.get("ai") : SCALES.default;
 const foeName = SOLO ? "電腦" : "對手";
-let s, startedAt, done = false, waiting = false;
+const FORFEIT_MS = 30e3; // 對手離線超過這個時間，自動判另一方獲勝
+let s, startedAt, done = false, waiting = false, ended = false, offSince = 0, claiming = false;
 let meta = null, round = 0, picks = {}, mine = [], foeId = "", pickRef = null;
 
 function draw(msg) {
-  const over = ScalesRules.over(s);
+  const over = ended || ScalesRules.over(s);
   UI.$("#scInfo").textContent = (SOLO ? "電腦" + SCALES.levels[level].name : "房號 " + Net.code()) + "・第 " + Math.min(s.round + 1, s.prizes.length) + " / " + s.prizes.length + " 回合・重的拿分，平手累積";
   UI.$("#scMe").textContent = "你 " + s.score[0] + " 分";
   UI.$("#scAi").textContent = foeName + " " + s.score[1] + " 分";
@@ -61,8 +64,8 @@ function draw(msg) {
 const describe = (l) => !l ? "挑一個砝碼放上天平。" :
   "你出 " + l.a + "，" + foeName + "出 " + l.b + "。" + (l.win < 0 ? "平手！" : (l.win ? foeName : "你") + "拿下 " + l.pot + " 分。");
 
-function finish() {
-  const [me, foe] = s.score, result = me > foe ? "win" : me < foe ? "lose" : "draw";
+function finish(forced) {
+  const [me, foe] = s.score, result = forced || (me > foe ? "win" : me < foe ? "lose" : "draw");
   const r = grantGameReward({
     game: "balance", coins: SCALES.levels[SOLO ? level : SCALES.default].reward[result], exp: SCALES.exp[result],
     item: result === "win" ? SCALES.winItem : {},
@@ -72,13 +75,22 @@ function finish() {
   const got = r.granted, fruit = got.item.feed ? "、飼料 +" + got.item.feed : "";
   const note = r.reason === "duplicate" ? "這局獎勵已領過。" :
     "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + fruit + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
-  draw(describe(s.last) + " " + { win: "你贏了！", lose: foeName + "獲勝。", draw: "平手。" }[result] + note);
+  const head = forced === "win" ? "對手離線超過 30 秒，判你獲勝！" : forced === "lose" ? "你離線超過 30 秒，被判負。" :
+    describe(s.last) + " " + { win: "你贏了！", lose: foeName + "獲勝。", draw: "平手。" }[result];
+  draw(head + " " + note);
 }
 
 /* 多人：每人只寫自己的 pick/uid =「局號:出過的砝碼」，雙方都出了才結算該回合 */
+/* 結尾的 f 代表「我判對手離線，自己獲勝」，例如 "2:3,5,f" */
 function parsePick(id) {
   const [r, list] = String(picks[id] || "").split(":");
-  return Number(r) === round && list ? list.split(",").map(Number) : [];
+  return Number(r) === round && list ? list.split(",").filter((x) => x !== "f").map(Number) : [];
+}
+const flagged = (id) => { const [r, list] = String(picks[id] || "").split(":"); return Number(r) === round && !!list && list.split(",").pop() === "f"; };
+function claimWin() { // 對手離線滿 30 秒：把旗標寫進自己的 pick，雙方都會看到結果
+  if (claiming || !pickRef) return; claiming = true;
+  pickRef.child(Store.get().profile.id).set(round + ":" + mine.concat("f").join(","))
+    .catch(() => { UI.toast("送出失敗，請再試一次"); }).finally(() => { claiming = false; });
 }
 
 function sync() {
@@ -91,18 +103,22 @@ function sync() {
   s = ScalesRules.create(meta.seed);
   for (let i = 0; i < Math.min(mine.length, theirs.length); i++) s = ScalesRules.play(s, mine[i], theirs[i]);
   waiting = mine.length > s.round;
-  if (ScalesRules.over(s)) {
+  const forfeit = flagged(myId) ? "win" : foeId && flagged(foeId) ? "lose" : "";
+  if (forfeit || ScalesRules.over(s)) {
+    ended = true; offSince = 0;
     if (done) return draw(UI.$("#scMsg").textContent);
-    done = true; finish();
+    done = true; finish(forfeit);
     if (Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
     return;
   }
   const offline = !other || !other.online;
-  draw(describe(s.last) + (offline ? " 對手目前離線，可以等他回來或離開房間。" : waiting ? " 已出 " + mine[s.round] + "，等待對手…" : ""));
+  if (!offline) offSince = 0; else if (!offSince) offSince = Date.now();
+  const left = Math.max(0, Math.ceil((FORFEIT_MS - (Date.now() - offSince)) / 1000));
+  draw(describe(s.last) + (offline ? " 對手離線中，" + left + " 秒後自動判你獲勝，也可以先離開房間。" : waiting ? " 已出 " + mine[s.round] + "，等待對手…" : ""));
 }
 
 function start() {
-  if (SOLO) { s = ScalesRules.create(); startedAt = Date.now(); return draw(describe(null)); }
+  if (SOLO) { s = ScalesRules.create(); startedAt = Date.now(); ended = false; return draw(describe(null)); }
   if (!Net.players().some((p) => !p.me && p.online)) return UI.toast("需要 2 位旅人才能開新局");
   Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) });
 }
@@ -117,7 +133,7 @@ async function joinGame() {
   Net.onMeta((m) => {
     if (!m) return;
     meta = m;
-    if (m.round && m.round !== round) { round = m.round; done = false; startedAt = Date.now(); }
+    if (m.round && m.round !== round) { round = m.round; done = false; ended = false; offSince = 0; startedAt = Date.now(); }
     sync();
   });
 }
@@ -138,6 +154,10 @@ UI.$("#scExit").onclick = async (e) => {
   if (SOLO) return;
   e.preventDefault(); await Net.leave(); location.href = "index.html#balance";
 };
+if (!SOLO) setInterval(() => { // 每秒檢查：對手離線滿 30 秒就判勝，沒滿就更新倒數
+  if (ended || !offSince) return;
+  if (Date.now() - offSince >= FORFEIT_MS) claimWin(); else sync();
+}, 1000);
 if (SOLO) start(); else joinGame();
 </script>
 </body>

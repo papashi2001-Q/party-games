@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#bfe6ff">
 <title>多人踩地雷・四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=15">
 </head>
 <body>
 <main class="app has-dock">
@@ -72,7 +72,7 @@ const DIFF_CFG = {
   easy:   { cols: 9,  rows: 9,  mines: 10 },
   normal: { cols: 10, rows: 12, mines: 20 },
   hard:   { cols: 12, rows: 14, mines: 36 },
-  hell:   { cols: 14, rows: 14, mines: 50 } // 196 格，房間資料上限是 200 格
+  hell:   { cols: 12, rows: 16, mines: 48 } // 192 格（房間資料上限 200 格）；欄數和困難一樣，手機不會左右溢出
 };
 const boardEl = $("#board");
 let CFG = DIFF_CFG.easy, tapMode = "open"; // tapMode: "open" 翻開 / "flag" 插旗
@@ -132,7 +132,7 @@ function fitBoard(cfg = CFG) {
   CFG = cfg;
   const avail = Math.min(window.innerWidth, 480) - 28 - 12 - (cfg.cols - 1) * 2;
   boardEl.style.setProperty("--cols", cfg.cols);
-  boardEl.style.setProperty("--cell", Math.max(24, Math.min(40, Math.floor(avail / cfg.cols))) + "px");
+  boardEl.style.setProperty("--cell", Math.max(20, Math.min(40, Math.floor(avail / cfg.cols))) + "px");
 }
 function buildBoard(cfg) {
   fitBoard(cfg);
