@@ -655,3 +655,28 @@ a  { color: var(--sky-dark); }
   .beast #tab-care.on > :first-child { grid-row: 1 / span 4; }
 }
 
+/* 靈獸圖：固定 2 倍整數放大（96→192），像素邊緣才清楚；小圖示縮小時用平滑 */
+.beast .pet { width: 192px; }
+.beast .beast-stage img { image-rendering: pixelated; }
+
+/* 商店：分區、每項一列（圖示｜名稱說明｜價格）；背包用小標籤 */
+.beast #shopGrid { display: block; }
+.beast .shop-h { margin: 18px 0 10px; font-size: 17px; }
+.beast .shop-h:first-child { margin-top: 4px; }
+.beast .shop-sec { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.beast .shop-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--white); border: var(--line); border-radius: 20px; box-shadow: 0 4px 0 var(--shade); cursor: pointer; }
+.beast .shop-item:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shade); }
+.beast .shop-item .emoji { flex: none; width: 44px; font-size: 34px; text-align: center; }
+.beast .shop-item .si-info { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; font-size: 15px; }
+.beast .shop-item small { font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
+.beast .shop-item .price { flex: none; white-space: nowrap; font-size: 14px; }
+.beast .shop-item.locked { opacity: .55; border-style: dashed; cursor: default; }
+.beast .shop-item.poor { opacity: .72; }
+.beast .bag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.beast .bag-chip { padding: 6px 12px; font-size: 14px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; }
+@media (min-width: 600px) { .beast .shop-sec { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) {
+  .beast #tab-shop.on { display: block; max-width: 900px; margin-inline: auto; }
+  .beast #tab-shop.on > .pbox { margin-bottom: 22px; }
+}
+
