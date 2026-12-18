@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#bfe6ff">
 <title>四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css?v=6">
+<link rel="stylesheet" href="common.css?v=7">
 </head>
 <body class="lobby">
 <main class="app">
@@ -226,7 +226,7 @@ const cfg = {
 let game = null, tab = "solo";
 
 /* 圖示放在 assets/game/，載入失敗就退回表情符號 */
-const gameIcon = (id, emoji) => '<img src="assets/game/' + id + '.png" alt="" data-e="' + emoji + '" onerror="this.replaceWith(this.dataset.e)">';
+const gameIcon = (id, emoji) => '<img src="assets/game/' + id + '.png" alt="" width="96" height="96" decoding="async" data-e="' + emoji + '" onerror="this.replaceWith(this.dataset.e)">';
 $("#gameList").innerHTML = LOBBY.map(({ id }) =>
   '<a class="card" href="#' + id + '"><span class="emoji">' + gameIcon(id, GAMES[id].emoji) + '</span><span class="sign">' + esc(GAMES[id].name) + "</span></a>").join("") +
   LOCKED.map(([id, e, n]) => '<div class="card locked"><span class="emoji">' + gameIcon(id, e) + '</span><span class="sign">' + n + "</span></div>").join("");

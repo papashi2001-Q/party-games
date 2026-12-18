@@ -535,7 +535,7 @@ a  { color: var(--sky-dark); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .lobby .games a.card .emoji { animation: isle-float 2.4s ease-in-out infinite alternate; }
-  @keyframes isle-float { to { transform: translateY(-6px) rotate(4deg); } }
+  @keyframes isle-float { to { transform: translate3d(0, -6px, 0); } }
 }
 @media (hover: hover) { .lobby .games a.card:hover { transform: translateY(-4px); } }
 
@@ -549,3 +549,7 @@ a  { color: var(--sky-dark); }
 .lobby .games .card .emoji { bottom: 70px; line-height: 1; }
 .lobby .games .card .emoji img { width: 88px; height: 88px; object-fit: contain; vertical-align: bottom; }
 @media (min-width: 960px) { .lobby .games .card .emoji img { width: 108px; height: 108px; } }
+
+/* 圖示更順更清楚：不旋轉、交給 GPU，圖片用高品質縮放 */
+.lobby .games .card .emoji { will-change: transform; backface-visibility: hidden; }
+.lobby .games .card .emoji img { image-rendering: auto; -webkit-user-drag: none; pointer-events: none; }
