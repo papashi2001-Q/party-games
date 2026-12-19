@@ -691,3 +691,6 @@ img[src*="assets/pet/"] { image-rendering: auto; }
 .beast .pet { width: min(192px, 52%); }
 .beast .pet.hires { width: min(224px, 58%); }
 
+/* 高解析靈獸圖放大：留白多，主體只佔畫布一部分，所以舞台上顯示得更大 */
+.beast .pet.hires { width: min(340px, 74%); }
+
