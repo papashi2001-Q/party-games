@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#bfe6ff">
 <title>靈獸島・四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css?v=14">
+<link rel="stylesheet" href="common.css?v=17">
 </head>
 <body class="lobby beast">
 <main class="app">
@@ -159,6 +159,9 @@ const PetLife = (() => {
   let el = null, key = "", x = 50, face = 1, token = 0, busy = false, taps = 0, tapTimer = 0, st = {};
   const pet = () => el && el.querySelector(".pet"), body = () => el && el.querySelector(".pet-body");
   const rand = (a, b) => a + Math.random() * (b - a);
+  /* 可走範圍：依靈獸實際寬度與舞台寬度算，走到邊緣時身體不會被切掉 */
+  const bound = () => { const p = pet(); if (!p || !el.clientWidth) return [20, 80]; const m = (p.offsetWidth / 2 / el.clientWidth) * 100 + 2; return [Math.min(m, 50), Math.max(100 - m, 50)]; };
+  const clampX = (v) => { const [lo, hi] = bound(); return Math.min(hi, Math.max(lo, v)); };
 
   async function play(cls, ms) { const b = body(); if (!b) return; b.classList.add(cls); await wait(ms); b.classList.remove(cls); }
   function fx(emoji, n = 1, cls = "") {
@@ -180,15 +183,15 @@ const PetLife = (() => {
   async function nap() { const b = body(); b.classList.add("sleep"); for (let i = 0; i < 3; i++) { fx("💤"); await wait(1100); } b.classList.remove("sleep"); }
 
   async function behave() {
-    if (st.egg) return play("rock", 1300);
+    if (st.egg) return play("wobble", 1300); // 不要叫 rock：common.css 已有 .rock（岩石）會撞名
     const r = Math.random();
     if (st.low) {
       if (r < 0.4) { say(st.hungry ? "肚子好餓…" : "摸摸我嘛…"); return play("sigh", 1600); }
-      if (r < 0.75) return walkTo(Math.min(85, Math.max(15, x + rand(-15, 15))));
+      if (r < 0.75) return walkTo(clampX(x + rand(-15, 15)));
       return nap();
     }
     if (st.dirty && r < 0.2) fx("💨", 2);
-    if (r < 0.38) return walkTo(rand(15, 85));
+    if (r < 0.38) { const [lo, hi] = bound(); return walkTo(rand(lo, hi)); }
     if (r < 0.56) return play("hop", 650);
     if (r < 0.68 && st.happy) { fx("🎵", 2); return play("dance", 1500); }
     if (r < 0.8) return nap();
@@ -228,11 +231,12 @@ const PetLife = (() => {
       im.complete ? mark() : im.addEventListener("load", mark);
     });
     el = stage; key = k; busy = false; loop(++token);
+    requestAnimationFrame(() => { const p = pet(); if (p) { x = clampX(x); p.style.left = x + "%"; } }); // 視窗變窄後，把牠拉回舞台內
     stage.onpointerdown = (e) => {
       if (e.target.closest(".pet")) return poke();
       if (busy || st.egg) return;
       const r = stage.getBoundingClientRect(); busy = true;
-      walkTo(Math.min(86, Math.max(14, ((e.clientX - r.left) / r.width) * 100))).then(() => { busy = false; });
+      walkTo(clampX(((e.clientX - r.left) / r.width) * 100)).then(() => { busy = false; });
     };
   }
   return { show, react };

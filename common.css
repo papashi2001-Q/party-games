@@ -615,7 +615,7 @@ a  { color: var(--sky-dark); }
 .beast .pet-body.dance { animation: pet-dance .5s ease-in-out 3; }
 .beast .pet-body.chew { animation: pet-chew .3s ease-in-out 3; }
 .beast .pet-body.wash { animation: pet-shake .12s linear 8; }
-.beast .pet-body.rock { animation: pet-rock .5s ease-in-out 2; }
+.beast .pet-body.wobble { animation: pet-rock .5s ease-in-out 2; }
 .beast .pet-body.sigh { animation: pet-sigh 1.6s ease-in-out; }
 .beast .pet-body.sleep { animation: pet-breathe 2s ease-in-out infinite; filter: brightness(.92); transform: scale(1, .94); }
 .beast .pet-body.dizzy { animation: pet-dizzy .6s linear 2; }
@@ -683,3 +683,11 @@ a  { color: var(--sky-dark); }
 /* 高解析度靈獸圖（256px 以上）：用平滑縮放，顯示得更大更清楚 */
 .beast .pet.hires { width: 224px; }
 .beast .pet.hires img { image-rendering: auto; }
+
+/* 靈獸圖改成高解析度後，縮小顯示要用平滑縮放（全站預設是像素風，會有鋸齒）；舊的 96px 圖在舞台上仍用像素放大 */
+img[src*="assets/pet/"] { image-rendering: auto; }
+
+/* 靈獸寬度跟著舞台縮放，窄舞台上不會超出 */
+.beast .pet { width: min(192px, 52%); }
+.beast .pet.hires { width: min(224px, 58%); }
+
