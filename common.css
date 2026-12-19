@@ -1,6 +1,13 @@
 /* ===== common.css (1/4) 四季靈島：變數 / 重置 / 天空雲朵 / 排版 ===== */
 @import url("https://fonts.googleapis.com/css2?family=Huninn&display=swap");
 
+/* 表情符號（🪙🍓…）一律用系統的表情字型，避免被 Huninn 取代而顯示成方塊 ☒ */
+@font-face {
+  font-family: "EmojiFix";
+  src: local("Apple Color Emoji"), local("Segoe UI Emoji"), local("Noto Color Emoji"), local("Twemoji Mozilla");
+  unicode-range: U+1F000-1FAFF, U+2600-27BF, U+2B00-2BFF, U+FE0F, U+200D, U+20E3;
+}
+
 :root {
   --cream: #fff7e6;  --cream-2: #f6e8c8;  --white: #ffffff;
   --sky: #7cc4f0;    --sky-dark: #4a9fd4; --sky-light: #d6ecff;
@@ -10,7 +17,7 @@
   --wood: #5a4632;   --wood-2: #8a6e4f;
   --ink: #4a3626;    --ink-dim: #8a7358;  --shade: #c9b48f;
   --px: 4px; /* 像素邊框粗細 */
-  --font-pixel: "Huninn", "PingFang TC", "Noto Sans TC",
+  --font-pixel: "EmojiFix", "Huninn", "PingFang TC", "Noto Sans TC",
     "Microsoft JhengHei", sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -694,3 +701,23 @@ img[src*="assets/pet/"] { image-rendering: auto; }
 /* 高解析靈獸圖放大：留白多，主體只佔畫布一部分，所以舞台上顯示得更大 */
 .beast .pet.hires { width: min(340px, 74%); }
 
+/* ===== 遊戲進行中畫面：電腦版寬版（手機維持單欄） ===== */
+@media (min-width: 960px) {
+  body.wide .app { max-width: 1120px; }
+  body.wide .cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 32px; align-items: start; }
+  body.wide .cols.ms { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr; }
+  body.wide .cols.ms > #board { grid-column: 1; grid-row: 1 / span 4; margin: 0 auto; }
+  body.wide .cols.ms > #statusBox { grid-column: 2; grid-row: 1; }
+  body.wide .cols.ms > #playersBox { grid-column: 2; grid-row: 2; }
+  body.wide .cols.ms > #resultBox { grid-column: 2; grid-row: 3; }
+  body.wide .cols.ms > #helpText { grid-column: 2; grid-row: 4; }
+  body.wide .arena-field { min-height: 330px; }
+  body.wide .fighter { font-size: 14px; }
+  body.wide .fighter .hpnum { font-size: 14px; }
+  body.wide .fighter .sprite { min-height: 150px; }
+  body.wide .fighter .sprite img { width: 150px; height: 150px; }
+  body.wide .turn-timer { font-size: 15px; }
+  /* 踩地雷「翻開／插旗」列：電腦版放在右欄底部，不蓋住盤面 */
+  body.wide .dock { left: auto; right: max(14px, calc(50% - 546px)); bottom: 24px; width: 380px; max-width: none; margin: 0; border: var(--px) solid var(--wood); }
+  body.wide .has-dock { padding-bottom: 24px; }
+}

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#bfe6ff">
 <title>多人踩地雷・四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css?v=18">
+<link rel="stylesheet" href="common.css?v=19">
 </head>
-<body>
+<body class="wide">
 <main class="app has-dock">
   <div id="topbar"></div>
 
@@ -18,8 +18,9 @@
   </div>
   <h1 class="center">💣 踩地雷</h1>
 
+  <div class="cols ms">
   <!-- ===== 模式與狀態列 ===== -->
-  <div class="pbox center">
+  <div class="pbox center" id="statusBox">
     <div id="modeInfo" class="dim"></div>
     <div class="btn-row" style="justify-content:center;margin:8px 0 0">
       <span class="badge" id="minesLeft">💣 --</span>
@@ -50,6 +51,7 @@
   </div>
 
   <p class="dim center" id="helpText"></p>
+  </div>
 </main>
 
 <!-- ===== 底部固定：翻開 / 插旗 切換 ===== -->
@@ -130,9 +132,11 @@ function toggleFlag(view, idx) {
 /* 格子大小：依螢幕寬度算，最大 12 欄也放得下 360px 小螢幕 */
 function fitBoard(cfg = CFG) {
   CFG = cfg;
-  const avail = Math.min(window.innerWidth, 480) - 28 - 12 - (cfg.cols - 1) * 2;
+  const wide = window.innerWidth >= 960; // 電腦版：格子可以更大，但不超過螢幕高度
+  const avail = Math.min(window.innerWidth, wide ? 640 : 480) - 28 - 12 - (cfg.cols - 1) * 2;
+  const byH = wide ? Math.floor((window.innerHeight - 330) / cfg.rows) : 99;
   boardEl.style.setProperty("--cols", cfg.cols);
-  boardEl.style.setProperty("--cell", Math.max(20, Math.min(40, Math.floor(avail / cfg.cols))) + "px");
+  boardEl.style.setProperty("--cell", Math.max(20, Math.min(wide ? 44 : 40, Math.floor(avail / cfg.cols), byH)) + "px");
 }
 function buildBoard(cfg) {
   fitBoard(cfg);

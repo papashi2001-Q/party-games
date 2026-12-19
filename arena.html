@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#bfe6ff">
 <title>神獸擂台・四季靈島派對大廳</title>
-<link rel="stylesheet" href="common.css?v=18">
+<link rel="stylesheet" href="common.css?v=19">
 </head>
-<body>
+<body class="wide">
 <main class="app">
   <div id="topbar"></div>
 
@@ -18,6 +18,8 @@
   </div>
   <h1 class="center">⚔️ 神獸擂台</h1>
 
+  <div class="cols">
+  <div class="col-main">
   <!-- ===== 狀態訊息（等待對手、階段校正、斷線重連） ===== -->
   <div class="pbox center">
     <p id="infoMsg" style="margin:0">連線中…</p>
@@ -49,6 +51,8 @@
     <div class="bar exp" id="timerBar"><i></i></div>
   </div>
 
+  </div>
+  <div class="col-side">
   <!-- ===== 出招區：技能格 + 普攻 + 防禦 ===== -->
   <div class="pbox" id="movePanel">
     <div class="skill-grid" id="skillGrid"></div>
@@ -62,6 +66,8 @@
     <ul class="players" id="logList"></ul>
   </div>
 
+  </div>
+  </div>
   <!-- ===== 結算（戰鬥結束才顯示） ===== -->
   <div class="pbox fancy hidden" id="resultBox" data-deco="🏆">
     <div class="ribbon coral" id="resultTitle">結果</div>

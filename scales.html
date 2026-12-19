@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>天平砝碼搶分賽</title>
-<link rel="stylesheet" href="common.css?v=18">
+<link rel="stylesheet" href="common.css?v=19">
 <style>
   .sc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; }
   .sc-pot { text-align: center; font-size: 34px; margin: 16px 0; }
@@ -15,9 +15,11 @@
   .sc-foe:empty { display: none; }
 </style>
 </head>
-<body class="lobby">
+<body class="lobby wide">
 <main class="app">
   <div id="topbar"></div>
+  <div class="cols">
+  <div class="col-main">
   <div class="pbox center">
     <h2>⚖️ 天平砝碼搶分賽</h2>
     <p class="dim" id="scInfo"></p>
@@ -25,7 +27,11 @@
     <div class="sc-pot" id="scPot"></div>
     <p class="sc-msg" id="scMsg"></p>
   </div>
+  </div>
+  <div class="col-side">
   <div class="pbox"><div class="sc-hand" id="scHand"></div><p class="sc-foe" id="scFoe"></p></div>
+  </div>
+  </div>
   <div class="btn-row">
     <button id="scAgain" class="btn coral hidden">再玩一局</button>
     <a class="btn ghost" id="scExit" href="index.html#balance">返回大廳</a>
