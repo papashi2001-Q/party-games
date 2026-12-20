@@ -129,6 +129,7 @@ window.addEventListener("error", function (e) {
 <script src="beasts.js"></script>
 <script src="common.js"></script>
 <script src="scales.js"></script>
+<script src="seal.js"></script>
 <script>
 /* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
   /* ===== index.html (2/3) 啟動 / 頭像 / 暱稱 / 靈獸 / 簽到 / 單人 / 建立與加入 ===== */
@@ -219,9 +220,10 @@ const LOBBY = [
   { id: "practice", tabs: ["solo"] },
   { id: "arena", tabs: ["multi"] },
   { id: "minesweeper", tabs: ["solo", "multi"] },
-  { id: "balance", tabs: ["solo", "multi"] }
+  { id: "balance", tabs: ["solo", "multi"] },
+  { id: "seal", tabs: ["solo", "multi"] }
 ];
-const LOCKED = [["seal", "🎴", "雙面印章賽"], ["soon", "❔", "敬請期待"]];
+const LOCKED = [["soon", "❔", "敬請期待"]];
 const TAB_NAME = { solo: "🧍 單人", multi: "👥 多人" };
 const playersText = (id) => { const g = GAMES[id]; return g.max ? (g.min && g.min !== g.max ? g.min + "～" + g.max : "限 " + g.max) + " 人" : "2～8 人"; };
 const LV_ICON = { easy: "🌱", normal: "🌿", hard: "🔥", hell: "🌋" };
@@ -243,11 +245,18 @@ const GAME_INFO = {
   balance: {
     play: ["共 " + SCALES.prizes.length + " 回合，每回合公開一份靈果分數", "雙方從 1～" + SCALES.weights.length + " 號砝碼中暗出一個，每個只能用一次", "砝碼重的拿分；平手時分數累積到下一回合"],
     reward: () => Object.values(SCALES.levels).map((l) => l.name + "　勝 🪙" + l.reward.win + "　平 🪙" + l.reward.draw + "　敗 🪙" + l.reward.lose).concat("獲勝再加 🍓 飼料 ×1；多人沿用普通難度")
+  },
+  seal: {
+    play: ["共 " + SEAL.rounds + " 回合，每回合公開一個季節規則和靈果分數；每人有 6 枚印章", "每枚印章一面是小號（正面 1～6）、一面是大號（反面 7～12），暗蓋一面，蓋過就不能再用", "春：沒人撞號的最大數得分；秋：沒人撞號的最小數得分；夏：沒人撞號且最接近平均的得分；冬：正反面人數較少的一邊平分", "沒人得分時，分數累積到下一回合；6 回合後總分最高者獲勝"],
+    reward: () => Object.values(SEAL.levels).map((l, i) => { const r = SEAL.reward.solo[Object.keys(SEAL.levels)[i]]; return l.name + "　第 1 名 🪙" + r.first + "　前半 🪙" + r.upper + "　後半 🪙" + r.lower; })
+      .concat("多人第 1 名：🪙 " + SEAL.reward.multi.first + " + 每多 1 人 +" + SEAL.reward.multi.perPlayer + "（8 人 🪙" + (SEAL.reward.multi.first + SEAL.reward.multi.perPlayer * 6) + "）；前半 🪙" + SEAL.reward.multi.upper + "、後半 🪙" + SEAL.reward.multi.lower,
+        "第 1 名再加 🍓 飼料 ×1；地獄或 4 人以上多人的第 1 名有機會得進化碎片", "單人可選 2／3／5／7 位電腦對手；多人 " + SEAL.minPlayers + "～" + SEAL.maxPlayers + " 人")
   }
 };
 const cfg = {
   practice: { ai: PRACTICE.default, foe: "" },
   scales: { ai: "normal" },
+  seal: { ai: SEAL.default, opp: SEAL.soloDefault },
   solo: { mode: "coop", diff: "easy", timeLimit: 120 },
   room: { mode: "coop", diff: "easy", timeLimit: 120 }
 };
@@ -281,6 +290,7 @@ function drawGame() {
     ? chips("電腦難度", "practice", "ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
       chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
     : id === "balance" ? chips("電腦難度", "scales", "ai", Object.entries(DIFFS))
+    : id === "seal" ? chips("電腦難度", "seal", "ai", Object.entries(DIFFS)) + chips("電腦對手", "seal", "opp", SEAL.soloOpp.map((n) => [n, n + " 位"]))
     : mineOpts("solo", soloModes);
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
@@ -293,7 +303,7 @@ $("#viewGame").addEventListener("click", (e) => {
   if (t) { tab = t.dataset.tab; return drawGame(); }
   const b = e.target.closest("[data-v]"); if (!b) return;
   const { set, k } = b.parentElement.dataset;
-  cfg[set][k] = k === "timeLimit" ? Number(b.dataset.v) : b.dataset.v;
+  cfg[set][k] = k === "timeLimit" || k === "opp" ? Number(b.dataset.v) : b.dataset.v;
   drawGame();
 });
 
@@ -304,6 +314,7 @@ $("#btnSolo").onclick = () => {
     return;
   }
   if (game.id === "balance") { location.href = "scales.html?solo=1&ai=" + cfg.scales.ai; return; }
+  if (game.id === "seal") { location.href = "seal.html?solo=1&ai=" + cfg.seal.ai + "&opp=" + cfg.seal.opp; return; }
   const c = cfg.solo, q = new URLSearchParams({ solo: 1, mode: c.mode, diff: c.diff });
   if (c.mode === "timed") q.set("time", c.timeLimit);
   location.href = GAMES[game.id].page + "?" + q;
@@ -328,6 +339,7 @@ $("#btnCreate").onclick = () => guard(async () => {
   const c = cfg.room;
   let meta = { game: "arena", mode: "duel", max: 2 };
   if (game.id === "balance") meta.game = "balance";
+  if (game.id === "seal") meta = { game: "seal", mode: "party", max: SEAL.maxPlayers };
   if (game.id === "minesweeper") {
     meta = { game: game.id, mode: c.mode, diff: c.diff };
     if (c.mode === "timed") meta.timeLimit = c.timeLimit;
@@ -341,7 +353,7 @@ $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.valu
 $("#btnJoin").onclick = () => guard(async () => { await Net.joinRoom($("#joinCode").value); enterRoom(); });
 $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
   /* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
-const MODE_NAME = { coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
+const MODE_NAME = { party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
 function showView(room) {
@@ -415,9 +427,10 @@ $("#btnStart").onclick = () => {
   if ($("#btnStart").classList.contains("disabled")) return UI.toast($("#waitMsg").textContent);
   if (!Net.isHost()) return;
   guard(async () => {
-    const m = Net.meta();
+    const m = Net.meta(), list = Net.players();
     if (m.game === "arena") await Net.resetDuel();
-    await Net.setMeta({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) });
+    const extra = m.game === "seal" ? { roster: list.filter((p) => p.online).slice(0, SEAL.maxPlayers).map((p) => p.id).join(",") } : {}; // 印章賽：開局時在線的人 = 本局名單
+    await Net.setMeta(Object.assign({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) + 1 }, extra));
   });
 };
 $("#btnBack").onclick = () => { const g = GAMES[(Net.meta() || {}).game]; if (g) location.href = g.page; };

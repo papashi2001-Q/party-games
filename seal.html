@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雙面印章賽</title>
+<link rel="stylesheet" href="common.css?v=20">
+<style>
+  .sl-banner { text-align: center; }
+  .sl-info { margin: 0 0 8px; font-size: 15px; }
+  .sl-season { margin: 6px 0 4px; font-size: 26px; line-height: 1.3; }
+  .sl-rule { margin: 0 auto 8px; max-width: 30em; font-size: 15px; line-height: 1.6; }
+  .sl-pot { margin: 8px 0; font-size: 32px; }
+  .sl-sched { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 4px; }
+  .sl-sched span { padding: 4px 10px; font-size: 14px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
+  .sl-sched .now { background: var(--sun); color: var(--wood); border-color: var(--wood); }
+  .sl-sched .past { opacity: .45; }
+  .sl-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; }
+  .sl-timer { margin: 4px 0 0; font-size: 15px; text-align: center; color: var(--coral-dark); }
+  .sl-timer:empty { display: none; }
+  .sl-hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+  @media (min-width: 420px) { .sl-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .sl-stamp { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--cream); border: 3px solid var(--wood-2); border-radius: 20px; box-shadow: 0 4px 0 var(--shade); }
+  .sl-stamp.used { opacity: .4; }
+  .sl-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sl-faces .btn { min-height: 56px; padding: 4px; font-size: 22px; flex-direction: column; line-height: 1.1; }
+  .sl-faces .btn small { display: block; margin-top: 2px; font-size: 12px; }
+  .sl-hint { margin: 6px 0 0; font-size: 14px; text-align: center; }
+  .sl-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .sl-board li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
+  .sl-board li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
+  .sl-board li.gone { opacity: .55; }
+  .sl-board .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sl-board .st { font-size: 14px; white-space: nowrap; }
+  .sl-board .pt { min-width: 3.2em; text-align: right; color: var(--sun-dark); white-space: nowrap; }
+  .sl-board .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
+  .sl-last { font-size: 15px; line-height: 1.6; }
+  .sl-last .chips2 { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .sl-last .chips2 span { padding: 3px 10px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
+  .sl-last .chips2 .win { background: #fff3c4; border-color: var(--sun-dark); }
+  .sl-hist { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; }
+  .sl-box h3 { margin: 0 0 10px; }
+  .sl-box + .sl-box { margin-top: 16px; }
+</style>
+</head>
+<body class="lobby wide">
+<main class="app">
+  <div id="topbar"></div>
+  <div class="cols">
+  <div class="col-main">
+    <div class="pbox sl-banner">
+      <h2>🎴 雙面印章賽</h2>
+      <p class="dim sl-info" id="slInfo"></p>
+      <div class="sl-season" id="slSeason"></div>
+      <p class="sl-rule" id="slRule"></p>
+      <div class="sl-pot" id="slPot"></div>
+      <div class="sl-sched" id="slSched"></div>
+      <p class="sl-msg" id="slMsg"></p>
+      <p class="sl-timer" id="slTimer"></p>
+    </div>
+    <div class="pbox">
+      <div class="sl-hand" id="slHand"></div>
+      <p class="dim sl-hint" id="slHint"></p>
+    </div>
+  </div>
+  <div class="col-side">
+    <div class="pbox sl-box"><h3>🏆 分數</h3><ul class="sl-board" id="slBoard"></ul></div>
+    <div class="pbox sl-box hidden" id="slLastBox"><h3>🔎 上一回合</h3><div class="sl-last" id="slLast"></div></div>
+    <div class="pbox sl-box hidden" id="slHistBox"><details><summary>📜 全部回合紀錄</summary><ol class="sl-hist" id="slHist"></ol></details></div>
+  </div>
+  </div>
+  <div class="btn-row">
+    <button id="slAgain" class="btn coral hidden">再玩一局</button>
+    <a class="btn ghost" id="slExit" href="index.html#seal">返回大廳</a>
+  </div>
+</main>
+<script>
+/* 載入錯誤提示：某個 .js 找不到或寫錯時，直接顯示在畫面最上方 */
+window.addEventListener("error", function (e) {
+  var src = e.target && e.target.src;
+  if (!src && !e.message) return;
+  var box = document.createElement("p");
+  box.style.cssText = "margin:8px;padding:10px;background:#fff;border:3px solid #d9606a;color:#8a1f2b;font-size:13px;word-break:break-all";
+  box.textContent = src ? "載入失敗：" + src : "程式錯誤：" + e.message + "（" + String(e.filename).split("/").pop() + " 第 " + e.lineno + " 行）";
+  document.body.prepend(box);
+}, true);
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="seal.js"></script>
+<script>
+UI.boot();
+UI.mountTopbar(UI.$("#topbar"));
+const $ = UI.$;
+const q = new URLSearchParams(location.search);
+const SOLO = q.get("solo") === "1";
+const level = SEAL.levels[q.get("ai")] ? q.get("ai") : SEAL.default;
+const oppN = SEAL.soloOpp.includes(Number(q.get("opp"))) ? Number(q.get("opp")) : SEAL.soloDefault;
+const AI_NAMES = ["小櫻", "阿葉", "陽陽", "楓楓", "雪雪", "菇菇", "星星"], AI_AVATARS = [1, 2, 3, 5, 7, 6, 10];
+const FACE = ["正", "反"], MEDAL = ["🥇", "🥈", "🥉"];
+
+let s = null, seats = [], mySeat = -1, startedAt = 0, done = false, ended = false;
+/* 多人專用 */
+let meta = null, round = 0, picks = {}, roster = [], pickRef = null, parsed = [], pending = [], dropped = [];
+let myCodes = [], myClaims = [], adopted = false, openAt = 0, prevRound = -1, writing = false;
+const offSince = {}, info = {};
+
+const nameOf = (i) => (seats[i] && seats[i].name) || "旅人";
+const stampBtn = (k, f, used) => '<button type="button" class="btn ' + (used ? "ghost disabled" : f ? "coral" : "sun") + '" data-c="' + ((k - 1) * 2 + f) + '">' +
+  SealRules.valueOf((k - 1) * 2 + f) + "<small>" + FACE[f] + "面</small></button>";
+
+/* ===== 畫面 ===== */
+function drawAll(msg, timerText) {
+  if (!s) return;
+  const over = SealRules.over(s), cur = s.sched[s.round];
+  $("#slInfo").textContent = (SOLO ? "電腦" + SEAL.levels[level].name : "房號 " + Net.code()) + "・共 " + s.n + " 人・第 " + Math.min(s.round + 1, SEAL.rounds) + " / " + SEAL.rounds + " 回合";
+  $("#slSeason").textContent = over ? "🏁 比賽結束" : SEAL.seasons[cur.season].icon + " " + SEAL.seasons[cur.season].name + "・" + SEAL.seasons[cur.season].title;
+  $("#slRule").textContent = over ? "" : SEAL.seasons[cur.season].desc;
+  $("#slPot").textContent = over ? "" : "🍓 " + SealRules.pot(s) + " 分" + (s.carry ? "（含累積 " + s.carry + "）" : "");
+  $("#slSched").innerHTML = s.sched.map((r, i) => '<span class="' + (i < s.round ? "past" : i === s.round && !over ? "now" : "") + '">' + SEAL.seasons[r.season].icon + r.prize + "</span>").join("");
+  $("#slMsg").textContent = msg || "";
+  $("#slTimer").textContent = timerText || "";
+
+  const canPick = !over && !ended && mySeat >= 0 && !dropped[mySeat] && !waiting();
+  const hand = mySeat >= 0 ? s.hands[mySeat] : [];
+  let h = "";
+  for (let k = 1; k <= SEAL.rounds; k++) {
+    const have = hand.includes(k), off = !have || !canPick;
+    h += '<div class="sl-stamp' + (have ? "" : " used") + '"><div class="sl-faces">' + stampBtn(k, 0, off) + stampBtn(k, 1, off) + "</div></div>";
+  }
+  $("#slHand").innerHTML = h;
+  $("#slHint").textContent = mySeat < 0 ? "這局已經開始，你先觀戰，下一局再一起玩。" : dropped[mySeat] ? "你已被判離席，剩下的回合由系統代出。" :
+    over ? "" : "每枚印章有兩面：正面是小號、反面是大號，選一面蓋下去，蓋過的印章就不能再用。";
+
+  const order = s.score.map((v, i) => i);
+  const final = over;
+  if (final) order.sort((a, b) => s.score[b] - s.score[a] || a - b);
+  $("#slBoard").innerHTML = order.map((i) => {
+    const sp = seats[i] || {}, rank = SealRules.rank(s.score, i);
+    const st = final ? MEDAL[rank - 1] || rank + "." : dropped[i] ? "💤 離席" : pending.includes(i) ? "⏳" : !SOLO && pending.length ? "✅" : "";
+    return '<li class="' + (i === mySeat ? "me " : "") + (dropped[i] ? "gone" : "") + '"><span class="avatar">' + UI.avatarHtml(sp.avatar || 1, i === mySeat ? Store.get().profile.customAvatar : "") + "</span>" +
+      '<span class="nm">' + esc(sp.name || "旅人") + (i === mySeat ? "（你）" : "") + '</span><span class="st">' + st + '</span><span class="pt">' + s.score[i] + " 分</span></li>";
+  }).join("");
+
+  const L = s.last;
+  $("#slLastBox").classList.toggle("hidden", !L);
+  if (L) {
+    const idx = L.vals.map((v, i) => i).sort((a, b) => L.vals[b] - L.vals[a] || a - b);
+    $("#slLast").innerHTML = "<b>" + SEAL.seasons[L.season].icon + " 第 " + (L.round + 1) + " 回合（" + SEAL.seasons[L.season].title + "）</b>" +
+      '<div class="chips2">' + idx.map((i) => '<span class="' + (L.gains[i] ? "win" : "") + '">' + esc(nameOf(i)) + " " + FACE[L.faces[i]] + L.vals[i] + (L.gains[i] ? " +" + L.gains[i] : "") + "</span>").join("") + "</div>" +
+      (L.carried ? "無人得分，🍓 " + L.pot + " 分累積到下一回合。" : "");
+  }
+  $("#slHistBox").classList.toggle("hidden", s.hist.length < 2);
+  $("#slHist").innerHTML = s.hist.map((r) => {
+    const w = r.gains.map((g, i) => g ? esc(nameOf(i)) + " +" + g : "").filter(Boolean);
+    return "<li>" + SEAL.seasons[r.season].icon + " 🍓" + r.pot + "：" + (w.length ? w.join("、") : "無人得分，累積") + "</li>";
+  }).join("");
+  $("#slAgain").classList.toggle("hidden", !over || (!SOLO && !Net.isHost()));
+}
+const waiting = () => !SOLO && mySeat >= 0 && (writing || myCodes.length > s.round);
+
+/* ===== 結算獎勵（單人、多人共用） ===== */
+function finish() {
+  const tier = SealRules.tier(s.score, mySeat), rk = SealRules.rank(s.score, mySeat);
+  const rw = SealRules.rewardOf(tier, SOLO, level, s.n);
+  const rankTxt = "第 " + rk + " 名（" + s.score[mySeat] + " 分）。";
+  const r = grantGameReward({
+    game: "seal", coins: rw.coins, exp: rw.exp, item: rw.item,
+    playStats: { steps: SEAL.rounds, seconds: (Date.now() - startedAt) / 1000, result: rw.result, roomPlayers: SOLO ? 1 : s.n,
+      startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }
+  });
+  const got = r.granted, extra = (got.item.feed ? "、飼料 +" + got.item.feed : "") + (got.item.shard ? "、進化碎片 +" + got.item.shard : "");
+  const note = r.reason === "duplicate" ? "這局獎勵已領過。" : "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + extra + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
+  drawAll((rk === 1 ? "🎉 你拿下第一！" : "比賽結束，你是") + rankTxt + " " + note);
+}
+function finishNoReward(text) { drawAll(text); }
+
+/* ===== 單人 ===== */
+function startSolo() {
+  const n = oppN + 1;
+  s = SealRules.create(Math.floor(Math.random() * 2147483647) + 1, n);
+  const p = Store.get().profile;
+  seats = [{ name: p.nick, avatar: p.avatar }].concat(Array.from({ length: oppN }, (_, i) => ({ name: AI_NAMES[i], avatar: AI_AVATARS[i] })));
+  mySeat = 0; startedAt = Date.now(); done = false; ended = false;
+  drawAll("挑一枚印章、選一面蓋下去。");
+}
+function playSolo(code) {
+  if (!s || SealRules.over(s) || !s.hands[0].includes(SealRules.stampOf(code))) return;
+  const codes = seats.map((_, i) => (i === 0 ? code : SealRules.aiPick(s, i, level)));
+  s = SealRules.play(s, codes);
+  if (SealRules.over(s)) { done = true; return finish(); }
+  const L = s.last, mine = L.gains[0];
+  drawAll(mine ? "你拿到 " + mine + " 分！" : L.carried ? "沒有人得分，分數累積到下一回合。" : "這回合你沒拿到分。");
+}
+
+/* ===== 多人：每人只寫自己的 pick/uid =「局號:出過的選擇(a～l 每次一字)|宣告」，所有結算都由 pick 資料算出 ===== */
+/* 宣告（離席）每筆 2 個數字：座位、從第幾回合起由系統代出，例如 "7:acf|31" */
+function parsePick(str) {
+  const m = /^(\d+):([a-l]{0,6})(?:\|((?:[0-7][0-6])*))?$/.exec(String(str || ""));
+  if (!m || Number(m[1]) !== round) return { codes: [], claims: [] };
+  const claims = []; for (let i = 0; m[3] && i < m[3].length; i += 2) claims.push([Number(m[3][i]), Number(m[3][i + 1])]);
+  return { codes: m[2].split("").map(SealRules.fromChar), claims };
+}
+const mineStr = () => round + ":" + myCodes.map(SealRules.toChar).join("") + (myClaims.length ? "|" + myClaims.map(([a, b]) => "" + a + b).join("") : "");
+function writeMine() {
+  writing = true;
+  return pickRef.child(Store.get().profile.id).set(mineStr()).finally(() => { writing = false; });
+}
+function derive() {
+  const n = roster.length;
+  parsed = roster.map((id) => parsePick(picks[id]));
+  const cutoff = roster.map(() => 99);
+  parsed.forEach((p) => p.claims.forEach(([seat, c]) => { if (seat < n) cutoff[seat] = Math.min(cutoff[seat], c); }));
+  dropped = cutoff.map((c) => c < SEAL.rounds);
+  s = SealRules.create(meta.seed, n); pending = [];
+  for (let i = 0; i < SEAL.rounds; i++) {
+    const codes = [], miss = [];
+    for (let seat = 0; seat < n; seat++) {
+      const hand = s.hands[seat], auto = cutoff[seat] <= i;
+      let c = auto ? -1 : parsed[seat].codes[i];
+      if (!auto && c === undefined) { miss.push(seat); continue; }
+      if (auto || !hand.includes(SealRules.stampOf(c))) c = SealRules.autoPick(s.seed, seat, i, hand);
+      codes[seat] = c;
+    }
+    if (miss.length) { pending = miss; break; }
+    s = SealRules.play(s, codes);
+  }
+}
+function updateInfo() {
+  Net.players().forEach((p) => { info[p.id] = { name: p.nick || "旅人", avatar: p.avatar || 1 }; });
+  seats = roster.map((id) => info[id] || { name: "旅人", avatar: 1 });
+}
+function trackOffline() {
+  const on = {}; Net.players().forEach((p) => { on[p.id] = !!p.online; });
+  roster.forEach((id) => { if (on[id]) delete offSince[id]; else if (!offSince[id]) offSince[id] = Date.now(); });
+}
+
+function sync() {
+  if (!meta || !round) return;
+  roster = String(meta.roster || "").split(",").filter(Boolean);
+  if (roster.length < 2 || !pickRef) return;
+  const myId = Store.get().profile.id;
+  mySeat = roster.indexOf(myId);
+  updateInfo(); trackOffline();
+  if (!adopted && mySeat >= 0) { const p = parsePick(picks[myId]); myCodes = p.codes; myClaims = p.claims; adopted = true; } // 重新整理後接回自己出過的
+  derive();
+  if (s.round !== prevRound) { prevRound = s.round; openAt = Date.now(); }
+  if (SealRules.over(s)) {
+    ended = true;
+    if (done) return drawAll($("#slMsg").textContent);
+    done = true;
+    if (Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
+    if (mySeat < 0) return drawAll("比賽結束，下一局再一起玩！");
+    if (dropped[mySeat]) return finishNoReward("比賽結束。你中途離席，這局沒有獎勵。");
+    return finish();
+  }
+  tick(true);
+}
+
+/* 每秒：倒數、自己逾時代出、替離席的人宣告 */
+function tick(force) {
+  if (SOLO || !s || ended || !meta || !round) return;
+  if (SealRules.over(s)) return;
+  const myId = Store.get().profile.id, now = Date.now(), i = s.round;
+  let timerText = "", msg = "";
+  const names = pending.map((x) => nameOf(x)).join("、");
+  if (mySeat < 0) msg = "觀戰中⋯⋯等待 " + names + " 出印章。";
+  else if (dropped[mySeat]) msg = "你已被判離席，剩下的回合由系統代出。";
+  else if (myCodes.length <= i) { // 輪到我
+    const left = Math.max(0, Math.ceil((SEAL.pickMs - (now - openAt)) / 1000));
+    timerText = "⏳ " + left + " 秒內沒出，系統會幫你隨機蓋一枚";
+    msg = s.last ? "上一回合結果在右邊。這回合你要蓋哪一枚？" : "挑一枚印章、選一面蓋下去。";
+    if (left <= 0 && !writing && pickRef) {
+      const code = SealRules.autoPick(s.seed, mySeat, i, s.hands[mySeat]);
+      myCodes.push(code); writeMine().catch(() => { myCodes.pop(); });
+      UI.toast("時間到，系統幫你蓋了一枚");
+    }
+  } else { // 我已經出了，等其他人
+    const mine = SealRules.valueOf(myCodes[i]), face = FACE[SealRules.faceOf(myCodes[i])];
+    msg = "已蓋下「" + face + "面 " + mine + "」，等待 " + names + "⋯⋯";
+    const claim = [];
+    pending.forEach((p) => {
+      if (p === mySeat || dropped[p] || myClaims.some((c) => c[0] === p)) return;
+      const off = offSince[roster[p]];
+      if ((off && now - off >= SEAL.forfeitMs) || now - openAt >= SEAL.hardMs) claim.push(p);
+    });
+    if (claim.length && !writing && myClaims.length + claim.length <= 7) {
+      claim.forEach((p) => myClaims.push([p, i]));
+      writeMine().catch(() => { myClaims.length -= claim.length; });
+    }
+    const gone = pending.filter((p) => offSince[roster[p]]);
+    if (gone.length) timerText = "💤 " + gone.map(nameOf).join("、") + " 離線中，超過 " + SEAL.forfeitMs / 1000 + " 秒會由系統代出";
+  }
+  drawAll(msg, timerText);
+}
+
+function startMulti() { // 房主在遊戲頁按「再玩一局」
+  const online = Net.players().filter((p) => p.online);
+  if (online.length < SEAL.minPlayers) return UI.toast("需要至少 2 位旅人才能開新局");
+  Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483646) + 1,
+    roster: online.slice(0, SEAL.maxPlayers).map((p) => p.id).join(",") });
+}
+
+async function joinGame() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#seal"; }, 1200); return; }
+  $("#slExit").textContent = "離開房間";
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  pickRef.on("value", (snap) => { picks = snap.val() || {}; sync(); });
+  Net.onPlayers(sync);
+  Net.onMeta((m) => {
+    if (!m) return;
+    meta = m;
+    if (m.round && m.round !== round) { round = m.round; done = false; ended = false; adopted = false; myCodes = []; myClaims = []; prevRound = -1; startedAt = Date.now(); openAt = Date.now(); for (const k in offSince) delete offSince[k]; }
+    sync();
+  });
+  Net.onResync(sync); // 手機切回前景、網路恢復時重新對一次
+}
+
+/* ===== 事件 ===== */
+$("#slHand").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-c]"); if (!b || b.classList.contains("disabled")) return;
+  const code = Number(b.dataset.c);
+  if (SOLO) return playSolo(code);
+  if (!s || ended || mySeat < 0 || dropped[mySeat] || waiting() || !s.hands[mySeat].includes(SealRules.stampOf(code))) return;
+  myCodes.push(code); drawAll("送出中⋯⋯");
+  writeMine().then(() => tick(true)).catch(() => { myCodes.pop(); UI.toast("送出失敗，請再試一次"); drawAll(""); });
+});
+$("#slAgain").onclick = () => { if (SOLO) startSolo(); else startMulti(); };
+$("#slExit").onclick = async (e) => {
+  if (SOLO) return;
+  e.preventDefault(); await Net.leave(); location.href = "index.html#seal";
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !SOLO) sync(); });
+if (!SOLO) setInterval(() => tick(false), 1000);
+if (SOLO) startSolo(); else joinGame();
+</script>
+</body>
+</html>
