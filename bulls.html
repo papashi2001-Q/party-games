@@ -59,7 +59,7 @@
     </div>
   </div>
   <div class="col-side">
-    <div class="pbox bl-side hidden" id="blBoardBox"><h3>🏆 搶破密碼</h3><ul class="bl-board" id="blBoard"></ul></div>
+    <div class="pbox bl-side hidden" id="blBoardBox" style="margin-bottom:16px"><h3>🏆 搶破密碼</h3><ul class="bl-board" id="blBoard"></ul></div>
     <div class="pbox bl-side"><h3>📝 記事板</h3><div class="bl-notes" id="blNotes"></div><p class="dim bl-tip">點數字切換：一次＝排除，兩次＝確定有，三次＝清除。只存在你的畫面。</p></div>
     <div class="pbox bl-side"><h3>💡 怎麼看</h3><p class="bl-tip">密碼是不重複的數字。<br><b>A</b>＝數字對、位置也對；<b>B</b>＝數字對、位置不對。<br>例：密碼 1234，猜 1325 → 1A2B（1 位置對；3、2 數字對位置不對）。</p></div>
   </div>
@@ -99,15 +99,16 @@ let L = BULLS.levels[SOLO && BULLS.levels[q.get("ai")] ? q.get("ai") : BULLS.def
 let secret = [], guesses = [], cur = [], over = false, solved = false, done = false, startedAt = 0, myStart = 0, notes = new Array(10).fill("");
 /* 多人專用 */
 let meta = null, round = 0, picks = {}, pickRef = null, finalRank = null, lastMsg = "";
+let relax = false, finishedAt = 0, lastActAt = 0; // relax = 多人不限時模式（meta.mode === "relax"）
 
 const myId = () => Store.get().profile.id;
 const keyOf = () => "bulls_" + Net.code() + "_" + round;
-const stateOf = (id) => BullsRules.decode(picks[id], round, L.digits, L.tries, L.limit);
+const stateOf = (id) => BullsRules.decode(picks[id], round, L.digits, L.tries, relax ? 99999 : L.limit);
 
 /* ===== 畫面 ===== */
 function draw() {
   const d = L.digits;
-  $("#blInfo").textContent = (SOLO ? "電腦" : "房號 " + Net.code() + "・") + L.name + "・" + d + " 位數字・最多 " + L.tries + " 次・已猜 " + guesses.length + " 次" + (SOLO ? "" : "・" + L.limit + " 秒內");
+  $("#blInfo").textContent = (SOLO ? "電腦" : "房號 " + Net.code() + "・") + L.name + "・" + d + " 位數字・最多 " + L.tries + " 次・已猜 " + guesses.length + " 次" + (SOLO ? "" : relax ? "・不限時間" : "・" + L.limit + " 秒內");
   $("#blHist").innerHTML = guesses.map((x, i) => '<li class="' + (x.a === d ? "win" : "") + '"><span class="no">#' + (i + 1) + '</span><span class="dg">' + x.g.join("") + '</span><span class="ab">' + x.a + "A" + x.b + "B</span></li>").join("");
   $("#blEmpty").textContent = guesses.length ? "" : "還沒有猜過，輸入 " + d + " 個不重複的數字吧！";
   let sl = ""; for (let i = 0; i < d; i++) sl += '<span class="' + (i === cur.length && !over ? "on" : "") + '">' + (cur[i] !== undefined ? cur[i] : "") + "</span>";
@@ -137,16 +138,16 @@ function drawBoard() {
   $("#blBoardBox").classList.remove("hidden");
   const arr = entriesNow(), me = myId(), prof = Store.get().profile;
   const order = arr.map((e, i) => i);
-  if (done) order.sort((a, b) => BullsRules.rank(arr, a) - BullsRules.rank(arr, b) || a - b);
+  if (done) order.sort((a, b) => BullsRules.rank(arr, a, !relax) - BullsRules.rank(arr, b, !relax) || a - b);
   $("#blBoard").innerHTML = order.map((i) => {
     const e = arr[i], isMe = e.id === me, g = isMe ? guesses.length : e.g, last = guesses[guesses.length - 1];
     let st;
-    if (e.solved) st = "✅ " + g + " 次・" + e.t + " 秒";
+    if (e.solved) st = "✅ " + g + " 次" + (relax ? "" : "・" + e.t + " 秒");
     else if (isMe ? over : e.failed) st = "❌ 未破解";
     else if (!e.p.online && !isMe) st = "💤 離線";
     else if (g > 0) st = "🔍 第 " + g + " 次・" + (isMe ? last.a + "A" + last.b + "B" : e.a + "A" + e.b + "B");
     else st = "⌛ 準備中";
-    const medal = done ? (MEDAL[BullsRules.rank(arr, i) - 1] || "") + " " : "";
+    const medal = done ? (MEDAL[BullsRules.rank(arr, i, !relax) - 1] || "") + " " : "";
     return '<li class="' + (isMe ? "me " : "") + (!e.p.online && !isMe ? "gone" : "") + '"><span class="avatar">' + UI.avatarHtml(e.p.avatar || 1, isMe ? prof.customAvatar : "") + '</span><span class="nm">' + medal + esc(e.p.nick || "旅人") + (isMe ? "（你）" : "") + '</span><span class="st">' + st + "</span></li>";
   }).join("");
 }
@@ -167,10 +168,11 @@ function submit() {
   const g = cur.slice(), r = BullsRules.judge(secret, g);
   guesses.push({ g, a: r.a, b: r.b }); cur = [];
   const win = r.a === L.digits, out = guesses.length >= L.tries;
-  if (win || out) { over = true; solved = win; }
+  if (win || out) { over = true; solved = win; finishedAt = Date.now(); }
+  lastActAt = Date.now();
   if (SOLO) { if (over) endSolo(); else { setMsg(r.a + "A" + r.b + "B　（還有 " + (L.tries - guesses.length) + " 次機會）"); draw(); } return; }
   myT = win ? Math.max(1, Math.ceil((Date.now() - myStart) / 1000)) : 0;
-  if (win && myT > L.limit) { solved = false; myT = 0; } // 剛好超過時間，不算
+  if (win && !relax && myT > L.limit) { solved = false; myT = 0; } // 剛好超過時間，不算
   saveLocal(); writeProgress(r);
   setMsg(over ? (solved ? "🎉 破解了！等其他人⋯⋯" : "次數用完了，等其他人⋯⋯") : r.a + "A" + r.b + "B　（還有 " + (L.tries - guesses.length) + " 次機會）");
   draw();
@@ -199,11 +201,12 @@ function writeProgress(r) {
 }
 function saveLocal() { try { localStorage.setItem(keyOf(), JSON.stringify({ guesses, myStart, over, solved, myT })); } catch (e) {} }
 function initRound() {
+  relax = meta.mode === "relax"; finishedAt = 0; lastActAt = Date.now();
   L = BULLS.levels[meta.diff] || BULLS.levels[BULLS.default]; levelKey = BULLS.levels[meta.diff] ? meta.diff : BULLS.default;
   secret = BullsRules.secret(meta.seed, L.digits); guesses = []; cur = []; over = solved = done = false; myT = 0; finalRank = null; notes = new Array(10).fill("");
   myStart = Date.now();
   try { const s = JSON.parse(localStorage.getItem(keyOf()) || "null"); if (s && Array.isArray(s.guesses) && s.guesses.every((x) => BullsRules.valid(x.g, L.digits))) { guesses = s.guesses; myStart = s.myStart || myStart; over = !!s.over; solved = !!s.solved; myT = s.myT || 0; } } catch (e) {}
-  startedAt = meta.startedAt;
+  startedAt = meta.startedAt; if (over) finishedAt = Date.now();
   setMsg(over ? "等其他人⋯⋯" : guesses.length ? "接回你的進度，繼續猜！" : "輸入 " + L.digits + " 個不重複的數字，按送出。");
   if (over) writeProgress();
   draw();
@@ -211,21 +214,31 @@ function initRound() {
 function finalizeMulti() {
   done = true; $("#blTimer").textContent = "";
   const arr = entriesNow(), idx = arr.findIndex((e) => e.id === myId());
-  const rw = BullsRules.rewardMulti(levelKey, arr, idx);
+  const rw = BullsRules.rewardMulti(levelKey, arr, idx, relax);
   const note = grant(rw, guesses.length, arr.length, meta.startedAt, meta.startedAt + 1);
   setMsg((rw.tier === "fail" ? "這局沒有破解。" : "第 " + rw.rank + " 名！") + " 密碼是 " + secret.join("") + "。" + note);
   if (Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
   draw();
 }
+function giveUp(text) { over = true; solved = false; myT = 0; finishedAt = Date.now(); saveLocal(); writeProgress(); setMsg(text); draw(); }
 function tickMulti() {
   if (!meta || !round || done) return;
-  const el = Date.now() - myStart, left = Math.max(0, Math.ceil((L.limit * 1000 - el) / 1000));
-  if (!over && el >= L.limit * 1000) { over = true; solved = false; myT = 0; saveLocal(); writeProgress(); setMsg("時間到！等其他人⋯⋯"); draw(); }
-  $("#blTimer").textContent = over ? "" : "⏳ 剩 " + left + " 秒";
-  if (!over) return;
+  const now = Date.now(), el = now - myStart;
+  if (!over) {
+    if (relax) { // 不限時：沒有總時限，但每一步最多想 idleMs，避免有人放著不動卡住大家
+      const idle = BULLS.idleMs - (now - lastActAt);
+      if (idle <= 0) return giveUp("太久沒有動作，視為放棄。等其他人⋯⋯");
+      $("#blTimer").textContent = idle <= 60e3 ? "⏳ 再 " + Math.ceil(idle / 1000) + " 秒沒有動作，會視為放棄" : "";
+    } else {
+      if (el >= L.limit * 1000) return giveUp("時間到！等其他人⋯⋯");
+      $("#blTimer").textContent = "⏳ 剩 " + Math.ceil((L.limit * 1000 - el) / 1000) + " 秒";
+    }
+    return;
+  }
+  $("#blTimer").textContent = "";
   const me = myId(), allDone = Net.players().every((p) => p.id === me || !p.online || stateOf(p.id).solved || stateOf(p.id).failed);
-  if (allDone || el >= L.limit * 1000 + BULLS.graceMs) finalizeMulti();
-  else drawBoard();
+  const late = relax ? now - finishedAt >= BULLS.idleMs + BULLS.graceMs : el >= L.limit * 1000 + BULLS.graceMs; // 保險：最多再等這麼久
+  if (allDone || late) finalizeMulti(); else drawBoard();
 }
 function startMulti() {
   const online = Net.players().filter((p) => p.online);
@@ -263,6 +276,13 @@ document.addEventListener("keydown", (e) => {
 $("#blAgain").onclick = () => { if (SOLO) startSolo(); else startMulti(); };
 $("#blExit").onclick = async (e) => { if (SOLO) return; e.preventDefault(); await Net.leave(); location.href = "index.html#bulls"; };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !SOLO && meta) { writeProgress(); draw(); } });
+/* 手機（單欄）時把排行榜移到數字鍵盤上方，電腦版放回右欄 */
+const wideMq = window.matchMedia("(min-width: 960px)");
+function placeBoard() {
+  const box = $("#blBoardBox"), main = document.querySelector(".col-main"), side = document.querySelector(".col-side");
+  if (wideMq.matches) side.prepend(box); else main.prepend(box);
+}
+placeBoard(); wideMq.addEventListener("change", placeBoard);
 if (!SOLO) setInterval(tickMulti, 1000);
 if (SOLO) startSolo(); else joinGame();
 </script>
