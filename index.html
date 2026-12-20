@@ -257,7 +257,7 @@ const GAME_INFO = {
   bulls: {
     play: ["電腦（或房間）暗藏一組不重複的數字密碼，簡單 3 位、普通與困難 4 位、地獄 5 位", "每次猜一組數字：A＝數字對、位置也對；B＝數字對、位置不對（密碼 1234 猜 1325 → 1A2B）", "在次數內猜出全部位置就破解；單人沒有時間限制；多人大家猜同一組密碼，可選「限時搶破」（比次數、再比時間）或「不限時」（只比次數，同次數並列，每步最多想 3 分鐘）", "數字鍵盤旁有記事板，可標記排除或確定有的數字"],
     reward: () => Object.entries(BULLS.levels).map(([k, l]) => { const r = BULLS.reward.solo[k]; return l.name + "（" + l.digits + " 位・" + l.tries + " 次）　" + l.par + " 次內 🪙" + r.par + "　破解 🪙" + r.solve + "　失敗 🪙" + r.fail; })
-      .concat("多人（限時）第 1 名：🪙 簡單 10～地獄 24，每多 1 人 +" + BULLS.reward.multi.perPlayer + "；前半、後半有破解依難度 🪙4～17；沒破解 🪙" + BULLS.reward.multi.fail,
+      .concat("多人（限時）第 1 名：🪙 簡單 10～地獄 24，每多 1 人 +" + BULLS.reward.multi.perPlayer + "（算到 " + BULLS.bonusPlayers + " 人）；前半、後半有破解依難度 🪙4～17；沒破解 🪙" + BULLS.reward.multi.fail,
         "多人不限時：金幣與經驗為限時的 " + Math.round(BULLS.relaxMul * 100) + "%（至少 1），不掉進化碎片",
         "神速（單人）或多人第 1 名再加 🍓 飼料 ×1；地獄神速、地獄限時 4 人以上第 1 名有機會得進化碎片", "多人 " + BULLS.minPlayers + "～" + BULLS.maxPlayers + " 人，同一組密碼，先用較少次、較短時間破解者名次較高")
   }

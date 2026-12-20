@@ -214,7 +214,7 @@ const GAMES = {
   minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
   balance:     { name: "天平砝碼賽", emoji: "⚖️", page: "scales.html", solo: true, multi: true, min: 2, max: 2 },
   seal:        { name: "雙面印章賽", emoji: "🎴", page: "seal.html", solo: true, multi: true, min: 2, max: 8 },
-  bulls:       { name: "1A2B 猜密碼", emoji: "🔐", page: "bulls.html", solo: true, multi: true, min: 2, max: 8 },
+  bulls:       { name: "1A2B 猜密碼", emoji: "🔐", page: "bulls.html", solo: true, multi: true, min: 2, max: 30 },
   practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
 };
 

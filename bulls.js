@@ -4,7 +4,8 @@
 /* ===== 平衡參數：實測後改這裡 ===== */
 const BULLS = {
   default: "normal",
-  minPlayers: 2, maxPlayers: 8,
+  minPlayers: 2, maxPlayers: 30, // 人數上限：要和 beasts.js 的 GAMES.bulls.max、Firebase 規則的 meta.max 上限一起改
+  bonusPlayers: 8,                  // 多人第 1 名的「每多 1 人加金幣」最多只算到這個人數，避免大房間金幣暴增
   /* digits 密碼位數；tries 最多猜幾次；par 幾次內破解算「神速」；limit 多人每局秒數 */
   levels: {
     easy:   { name: "簡單", digits: 3, tries: 8,  par: 5, limit: 150 },
@@ -22,7 +23,7 @@ const BULLS = {
             hard: { par: 22, solve: 14, fail: 4 }, hell: { par: 32, solve: 20, fail: 6 } },
     soloExp: { par: 14, solve: 9, fail: 3 },
     /* 多人：第 1 名 = first + perPlayer ×（人數 − 2）；前半 upper；後半但有破解 lower；沒破解 fail */
-    multi: { first: { easy: 10, normal: 14, hard: 18, hell: 24 }, perPlayer: 3,  // 8 人第 1 名最多 24 + 3×6 = 42
+    multi: { first: { easy: 10, normal: 14, hard: 18, hell: 24 }, perPlayer: 3,  // 第 1 名最多 24 + 3×6 = 42（加成只算到 8 人）
              upper: { easy: 7, normal: 10, hard: 13, hell: 17 }, lower: { easy: 4, normal: 5, hard: 6, hell: 8 }, fail: 2 },
     multiExp: { first: 14, upper: 9, lower: 6, fail: 3 },
     firstItem: { feed: 1 },                       // 神速或第 1 名多給的靈果飼料
@@ -63,7 +64,7 @@ const BullsRules = {
   rewardMulti(level, entries, idx, relax) {
     const R = BULLS.reward, me = entries[idx], n = entries.length, rk = BullsRules.rank(entries, idx, !relax);
     const tier = !me.solved ? "fail" : rk === 1 ? "first" : rk <= Math.ceil(n / 2) ? "upper" : "lower";
-    const coins = tier === "first" ? R.multi.first[level] + R.multi.perPlayer * (n - 2) : tier === "fail" ? R.multi.fail : R.multi[tier][level];
+    const coins = tier === "first" ? R.multi.first[level] + R.multi.perPlayer * (Math.min(n, BULLS.bonusPlayers) - 2) : tier === "fail" ? R.multi.fail : R.multi[tier][level];
     const item = tier === "first" ? Object.assign({}, R.firstItem) : {};
     if (tier === "first" && !relax && level === R.rare.multiLevel && n >= R.rare.multiMin) item.shard = 1; // 不限時不掉進化碎片
     const mul = relax ? BULLS.relaxMul : 1, scale = (v) => Math.max(1, Math.round(v * mul));
