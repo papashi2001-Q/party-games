@@ -214,6 +214,7 @@ const GAMES = {
   minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
   balance:     { name: "天平砝碼賽", emoji: "⚖️", page: "scales.html", solo: true, multi: true, min: 2, max: 2 },
   seal:        { name: "雙面印章賽", emoji: "🎴", page: "seal.html", solo: true, multi: true, min: 2, max: 8 },
+  bulls:       { name: "1A2B 猜密碼", emoji: "🔐", page: "bulls.html", solo: true, multi: true, min: 2, max: 6 },
   practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
 };
 
@@ -221,7 +222,7 @@ const GAMES = {
 const ANTI_ABUSE = { dailyFeed: 6, /* 遊戲結算每天最多送幾個飼料（簽到、商店不算） */ minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsPerGame: 60,
   dailyCoins: { solo: 180, multi: 300 }, dailyExp: 600, dailyRare: 2, rapidRestartMs: 30e3, rapidFactor: 0.5,
   minContribution: 0.1, rareChance: 0.15, arenaRewardsPerDay: 8, bookDropChance: 0.05,
-  perGame: { arena: { minSteps: 3, minSeconds: 20 }, practice: { minSteps: 3, minSeconds: 20 }, balance: { minSteps: 6, minSeconds: 15 }, seal: { minSteps: 6, minSeconds: 20 } } };
+  perGame: { arena: { minSteps: 3, minSeconds: 20 }, practice: { minSteps: 3, minSeconds: 20 }, balance: { minSteps: 6, minSeconds: 15 }, seal: { minSteps: 6, minSeconds: 20 }, bulls: { minSteps: 3, minSeconds: 12 } } };
 
 /* 戰鬥常數（battle.js 讀取）。傷害 = 攻 × 威力% × 100 ÷ (100 + 防) × 浮動 */
 const BATTLE = { turnMs: 15000, critRate: 10, critMult: 1.5, variance: 8, dodgeBase: 5, dodgeSwing: 40, dodgeMax: 30,
