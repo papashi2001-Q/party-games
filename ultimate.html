@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>終極密碼</title>
+<link rel="stylesheet" href="common.css?v=21">
+<style>
+  .ul-info { margin: 0 0 8px; font-size: 15px; text-align: center; }
+  .ul-range { margin: 6px 0 4px; font-size: 34px; font-weight: bold; text-align: center; letter-spacing: .04em; }
+  .ul-bar { height: 16px; margin: 6px 4px 6px; background: var(--cream-2); border: 3px solid var(--wood-2); border-radius: 999px; overflow: hidden; }
+  .ul-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(var(--grass), var(--grass-dark)); border-radius: 999px; transition: width .35s; }
+  .ul-sub { margin: 0 0 10px; font-size: 15px; text-align: center; }
+  .ul-fuse { color: var(--coral-dark); }
+  .ul-entry { margin: 6px auto 12px; width: 8em; max-width: 70%; padding: 6px 0; font-size: 36px; font-weight: bold; text-align: center; background: #fff; border: 3px solid var(--wood-2); border-radius: 18px; box-shadow: 0 4px 0 var(--shade); }
+  .ul-entry.ok { border-color: var(--grass-dark); background: #eefbe3; }
+  .ul-entry.bad { border-color: var(--coral-dark); background: #fff0f0; }
+  .ul-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .ul-pad .btn { min-height: 54px; padding: 4px; font-size: 24px; }
+  .ul-act { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 10px; }
+  .ul-act .btn { min-height: 54px; padding-left: 6px; padding-right: 6px; font-size: 19px; white-space: nowrap; }
+  .ul-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; white-space: pre-line; }
+  .ul-timer { margin: 4px 0 0; font-size: 15px; text-align: center; color: var(--coral-dark); }
+  .ul-timer:empty { display: none; }
+  .ul-side h3 { margin: 0 0 10px; }
+  .ul-side + .ul-side { margin-top: 16px; }
+  .ul-players { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+  .ul-players li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
+  .ul-players li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
+  .ul-players li.turn { border-left-color: var(--coral-dark); box-shadow: 0 0 0 3px var(--coral); }
+  .ul-players li.gone { opacity: .55; }
+  .ul-players .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ul-players .st { font-size: 14px; white-space: nowrap; }
+  .ul-players .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
+  .ul-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
+  .ul-log li { padding: 6px 10px; background: var(--cream); border-radius: 12px; }
+  .ul-log li.boom { background: #ffe0dc; font-weight: bold; }
+  .ul-tip { font-size: 14px; line-height: 1.7; }
+</style>
+</head>
+<body class="lobby wide">
+<main class="app">
+  <div id="topbar"></div>
+  <div class="cols">
+  <div class="col-main">
+    <div class="pbox ul-side" id="ulPlayersBox" style="margin-bottom:16px"><h3>👥 輪流順序</h3><ul class="ul-players" id="ulPlayers"></ul></div>
+    <div class="pbox">
+      <h2 style="text-align:center">🧨 終極密碼</h2>
+      <p class="dim ul-info" id="ulInfo"></p>
+      <div class="ul-range" id="ulRange"></div>
+      <div class="ul-bar"><i id="ulBar"></i></div>
+      <p class="ul-sub" id="ulSub"></p>
+      <div class="ul-entry" id="ulEntry"></div>
+      <div class="ul-pad" id="ulPad"></div>
+      <div class="ul-act"><button type="button" class="btn ghost" data-act="del">⌫ 刪除</button><button type="button" class="btn coral" data-act="go" id="ulGo">猜！</button></div>
+      <p class="ul-msg" id="ulMsg"></p>
+      <p class="ul-timer" id="ulTimer"></p>
+    </div>
+  </div>
+  <div class="col-side">
+    <div class="pbox ul-side"><h3>📜 猜測紀錄</h3><ol class="ul-log" id="ulLog" reversed></ol><p class="dim ul-tip" id="ulLogEmpty">還沒有人猜。</p></div>
+    <div class="pbox ul-side"><h3>💡 怎麼玩</h3><p class="ul-tip">大家輪流在範圍內猜一個數字。猜錯，範圍就縮小到包含答案的那一邊；<b>猜中的人爆炸</b>。<br>範圍只剩 1 個數字時，下一位只能猜它，把他逼到這一步的人是 <b>🎯 絕殺</b>。<br><b>🧨 導火線</b>燒完（步數用完）下一位也會爆炸，所以不能一直不縮小範圍。</p></div>
+  </div>
+  </div>
+  <div class="btn-row">
+    <button id="ulAgain" class="btn coral hidden">再玩一局</button>
+    <a class="btn ghost" id="ulExit" href="index.html#ultimate">返回大廳</a>
+  </div>
+</main>
+<script>
+/* 載入錯誤提示：某個 .js 找不到或寫錯時，直接顯示在畫面最上方 */
+window.addEventListener("error", function (e) {
+  var src = e.target && e.target.src;
+  if (!src && !e.message) return;
+  var box = document.createElement("p");
+  box.style.cssText = "margin:8px;padding:10px;background:#fff;border:3px solid #d9606a;color:#8a1f2b;font-size:13px;word-break:break-all";
+  box.textContent = src ? "載入失敗：" + src : "程式錯誤：" + e.message + "（" + String(e.filename).split("/").pop() + " 第 " + e.lineno + " 行）";
+  document.body.prepend(box);
+}, true);
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="ultimate.js"></script>
+<script>
+UI.boot();
+UI.mountTopbar(UI.$("#topbar"));
+const $ = UI.$;
+const q = new URLSearchParams(location.search);
+const SOLO = q.get("solo") === "1";
+const AI_NAMES = ["小櫻", "阿葉", "陽陽", "楓楓", "雪雪", "菇菇", "星星"], AI_AVATARS = [1, 2, 3, 5, 7, 6, 10];
+let levelKey = SOLO && ULT.levels[q.get("ai")] ? q.get("ai") : ULT.default;
+const oppN = ULT.soloOpp.includes(Number(q.get("opp"))) ? Number(q.get("opp")) : ULT.soloDefault;
+
+let s = null, seats = [], mySeat = -1, entry = "", done = false, startedAt = 0, myStart = 0, aiTimer = 0;
+/* 多人專用 */
+let meta = null, round = 0, picks = {}, roster = [], pickRef = null, parsed = [], dropped = [], pendingSeat = -1;
+let picksReady = false; // 第一次收到大家的猜測紀錄之前，不能開始算（否則重新整理後會把自己猜過的當成空的）
+let myGuesses = [], myClaims = [], adopted = false, openAt = 0, prevTurn = -1, writing = false;
+const offSince = {}, info = {};
+
+const nameOf = (i) => (seats[i] && seats[i].name) || "旅人";
+const myId = () => Store.get().profile.id;
+const digitsOf = () => String(s ? s.max : ULT.levels[levelKey].max).length;
+const myTurn = () => !!s && !s.over && mySeat >= 0 && s.mover === mySeat && !done && (SOLO || (!dropped[mySeat] && myGuesses.length === Math.floor(s.turn / s.n)));
+const forced = () => !!s && UltRules.size(s) === 1;
+
+/* ===== 畫面 ===== */
+function render() {
+  if (!s) return;
+  const L = ULT.levels[levelKey], lo = s.low + 1, hi = s.high - 1, size = UltRules.size(s), turn = myTurn();
+  $("#ulInfo").textContent = (SOLO ? "電腦" + L.name : "房號 " + Net.code() + "・" + L.name) + "・數字 1～" + L.max + "・共 " + s.n + " 人";
+  $("#ulRange").textContent = s.over ? "🔓 " + s.secret : lo + " ～ " + hi;
+  $("#ulBar").style.width = (s.over ? 0 : Math.max(2, (size / s.max) * 100)) + "%";
+  $("#ulSub").innerHTML = s.over ? "" : "還剩 <b>" + size + "</b> 個數字　<span class=\"ul-fuse\">🧨 導火線還剩 <b>" + Math.max(0, s.fuse - s.turn) + "</b> 步</span>";
+
+  if (turn && forced()) entry = String(lo); // 只剩一個：只能猜它
+  const g = Number(entry), valid = entry !== "" && UltRules.valid(s, g);
+  const ent = $("#ulEntry"); ent.textContent = entry === "" ? "－" : entry; ent.className = "ul-entry" + (entry !== "" && turn ? (valid ? " ok" : " bad") : "");
+  const full = entry.length >= digitsOf() || forced();
+  let pad = ""; for (let n = 0; n < 10; n++) pad += '<button type="button" class="btn sun' + (!turn || full ? " disabled" : "") + '" data-n="' + n + '">' + n + "</button>";
+  $("#ulPad").innerHTML = pad;
+  document.querySelector('[data-act="del"]').classList.toggle("disabled", !turn || !entry || forced());
+  const go = $("#ulGo"); go.textContent = turn && forced() ? "💥 認命！" : "猜！"; go.classList.toggle("disabled", !turn || !valid);
+
+  const me = myId();
+  $("#ulPlayers").innerHTML = seats.map((p, i) => {
+    const isMe = i === mySeat, on = s.over ? "" : s.mover === i ? " turn" : "";
+    let st;
+    if (s.over) st = i === s.burster ? "💥 爆炸" : i === s.killer ? "🎯 絕殺" : "✅ 生還";
+    else if (dropped[i]) st = "💤 離席";
+    else if (s.mover === i) st = "👉 " + (isMe ? "輪到你" : "思考中");
+    else st = (SOLO ? "" : (!p.online && !isMe ? "💤 離線" : "⏳ 等待"));
+    const cnt = s.log.filter((e) => e.seat === i).length;
+    return '<li class="' + (isMe ? "me" : "") + on + (dropped[i] || (!SOLO && !isMe && !p.online) ? " gone" : "") + '"><span class="avatar">' + UI.avatarHtml(p.avatar || 1, isMe ? Store.get().profile.customAvatar : "") + '</span><span class="nm">' + esc(p.name || "旅人") + (isMe ? "（你）" : "") + '</span><span class="st">' + st + (cnt ? "・猜 " + cnt + " 次" : "") + "</span></li>";
+  }).join("");
+
+  $("#ulLogEmpty").classList.toggle("hidden", s.log.length > 0);
+  $("#ulLog").innerHTML = s.log.slice().reverse().map((e) => {
+    if (e.res === "boom") return '<li class="boom">#' + (e.t + 1) + " " + esc(nameOf(e.seat)) + " 猜 " + e.g + " 💥 爆炸！</li>";
+    return "<li>#" + (e.t + 1) + " " + esc(nameOf(e.seat)) + " 猜 " + e.g + (e.res === "big" ? " → 📉 太大，剩 " : " → 📈 太小，剩 ") + (e.low + 1) + "～" + (e.high - 1) + "</li>";
+  }).join("");
+  $("#ulAgain").classList.toggle("hidden", !(s.over && done && (SOLO || Net.isHost())));
+  updateTexts();
+}
+let overText = "";
+function updateTexts(timerText) {
+  if (!s) return;
+  let msg = "", timer = timerText || "";
+  if (s.over) msg = overText;
+  else if (mySeat < 0) msg = "觀戰中⋯⋯等待 " + nameOf(s.mover) + " 猜。";
+  else if (!SOLO && dropped[mySeat]) msg = "你已被判離席，剩下的回合由系統代猜。";
+  else if (myTurn()) msg = forced() ? "只剩一個數字了，你只能猜它⋯⋯" : "輪到你！在 " + (s.low + 1) + "～" + (s.high - 1) + " 之間猜一個數字。";
+  else if (!SOLO && s.mover === mySeat) msg = "送出中⋯⋯";
+  else msg = "等待 " + nameOf(s.mover) + " 猜⋯⋯";
+  $("#ulMsg").textContent = msg; $("#ulTimer").textContent = timer;
+}
+
+/* ===== 結算 ===== */
+function grant(rw, roomPlayers, sA, eA) {
+  const r = grantGameReward({ game: "ultimate", coins: rw.coins, exp: rw.exp, item: rw.item,
+    playStats: { steps: s.turn, seconds: (Date.now() - myStart) / 1000, result: rw.result, roomPlayers, startedAt: sA, endedAt: eA } });
+  const got = r.granted, extra = (got.item.feed ? "、飼料 +" + got.item.feed : "") + (got.item.shard ? "、進化碎片 +" + got.item.shard : "");
+  return r.reason === "duplicate" ? "這局獎勵已領過。" : "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + extra + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
+}
+function summary() {
+  const how = s.killer >= 0 ? "　🎯 絕殺：" + nameOf(s.killer) : s.reason === "fuse" ? "　🧨 導火線燒完了" : "";
+  return "💥 " + nameOf(s.burster) + (s.reason === "fuse" ? " 被導火線炸到了！" : " 踩中了終極密碼 " + s.secret + "！") + how + "　答案是 " + s.secret + "。";
+}
+function finish() {
+  done = true;
+  const kind = mySeat >= 0 ? UltRules.outcome(s, mySeat) : "live";
+  let note = "";
+  if (SOLO) note = grant(UltRules.rewardSolo(levelKey, kind), 1, startedAt, Date.now());
+  else if (mySeat < 0) note = "這局你是觀戰。";
+  else if (dropped[mySeat]) note = "你中途離席，這局沒有獎勵。";
+  else note = grant(UltRules.rewardMulti(levelKey, kind, s.n), s.n, meta.startedAt, meta.startedAt + 1);
+  const mine = kind === "boom" ? "你爆炸了⋯⋯" : kind === "killer" ? "🎉 你絕殺成功！" : "你生還了！";
+  overText = summary() + "\n" + (mySeat < 0 ? "" : mine + " ") + note;
+  if (!SOLO && Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
+  render();
+}
+
+/* ===== 輸入（單人、多人共用） ===== */
+function press(n) { if (myTurn() && !forced() && entry.length < digitsOf()) { entry += n; if (entry.length > 1 && entry[0] === "0") entry = entry.replace(/^0+/, ""); render(); } }
+function del() { if (myTurn() && !forced() && entry) { entry = entry.slice(0, -1); render(); } }
+function submit() {
+  if (!myTurn()) return;
+  const g = Number(entry); if (!UltRules.valid(s, g)) return;
+  entry = "";
+  if (SOLO) { s = UltRules.play(s, g); return afterMove(); }
+  sendGuess(g);
+}
+
+/* ===== 單人 ===== */
+function startSolo() {
+  clearTimeout(aiTimer);
+  const n = oppN + 1;
+  s = UltRules.create(Math.floor(Math.random() * 2147483646) + 1, n, levelKey);
+  const p = Store.get().profile;
+  seats = [{ name: p.nick, avatar: p.avatar, online: true }].concat(Array.from({ length: oppN }, (_, i) => ({ name: AI_NAMES[i], avatar: AI_AVATARS[i], online: true })));
+  mySeat = 0; entry = ""; done = false; overText = ""; startedAt = myStart = Date.now();
+  render(); scheduleAI();
+}
+function scheduleAI() {
+  clearTimeout(aiTimer);
+  if (!s || s.over || s.mover === mySeat) return;
+  const [a, b] = ULT.aiThinkMs;
+  aiTimer = setTimeout(() => { if (!s || s.over || s.mover === mySeat) return; s = UltRules.play(s, UltRules.aiGuess(s, levelKey)); afterMove(); }, a + Math.random() * (b - a));
+}
+function afterMove() { if (s.over) return finish(); render(); scheduleAI(); }
+
+/* ===== 多人：每人只寫自己的 pick/uid；密碼、範圍、誰爆炸都由大家的猜測順序算出 ===== */
+const mineStr = () => UltRules.encode(round, myGuesses, myClaims);
+function writeMine() { writing = true; return pickRef.child(myId()).set(mineStr()).finally(() => { writing = false; }); }
+function sendGuess(g) {
+  myGuesses.push(g); render();
+  writeMine().catch(() => { myGuesses.pop(); UI.toast("送出失敗，請再試一次"); render(); });
+}
+function derive() {
+  const n = roster.length;
+  parsed = roster.map((id) => UltRules.decode(picks[id], round));
+  if (mySeat >= 0 && adopted) parsed[mySeat] = { guesses: myGuesses, claims: myClaims }; // 自己的以本機為準，避免等網路回音時畫面閃一下
+  const cut = roster.map(() => 99);
+  parsed.forEach((p) => p.claims.forEach(([seat, t]) => { if (seat < n) cut[seat] = Math.min(cut[seat], t); }));
+  dropped = cut.map((c) => c < 99);
+  s = UltRules.create(meta.seed, n, levelKey); pendingSeat = -1;
+  while (!s.over) {
+    const seat = s.mover, k = Math.floor(s.turn / n), auto = cut[seat] <= s.turn;
+    let g = auto ? undefined : parsed[seat].guesses[k];
+    if (!auto && g === undefined) { pendingSeat = seat; break; }
+    if (auto || !UltRules.valid(s, g)) g = UltRules.autoGuess(s.seed, s.turn, s.low, s.high);
+    s = UltRules.play(s, g);
+  }
+}
+function trackOffline() {
+  const list = Net.players(), on = {};
+  list.forEach((p) => { on[p.id] = !!p.online; info[p.id] = { name: p.nick || "旅人", avatar: p.avatar || 1, online: !!p.online }; });
+  roster.forEach((id) => { if (on[id]) delete offSince[id]; else if (!offSince[id]) offSince[id] = Date.now(); });
+  seats = roster.map((id) => Object.assign({ name: "旅人", avatar: 1, online: false }, info[id], id === myId() ? { online: true } : {}));
+}
+function sync() {
+  if (!meta || !round || !picksReady) return;
+  roster = String(meta.roster || "").split(",").filter(Boolean);
+  if (roster.length < 2 || !pickRef || !ULT.levels[meta.diff]) return;
+  levelKey = meta.diff; mySeat = roster.indexOf(myId());
+  trackOffline();
+  if (!adopted && mySeat >= 0) { const p = UltRules.decode(picks[myId()], round); myGuesses = p.guesses; myClaims = p.claims; adopted = true; }
+  derive();
+  if (s.turn !== prevTurn) { prevTurn = s.turn; openAt = Date.now(); }
+  if (s.over && !done) { finish(); return; }
+  render();
+}
+function tickMulti() {
+  if (!s || !meta || done || s.over) return;
+  const now = Date.now(), el = now - openAt;
+  let timer = "";
+  if (mySeat >= 0 && !dropped[mySeat] && s.mover === mySeat) {
+    const left = Math.max(0, Math.ceil((ULT.turnMs - el) / 1000));
+    timer = "⏳ 還有 " + left + " 秒，超時系統會幫你猜";
+    if (left <= 0 && myTurn()) { entry = ""; sendGuess(UltRules.autoGuess(s.seed, s.turn, s.low, s.high)); UI.toast("時間到，系統幫你猜了"); return; }
+  } else if (mySeat >= 0 && !dropped[mySeat] && pendingSeat >= 0 && pendingSeat !== mySeat) {
+    const p = pendingSeat, off = offSince[roster[p]];
+    if (off) timer = "💤 " + nameOf(p) + " 離線中，超過 " + ULT.forfeitMs / 1000 + " 秒會由系統代猜";
+    if (!dropped[p] && !myClaims.some((c) => c[0] === p) && !writing && ((off && now - off >= ULT.forfeitMs) || el >= ULT.hardMs)) {
+      myClaims.push([p, s.turn]);
+      writeMine().catch(() => { myClaims.pop(); });
+    }
+  }
+  updateTexts(timer);
+}
+function startMulti() {
+  const online = Net.players().filter((p) => p.online);
+  if (online.length < ULT.minPlayers) return UI.toast("需要至少 2 位旅人才能開新局");
+  Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483646) + 1,
+    roster: online.slice(0, ULT.maxPlayers).map((p) => p.id).join(",") });
+}
+async function joinGame() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#ultimate"; }, 1200); return; }
+  $("#ulExit").textContent = "離開房間";
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  pickRef.on("value", (snap) => { picks = snap.val() || {}; picksReady = true; sync(); });
+  Net.onPlayers(sync);
+  Net.onMeta((m) => {
+    if (!m) return; meta = m;
+    if (m.round && m.round !== round) { round = m.round; done = false; adopted = false; myGuesses = []; myClaims = []; prevTurn = -1; entry = ""; overText = ""; myStart = Date.now(); openAt = Date.now(); startedAt = m.startedAt; for (const k in offSince) delete offSince[k]; }
+    sync();
+  });
+  Net.onResync(sync);
+}
+
+/* ===== 事件 ===== */
+$("#ulPad").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b && !b.classList.contains("disabled")) press(Number(b.dataset.n)); });
+document.querySelector(".ul-act").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || b.classList.contains("disabled")) return;
+  if (b.dataset.act === "del") del(); else submit();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) press(Number(e.key)); else if (e.key === "Backspace") del(); else if (e.key === "Enter") submit();
+});
+$("#ulAgain").onclick = () => { if (SOLO) startSolo(); else startMulti(); };
+$("#ulExit").onclick = async (e) => { if (SOLO) return; e.preventDefault(); await Net.leave(); location.href = "index.html#ultimate"; };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !SOLO) sync(); });
+/* 手機（單欄）時把輪流順序放在最上面，電腦版放回右欄最上面 */
+const wideMq = window.matchMedia("(min-width: 960px)");
+function placeBoard() {
+  const box = $("#ulPlayersBox"), main = document.querySelector(".col-main"), side = document.querySelector(".col-side");
+  if (wideMq.matches) side.prepend(box); else main.prepend(box);
+}
+placeBoard(); wideMq.addEventListener("change", placeBoard);
+if (!SOLO) setInterval(tickMulti, 1000);
+if (SOLO) startSolo(); else joinGame();
+</script>
+</body>
+</html>

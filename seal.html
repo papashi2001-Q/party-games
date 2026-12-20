@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>雙面印章賽</title>
-<link rel="stylesheet" href="common.css?v=20">
+<link rel="stylesheet" href="common.css?v=21">
 <style>
   .sl-banner { text-align: center; }
   .sl-info { margin: 0 0 8px; font-size: 15px; }
@@ -106,6 +106,7 @@ const FACE = ["正", "反"], MEDAL = ["🥇", "🥈", "🥉"];
 let s = null, seats = [], mySeat = -1, startedAt = 0, done = false, ended = false;
 /* 多人專用 */
 let meta = null, round = 0, picks = {}, roster = [], pickRef = null, parsed = [], pending = [], dropped = [];
+let picksReady = false; // 第一次收到大家的 pick 之前不能開始算，否則重新整理後會把自己出過的當成空的
 let myCodes = [], myClaims = [], adopted = false, openAt = 0, prevRound = -1, writing = false;
 const offSince = {}, info = {};
 
@@ -240,7 +241,7 @@ function trackOffline() {
 }
 
 function sync() {
-  if (!meta || !round) return;
+  if (!meta || !round || !picksReady) return;
   roster = String(meta.roster || "").split(",").filter(Boolean);
   if (roster.length < 2 || !pickRef) return;
   const myId = Store.get().profile.id;
@@ -310,7 +311,7 @@ async function joinGame() {
   if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#seal"; }, 1200); return; }
   $("#slExit").textContent = "離開房間";
   pickRef = firebase.database().ref("rooms/" + code + "/pick");
-  pickRef.on("value", (snap) => { picks = snap.val() || {}; sync(); });
+  pickRef.on("value", (snap) => { picks = snap.val() || {}; picksReady = true; sync(); });
   Net.onPlayers(sync);
   Net.onMeta((m) => {
     if (!m) return;
