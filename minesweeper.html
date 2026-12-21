@@ -6,8 +6,25 @@
 <meta name="theme-color" content="#bfe6ff">
 <title>多人踩地雷・四季靈島派對大廳</title>
 <link rel="stylesheet" href="common.css?v=22">
+<style>
+  /* 電腦版（≥960px）：翻開／插旗切換列放在右欄、緊貼狀態列，不再固定在視窗右下角；手機維持固定在畫面底部 */
+  #btnExit { flex: 0 0 auto; width: auto; min-width: 7em; padding-inline: 22px; }
+  .btn-row:has(#btnExit) { justify-content: space-between; align-items: center; }
+  .board { border-radius: 18px; border: 4px solid var(--wood-2); box-shadow: 0 5px 0 var(--shade); }
+  .cell { border-radius: 6px; }
+  @media (min-width: 960px) {
+    body.wide .cols.ms { grid-template-rows: auto auto auto auto 1fr; }
+    body.wide .cols.ms > #board { grid-column: 1; grid-row: 1 / span 5; margin: 0 auto; }
+    body.wide .cols.ms > #statusBox { grid-column: 2; grid-row: 1; }
+    body.wide .cols.ms > .dock { grid-column: 2; grid-row: 2; position: static; width: auto; max-width: none; margin: 0 0 16px; padding: 12px; border: 3px solid var(--wood-2); border-radius: 24px; box-shadow: 0 5px 0 var(--shade); }
+    body.wide .cols.ms > .dock .btn { min-height: 52px; font-size: 18px; }
+    body.wide .cols.ms > #playersBox { grid-column: 2; grid-row: 3; }
+    body.wide .cols.ms > #resultBox { grid-column: 2; grid-row: 4; }
+    body.wide .cols.ms > #helpText { grid-column: 2; grid-row: 5; }
+  }
+</style>
 </head>
-<body class="wide">
+<body class="lobby wide">
 <main class="app has-dock">
   <div id="topbar"></div>
 
@@ -31,6 +48,12 @@
     <p id="syncMsg" class="dim hidden" style="margin:6px 0 0">重新連線中…</p>
   </div>
 
+  <!-- ===== 翻開 / 插旗 切換：手機固定在畫面底部，電腦版放在右欄狀態列下面 ===== -->
+  <nav class="dock" id="dock">
+    <button id="btnOpen" class="btn active">⛏ 翻開</button>
+    <button id="btnFlag" class="btn ghost">🚩 插旗</button>
+  </nav>
+
   <!-- ===== 棋盤 ===== -->
   <div id="board" class="board"></div>
 
@@ -53,12 +76,6 @@
   <p class="dim center" id="helpText"></p>
   </div>
 </main>
-
-<!-- ===== 底部固定：翻開 / 插旗 切換 ===== -->
-<nav class="dock" id="dock">
-  <button id="btnOpen" class="btn active">⛏ 翻開</button>
-  <button id="btnFlag" class="btn ghost">🚩 插旗</button>
-</nav>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -278,7 +295,7 @@ function render() {
   const hearts = G.lives > 1 ? "❤️".repeat(G.lives) + "　" : "";
   $("#turnMsg").textContent = G.status !== "play" ? END_TXT[G.status] || ""
     : R.status ? R.status(G) : hearts + (SOLO ? "清完所有安全格就過關！" : "一起清完所有安全格！");
-  $("#helpText").textContent = "用下方按鈕切換「翻開」或「插旗」，第一下一定安全。";
+  $("#helpText").textContent = "用「翻開」「插旗」按鈕切換點格子的動作，第一下一定安全。";
   drawTimer();
   if (!SOLO) renderPlayers(lastPlayers);
   if (G.status !== "play" && !finished) { // 結算交給第 5 批的 onGameEnd

@@ -10,7 +10,7 @@
   .ul-range { margin: 6px 0 4px; font-size: 34px; font-weight: bold; text-align: center; letter-spacing: .04em; }
   .ul-bar { height: 16px; margin: 6px 4px 6px; background: var(--cream-2); border: 3px solid var(--wood-2); border-radius: 999px; overflow: hidden; }
   .ul-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(var(--grass), var(--grass-dark)); border-radius: 999px; transition: width .35s; }
-  .ul-sub { margin: 0 0 10px; font-size: 15px; text-align: center; }
+  .ul-sub { margin: 0 0 10px; min-height: 1.6em; font-size: 15px; text-align: center; }
   .ul-fuse { color: var(--coral-dark); }
   .ul-entry { margin: 6px auto 12px; width: 8em; max-width: 70%; padding: 6px 0; font-size: 36px; font-weight: bold; text-align: center; background: #fff; border: 3px solid var(--wood-2); border-radius: 18px; box-shadow: 0 4px 0 var(--shade); }
   .ul-entry.ok { border-color: var(--grass-dark); background: #eefbe3; }
@@ -32,10 +32,19 @@
   .ul-players .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ul-players .st { font-size: 14px; white-space: nowrap; }
   .ul-players .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
-  .ul-log { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 6px; max-height: 360px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
+  .ul-log { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 6px; max-height: 300px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
   .ul-log li { padding: 6px 10px; background: var(--cream); border-radius: 12px; }
   .ul-log li.boom { background: #ffe0dc; font-weight: bold; }
   .ul-tip { font-size: 14px; line-height: 1.7; }
+  /* 手機：輪流順序改兩欄的小卡，8 人也只佔 4 列；猜測紀錄限高，長了在框裡捲動，不會把頁面越撐越長 */
+  @media (max-width: 959px) {
+    .ul-players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .ul-players li { padding: 5px 8px; gap: 6px; font-size: 14px; flex-wrap: wrap; }
+    .ul-players .avatar { width: 28px; height: 28px; font-size: 16px; }
+    .ul-players li { min-height: 68px; align-content: center; }
+    .ul-players .st { flex-basis: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ul-log { max-height: 220px; }
+  }
 </style>
 </head>
 <body class="lobby wide">
