@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>終極密碼</title>
-<link rel="stylesheet" href="common.css?v=21">
+<link rel="stylesheet" href="common.css?v=22">
 <style>
   .ul-info { margin: 0 0 8px; font-size: 15px; text-align: center; }
   .ul-range { margin: 6px 0 4px; font-size: 34px; font-weight: bold; text-align: center; letter-spacing: .04em; }
@@ -24,15 +24,15 @@
   .ul-timer:empty { display: none; }
   .ul-side h3 { margin: 0 0 10px; }
   .ul-side + .ul-side { margin-top: 16px; }
-  .ul-players { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
-  .ul-players li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
+  .ul-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } /* 最多 8 人，不需要內部捲動 */
+  .ul-players li { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
   .ul-players li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
   .ul-players li.turn { border-left-color: var(--coral-dark); box-shadow: 0 0 0 3px var(--coral); }
   .ul-players li.gone { opacity: .55; }
   .ul-players .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ul-players .st { font-size: 14px; white-space: nowrap; }
   .ul-players .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
-  .ul-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
+  .ul-log { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 6px; max-height: 360px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
   .ul-log li { padding: 6px 10px; background: var(--cream); border-radius: 12px; }
   .ul-log li.boom { background: #ffe0dc; font-weight: bold; }
   .ul-tip { font-size: 14px; line-height: 1.7; }
@@ -59,7 +59,7 @@
   </div>
   <div class="col-side">
     <div class="pbox ul-side"><h3>📜 猜測紀錄</h3><ol class="ul-log" id="ulLog" reversed></ol><p class="dim ul-tip" id="ulLogEmpty">還沒有人猜。</p></div>
-    <div class="pbox ul-side"><h3>💡 怎麼玩</h3><p class="ul-tip">大家輪流在範圍內猜一個數字。猜錯，範圍就縮小到包含答案的那一邊；<b>猜中的人爆炸</b>。<br>範圍只剩 1 個數字時，下一位只能猜它，把他逼到這一步的人是 <b>🎯 絕殺</b>。<br><b>🧨 導火線</b>燒完（步數用完）下一位也會爆炸，所以不能一直不縮小範圍。</p></div>
+    <div class="pbox ul-side" id="ulHowBox"><h3>💡 怎麼玩</h3><p class="ul-tip">大家輪流在範圍內猜一個數字。猜錯，範圍就縮小到包含答案的那一邊；<b>猜中的人爆炸</b>。<br>範圍只剩 1 個數字時，下一位只能猜它，把他逼到這一步的人是 <b>🎯 絕殺</b>。<br><b>🧨 導火線</b>燒完（步數用完）下一位也會爆炸，所以不能一直不縮小範圍。</p></div>
   </div>
   </div>
   <div class="btn-row">
@@ -306,11 +306,12 @@ document.addEventListener("keydown", (e) => {
 $("#ulAgain").onclick = () => { if (SOLO) startSolo(); else startMulti(); };
 $("#ulExit").onclick = async (e) => { if (SOLO) return; e.preventDefault(); await Net.leave(); location.href = "index.html#ultimate"; };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !SOLO) sync(); });
-/* 手機（單欄）時把輪流順序放在最上面，電腦版放回右欄最上面 */
+/* 版面：手機（單欄）由上到下 = 輪流順序、遊戲、猜測紀錄、怎麼玩；
+   電腦版左欄 = 遊戲 + 怎麼玩，右欄 = 輪流順序 + 猜測紀錄，兩欄高度比較平均 */
 const wideMq = window.matchMedia("(min-width: 960px)");
 function placeBoard() {
-  const box = $("#ulPlayersBox"), main = document.querySelector(".col-main"), side = document.querySelector(".col-side");
-  if (wideMq.matches) side.prepend(box); else main.prepend(box);
+  const players = $("#ulPlayersBox"), how = $("#ulHowBox"), main = document.querySelector(".col-main"), side = document.querySelector(".col-side");
+  if (wideMq.matches) { side.prepend(players); main.append(how); } else { main.prepend(players); side.append(how); }
 }
 placeBoard(); wideMq.addEventListener("change", placeBoard);
 if (!SOLO) setInterval(tickMulti, 1000);
