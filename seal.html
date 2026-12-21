@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>雙面印章賽</title>
-<link rel="stylesheet" href="common.css?v=22">
+<link rel="stylesheet" href="common.css?v=23">
 <style>
   .sl-banner { text-align: center; }
   .sl-info { margin: 0 0 8px; font-size: 15px; }
@@ -12,7 +12,7 @@
   .sl-rule { margin: 0 auto 8px; max-width: 30em; font-size: 15px; line-height: 1.6; }
   .sl-pot { margin: 8px 0; font-size: 32px; }
   .sl-sched { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 4px; }
-  .sl-sched span { padding: 4px 10px; font-size: 14px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
+  .sl-sched span { padding: 4px 9px; font-size: 14px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
   .sl-sched .now { background: var(--sun); color: var(--wood); border-color: var(--wood); }
   .sl-sched .past { opacity: .45; }
   .sl-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; }
@@ -41,6 +41,16 @@
   .sl-hist { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; }
   .sl-box h3 { margin: 0 0 10px; }
   .sl-box + .sl-box { margin-top: 16px; }
+  /* 手機：季節標籤縮成一排；分數榜改兩欄小卡（8 人只佔 4 列） */
+  @media (max-width: 959px) {
+    .sl-sched { flex-wrap: nowrap; gap: 5px; }
+    .sl-sched span { padding: 3px 7px; font-size: 13px; }
+    .sl-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .sl-board li { flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px; font-size: 14px; min-height: 66px; align-content: center; }
+    .sl-board .avatar { width: 28px; height: 28px; font-size: 16px; }
+    .sl-board .pt { order: 3; min-width: 0; }
+    .sl-board .st { order: 4; flex-basis: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
 </style>
 </head>
 <body class="lobby wide">

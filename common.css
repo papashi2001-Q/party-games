@@ -751,3 +751,23 @@ img[src*="assets/pet/"] { image-rendering: auto; }
 /* 玩法設定的選項：名稱不換行；名字較長的（神獸名稱）用較寬的格子 */
 .lobby .chips .btn { white-space: nowrap; padding-inline: 10px; }
 .lobby .chips.long { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+/* ===== Q 版統一：遊戲頁頂端旅人列、彈窗、Toast、按鈕列（只影響 body.lobby 的頁面） ===== */
+.lobby .app > .topbar { gap: 12px; padding: 6px 18px 6px 8px; font-size: 16px; border: 3px solid var(--wood-2); border-radius: 999px; box-shadow: 0 4px 0 var(--shade); }
+.lobby .app > .topbar .avatar { width: 42px; height: 42px; font-size: 24px; border-radius: 50%; }
+.lobby .app > .topbar .coins { font-size: 16px; }
+.lobby .app > .topbar .badge { padding: 4px 12px; font-size: 14px; border-radius: 999px; box-shadow: 0 3px 0 var(--sun-dark); }
+.lobby .modal { max-width: 400px; padding: 22px; font-size: 16px; border: 4px solid var(--wood-2); border-radius: 28px; box-shadow: 0 6px 0 var(--shade), 0 14px 30px rgba(90, 70, 50, 0.3); }
+.lobby .modal h2 { font-size: 20px; }
+.lobby .toast { padding: 12px 22px; font-size: 15px; border: 3px solid var(--wood-2); border-radius: 999px; animation: none; }
+/* 頂端的「離開／回大廳」：靠左的小按鈕；底部的按鈕列：置中、不拉成整條 */
+.lobby .back-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.lobby .back-row .btn { flex: 0 0 auto; width: auto; min-width: 7.5em; padding-inline: 22px; }
+.lobby .app > .btn-row:not(.back-row) { justify-content: center; }
+.lobby .app > .btn-row:not(.back-row) .btn { flex: 0 1 auto; min-width: 10em; }
+/* 擂台與數值條改圓角、字放大（只影響 body.lobby 的頁面） */
+.lobby .bar { border-radius: 999px; overflow: hidden; }
+.lobby .arena-field { border: 4px solid var(--wood-2); border-radius: 26px; overflow: hidden; }
+.lobby .fighter { font-size: 15px; }
+.lobby .fighter .hpnum { font-size: 14px; }
+.lobby .turn-timer { font-size: 15px; }

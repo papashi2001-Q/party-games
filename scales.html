@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>天平砝碼搶分賽</title>
-<link rel="stylesheet" href="common.css?v=22">
+<link rel="stylesheet" href="common.css?v=23">
 <style>
   .sc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; }
   .sc-pot { text-align: center; font-size: 34px; margin: 16px 0; }
@@ -13,6 +13,20 @@
   .sc-hand .btn { min-height: 58px; font-size: 22px; }
   .sc-foe { margin: 0; padding: 10px 14px; font-size: 15px; text-align: center; background: var(--cream-2); border-radius: 999px; }
   .sc-foe:empty { display: none; }
+  .sc-balance { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 4px; }
+  .sc-beam { font-size: 78px; line-height: 1; transition: transform .5s; transform-origin: 50% 70%; }
+  .sc-pan { min-width: 4.2em; padding: 8px 12px; font-size: 20px; text-align: center; background: var(--cream-2); border: 3px solid var(--wood-2); border-radius: 18px; }
+  .sc-pan small { display: block; font-size: 13px; color: var(--ink-dim); }
+  .sc-pan.win { background: #fff3c4; border-color: var(--sun-dark); }
+  .sc-box h3 { margin: 0 0 10px; }
+  .sc-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .sc-hist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 12px; font-size: 15px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 12px; }
+  .sc-hist li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
+  .sc-hist li.tie { border-left-color: var(--ink-dim); }
+  .sc-hist .no { color: var(--ink-dim); font-size: 13px; }
+  .sc-hist .vs { flex: 1; min-width: 7em; }
+  .sc-hist .res { white-space: nowrap; }
+  .sc-empty { margin: 0; font-size: 14px; text-align: center; }
 </style>
 </head>
 <body class="lobby wide">
@@ -24,12 +38,14 @@
     <h2>⚖️ 天平砝碼搶分賽</h2>
     <p class="dim" id="scInfo"></p>
     <div class="sc-row"><b id="scMe"></b><b id="scAi"></b></div>
+    <div class="sc-balance"><span class="sc-pan" id="scPanMe"></span><span class="sc-beam" id="scBeam">⚖️</span><span class="sc-pan" id="scPanFoe"></span></div>
     <div class="sc-pot" id="scPot"></div>
     <p class="sc-msg" id="scMsg"></p>
   </div>
   </div>
   <div class="col-side">
   <div class="pbox"><div class="sc-hand" id="scHand"></div><p class="sc-foe" id="scFoe"></p></div>
+  <div class="pbox sc-box" style="margin-top:16px"><h3>🧾 回合紀錄</h3><ol class="sc-hist" id="scHist" reversed></ol><p class="dim sc-empty" id="scHistEmpty">還沒有紀錄。</p></div>
   </div>
   </div>
   <div class="btn-row">
@@ -53,7 +69,7 @@ const level = SCALES.levels[q.get("ai")] ? q.get("ai") : SCALES.default;
 const foeName = SOLO ? "電腦" : "對手";
 const FORFEIT_MS = 30e3; // 對手離線超過這個時間，自動判另一方獲勝
 let s, startedAt, done = false, waiting = false, ended = false, offSince = 0, claiming = false;
-let meta = null, round = 0, picks = {}, mine = [], foeId = "", pickRef = null;
+let meta = null, round = 0, picks = {}, mine = [], foeId = "", pickRef = null, picksReady = false; // picksReady：第一次收到 pick 之前不算，避免重新整理後誤以為自己還沒出牌
 
 function draw(msg) {
   const over = ended || ScalesRules.over(s);
@@ -65,6 +81,14 @@ function draw(msg) {
   UI.$("#scHand").innerHTML = over ? "" : s.hands[0].map((w) => '<button type="button" class="btn ' + (waiting ? "ghost disabled" : "sun") + '" data-w="' + w + '">' + w + "</button>").join("");
   UI.$("#scFoe").textContent = over ? "" : foeName + "剩下的砝碼：" + s.hands[1].join("、");
   UI.$("#scAgain").classList.toggle("hidden", !over || (!SOLO && !Net.isHost()));
+  /* 天平：上一回合誰的砝碼重，天平就往那邊傾斜 */
+  const L = s.last, tilt = !L || L.win < 0 ? 0 : L.win === 0 ? -12 : 12;
+  UI.$("#scBeam").style.transform = "rotate(" + tilt + "deg)";
+  UI.$("#scPanMe").innerHTML = L ? "<small>你出</small>" + L.a : "<small>你</small>－"; UI.$("#scPanMe").classList.toggle("win", !!L && L.win === 0);
+  UI.$("#scPanFoe").innerHTML = L ? "<small>" + foeName + "出</small>" + L.b : "<small>" + foeName + "</small>－"; UI.$("#scPanFoe").classList.toggle("win", !!L && L.win === 1);
+  /* 回合紀錄：最新的排最上面 */
+  UI.$("#scHistEmpty").classList.toggle("hidden", s.hist.length > 0);
+  UI.$("#scHist").innerHTML = s.hist.map((h) => '<li class="' + (h.win === 0 ? "me" : h.win < 0 ? "tie" : "") + '"><span class="no">第 ' + (h.n + 1) + ' 回合</span><span class="vs">你 ' + h.a + "　" + foeName + " " + h.b + '</span><span class="res">' + (h.win < 0 ? "平手，累積 🍓" + h.pot : (h.win === 0 ? "你" : foeName) + " +" + h.pot) + "</span></li>").reverse().join("");
 }
 
 const describe = (l) => !l ? "挑一個砝碼放上天平。" :
@@ -100,7 +124,7 @@ function claimWin() { // 對手離線滿 30 秒：把旗標寫進自己的 pick�
 }
 
 function sync() {
-  if (!meta || !round) return;
+  if (!meta || !round || !picksReady) return;
   const myId = Store.get().profile.id, list = Net.players();
   const other = list.find((p) => !p.me);
   if (other) foeId = other.id;
@@ -134,7 +158,7 @@ async function joinGame() {
   if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#balance"; }, 1200); return; }
   UI.$("#scExit").textContent = "離開房間";
   pickRef = firebase.database().ref("rooms/" + code + "/pick");
-  pickRef.on("value", (snap) => { picks = snap.val() || {}; sync(); });
+  pickRef.on("value", (snap) => { picks = snap.val() || {}; picksReady = true; sync(); });
   Net.onPlayers(sync);
   Net.onMeta((m) => {
     if (!m) return;

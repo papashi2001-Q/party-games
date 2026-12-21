@@ -21,7 +21,7 @@ const ScalesRules = {
     const rnd = seed === undefined ? Math.random : () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296;
     const p = SCALES.prizes.slice();
     for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-    return { prizes: p, round: 0, carry: 0, hands: [SCALES.weights.slice(), SCALES.weights.slice()], score: [0, 0], last: null };
+    return { prizes: p, round: 0, carry: 0, hands: [SCALES.weights.slice(), SCALES.weights.slice()], score: [0, 0], last: null, hist: [] };
   },
   over: (s) => s.round >= s.prizes.length,
   pot: (s) => s.carry + (s.prizes[s.round] || 0),
@@ -30,7 +30,8 @@ const ScalesRules = {
     const pot = ScalesRules.pot(s), win = a === b ? -1 : a > b ? 0 : 1;
     const score = s.score.slice(); if (win >= 0) score[win] += pot;
     return { prizes: s.prizes, round: s.round + 1, carry: win < 0 ? pot : 0, score,
-      hands: [s.hands[0].filter((w) => w !== a), s.hands[1].filter((w) => w !== b)], last: { a, b, win, pot } };
+      hands: [s.hands[0].filter((w) => w !== a), s.hands[1].filter((w) => w !== b)], last: { a, b, win, pot },
+      hist: (s.hist || []).concat([{ n: s.round, a, b, win, pot }]) }; // hist：每回合的紀錄（畫面的回合紀錄用）
   },
   aiPick(s, level) { // 只看公開資訊與自己的砝碼，不偷看玩家這回合出什麼
     const L = SCALES.levels[level], hand = s.hands[1];

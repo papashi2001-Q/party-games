@@ -480,8 +480,13 @@ const Net = (() => {
   const me = () => Store.get().profile;
   const ref = (p) => db.ref("rooms/" + code + (p ? "/" + p : ""));
   const genCode = () => Array.from({ length: 4 }, () => CHARS[Math.floor(Math.random() * CHARS.length)]).join("");
-  const playerList = () => Object.keys(playersC).map((id) => Object.assign({ id, me: id === me().id, host: !!metaC && metaC.host === id }, playersC[id]))
-    .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+  const playerList = () => {
+    const arr = Object.keys(playersC).map((id) => Object.assign({ id, me: id === me().id, host: !!metaC && metaC.host === id }, playersC[id]))
+      .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+    const seen = {}; // 同名的旅人依加入順序自動加編號（旅人、旅人 2、旅人 3），房間裡才分得出誰是誰；只影響顯示，不會寫回存檔
+    arr.forEach((p) => { const base = String(p.nick || "旅人"); seen[base] = (seen[base] || 0) + 1; p.nick = seen[base] > 1 ? base + " " + seen[base] : base; });
+    return arr;
+  };
   function mineInfo() { // 同步給房間的旅人資料：暱稱、頭像編號、前台神獸（不含任何養成數值）
     const d = Store.get(), b = d.activeId && d.beasts[d.activeId];
     return { nick: me().nick, avatar: me().avatar, petId: b ? d.activeId : "", petStage: b ? b.stage : 0 };
