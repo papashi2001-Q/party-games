@@ -6,6 +6,25 @@
 <meta name="theme-color" content="#bfe6ff">
 <title>四季靈島派對大廳</title>
 <link rel="stylesheet" href="common.css?v=22">
+<style>
+  /* 玩法／獎勵說明（只用在大廳的遊戲分頁；放在這裡，common.css 和它的版本號不用動） */
+  .gi-tabs { display: flex; gap: 8px; margin: 0 0 14px; padding: 5px; background: var(--cream-2); border: 3px solid var(--wood-2); border-radius: 999px; }
+  .gi-tabs button { flex: 1; padding: 8px 6px; font-family: inherit; font-size: 16px; color: var(--wood); background: transparent; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .gi-tabs button.on { background: var(--sun); box-shadow: 0 3px 0 var(--sun-dark); }
+  .gi-tag { margin: 0 0 12px; font-size: 20px; line-height: 1.5; color: var(--coral-dark); }
+  .gi-key { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+  .gi-key li { padding: 9px 14px; font-size: 16px; line-height: 1.5; background: #fff4cf; border: 2px solid var(--sun); border-radius: 16px; }
+  .gi-more { margin: 0 0 6px; }
+  .gi-more summary { padding: 8px 4px; font-size: 15px; color: var(--ink-dim); cursor: pointer; }
+  .gi-cap { margin: 12px 0 6px; font-size: 15px; color: var(--ink-dim); }
+  .gi-scroll { overflow-x: auto; }
+  .gi-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 15px; text-align: center; }
+  .gi-table th, .gi-table td { padding: 7px 8px; background: #fff4cf; white-space: nowrap; }
+  .gi-table thead th { background: transparent; color: var(--ink-dim); font-weight: normal; font-size: 14px; padding-top: 0; padding-bottom: 0; }
+  .gi-table tbody th { text-align: left; border-radius: 14px 0 0 14px; font-weight: normal; color: var(--wood); background: var(--cream-2); }
+  .gi-table tbody td:last-child { border-radius: 0 14px 14px 0; }
+  .gi-notes { margin: 12px 0 6px; padding-left: 1.2em; font-size: 14px; line-height: 1.7; color: var(--ink-dim); }
+</style>
 </head>
 <body class="lobby">
 <main class="app">
@@ -233,41 +252,52 @@ const playersText = (id) => { const g = GAMES[id]; return g.max ? (g.min && g.mi
 const LV_ICON = { easy: "🌱", normal: "🌿", hard: "🔥", hell: "🌋" };
 const RULE_NOTE = "每日金幣有上限；遊戲送的飼料每天最多 " + ANTI_ABUSE.dailyFeed + " 個（簽到、商店不算）；短時間連續重打，獎勵會減半。";
 /* 玩法與獎勵說明：新增遊戲時在這裡加一筆 */
+/* 遊戲說明：tag 一句話玩法、key 三個重點、play 完整規則（預設收合）、reward() 獎勵表格（tables）與補充說明（notes） */
+const lv = (o, f) => Object.entries(o).map(([k, l]) => f(k, l));
 const GAME_INFO = {
   practice: {
+    tag: "用你的靈獸 1 對 1 打贏電腦", key: ["🎲 選難度與對手神獸", "⚔️ 輪流出招", "❤️ 把對手生命打到 0"],
     play: ["選好電腦難度與對手神獸", "用你的靈獸 1 對 1 輪流出招對戰", "把對手的生命打到 0 就獲勝"],
-    reward: () => Object.values(PRACTICE.levels).map((l) => l.emoji + " " + l.name + "　勝 🪙" + l.reward.win.coins + " ⭐" + l.reward.win.exp + "　平 🪙" + l.reward.draw.coins + "　敗 🪙" + l.reward.lose.coins)
+    reward: () => ({ tables: [{ head: ["難度", "勝", "平", "敗"], rows: Object.values(PRACTICE.levels).map((l) => [l.emoji + " " + l.name, "🪙" + l.reward.win.coins + " ⭐" + l.reward.win.exp, "🪙" + l.reward.draw.coins, "🪙" + l.reward.lose.coins]) }], notes: [] })
   },
   arena: {
+    tag: "和朋友用靈獸即時對戰", key: ["🏠 一人開房、一人輸入房號", "⚡ 雙方同時出招", "🏆 擊倒或剩餘生命較多者贏"],
     play: ["一人建立房間，另一人輸入房號加入", "雙方靈獸輪流選招，同時出招、依速度結算", "擊倒對手，或時間到時剩餘生命較多者獲勝"],
-    reward: () => ["依勝負給金幣、經驗與道具", "道具獎勵有機率與每日上限"]
+    reward: () => ({ tables: [], notes: ["依勝負給金幣、經驗與道具", "道具獎勵有機率與每日上限"] })
   },
   minesweeper: {
+    tag: "翻開安全的格子，用旗子標出地雷", key: ["🛡️ 第一下一定安全", "🤝 可合作、輪流或限時對戰", "💥 對戰踩雷扣 10 分"],
     play: ["翻開安全的格子，用旗子標出地雷，第一下一定安全", "單人可選一般或限時挑戰；多人可合作、輪流或限時對戰", "合作共用生命；對戰踩雷扣 10 分並暫停一下"],
-    reward: () => ["獲勝：🪙 25～57　⭐ 30～45　🍓 飼料 ×1", "失敗：依清掉的進度給 🪙 最多 15", "難度越高、對戰獲勝，獎勵越多"]
+    reward: () => ({ tables: [{ head: ["結果", "金幣", "經驗", "其他"], rows: [["獲勝", "🪙 25～57", "⭐ 30～45", "🍓 飼料 ×1"], ["失敗", "🪙 最多 15", "—", "—"]] }], notes: ["依清掉的進度給失敗獎勵", "難度越高、對戰獲勝，獎勵越多"] })
   },
   balance: {
+    tag: "暗出砝碼，重的拿靈果分", key: ["⚖️ 1～" + SCALES.weights.length + " 號砝碼各用一次", "🍓 每回合有公開的分數", "🔁 平手時分數累積"],
     play: ["共 " + SCALES.prizes.length + " 回合，每回合公開一份靈果分數", "雙方從 1～" + SCALES.weights.length + " 號砝碼中暗出一個，每個只能用一次", "砝碼重的拿分；平手時分數累積到下一回合"],
-    reward: () => Object.values(SCALES.levels).map((l) => l.name + "　勝 🪙" + l.reward.win + "　平 🪙" + l.reward.draw + "　敗 🪙" + l.reward.lose).concat("獲勝再加 🍓 飼料 ×1；多人沿用普通難度")
+    reward: () => ({ tables: [{ head: ["難度", "勝", "平", "敗"], rows: lv(SCALES.levels, (k, l) => [l.name, "🪙" + l.reward.win, "🪙" + l.reward.draw, "🪙" + l.reward.lose]) }], notes: ["獲勝再加 🍓 飼料 ×1", "多人沿用普通難度"] })
   },
   seal: {
+    tag: "暗蓋雙面印章，依季節規則搶靈果分", key: ["🎴 每人 6 枚印章，正面小號、反面大號", "🌸 春夏秋冬各有不同得分規則", "🏆 " + SEAL.rounds + " 回合總分最高者贏"],
     play: ["共 " + SEAL.rounds + " 回合，每回合公開一個季節規則和靈果分數；每人有 6 枚印章", "每枚印章一面是小號（正面 1～6）、一面是大號（反面 7～12），暗蓋一面，蓋過就不能再用", "春：沒人撞號的最大數得分；秋：沒人撞號的最小數得分；夏：沒人撞號且最接近平均的得分；冬：正反面人數較少的一邊平分", "沒人得分時，分數累積到下一回合；6 回合後總分最高者獲勝"],
-    reward: () => Object.values(SEAL.levels).map((l, i) => { const r = SEAL.reward.solo[Object.keys(SEAL.levels)[i]]; return l.name + "　第 1 名 🪙" + r.first + "　前半 🪙" + r.upper + "　後半 🪙" + r.lower; })
-      .concat("多人第 1 名：🪙 " + SEAL.reward.multi.first + " + 每多 1 人 +" + SEAL.reward.multi.perPlayer + "（8 人 🪙" + (SEAL.reward.multi.first + SEAL.reward.multi.perPlayer * 6) + "）；前半 🪙" + SEAL.reward.multi.upper + "、後半 🪙" + SEAL.reward.multi.lower,
-        "第 1 名再加 🍓 飼料 ×1；地獄或 4 人以上多人的第 1 名有機會得進化碎片", "單人可選 2／3／5／7 位電腦對手；多人 " + SEAL.minPlayers + "～" + SEAL.maxPlayers + " 人")
+    reward: () => ({ tables: [
+      { title: "單人（對電腦）", head: ["難度", "第 1 名", "前半", "後半"], rows: lv(SEAL.levels, (k, l) => { const r = SEAL.reward.solo[k]; return [l.name, "🪙" + r.first, "🪙" + r.upper, "🪙" + r.lower]; }) },
+      { title: "多人", head: ["名次", "金幣"], rows: [["第 1 名", "🪙" + SEAL.reward.multi.first + "，每多 1 人 +" + SEAL.reward.multi.perPlayer + "（8 人 🪙" + (SEAL.reward.multi.first + SEAL.reward.multi.perPlayer * 6) + "）"], ["前半", "🪙" + SEAL.reward.multi.upper], ["後半", "🪙" + SEAL.reward.multi.lower]] }
+    ], notes: ["第 1 名再加 🍓 飼料 ×1", "地獄或 4 人以上多人的第 1 名有機會得進化碎片", "單人可選 2／3／5／7 位電腦；多人 " + SEAL.minPlayers + "～" + SEAL.maxPlayers + " 人"] })
   },
   bulls: {
+    tag: "猜出不重複的數字密碼", key: ["🔢 A＝數字與位置都對，B＝只有數字對", "⏱ 在次數內全部猜對就破解", "🍵 多人可選限時或不限時"],
     play: ["電腦（或房間）暗藏一組不重複的數字密碼，簡單 3 碼、普通與困難 4 碼、地獄 5 碼", "每次猜一組數字：A＝數字對、位置也對；B＝數字對、位置不對（密碼 1234 猜 1325 → 1A2B）", "在次數內猜出全部位置就破解；單人沒有時間限制；多人大家猜同一組密碼，可選「限時搶破」（比次數、再比時間）或「不限時」（只比次數，同次數並列，每步最多想 3 分鐘）", "數字鍵盤旁有記事板，可標記排除或確定有的數字"],
-    reward: () => Object.entries(BULLS.levels).map(([k, l]) => { const r = BULLS.reward.solo[k]; return l.name + "（" + l.digits + " 碼・" + l.tries + " 次）　" + l.par + " 次內 🪙" + r.par + "　破解 🪙" + r.solve + "　失敗 🪙" + r.fail; })
-      .concat("多人（限時）第 1 名：🪙 簡單 10～地獄 24，每多 1 人 +" + BULLS.reward.multi.perPlayer + "（算到 " + BULLS.bonusPlayers + " 人）；前半、後半有破解依難度 🪙4～17；沒破解 🪙" + BULLS.reward.multi.fail,
-        "多人不限時：金幣與經驗為限時的 " + Math.round(BULLS.relaxMul * 100) + "%（至少 1），不掉進化碎片",
-        "神速（單人）或多人第 1 名再加 🍓 飼料 ×1；地獄神速、地獄限時 4 人以上第 1 名有機會得進化碎片", "多人 " + BULLS.minPlayers + "～" + BULLS.maxPlayers + " 人，同一組密碼，先用較少次、較短時間破解者名次較高")
+    reward: () => ({ tables: [
+      { title: "單人", head: ["難度", "神速", "破解", "失敗"], rows: lv(BULLS.levels, (k, l) => { const r = BULLS.reward.solo[k]; return [l.name + "・" + l.digits + " 碼", "🪙" + r.par + "（≤" + l.par + " 次）", "🪙" + r.solve, "🪙" + r.fail]; }) },
+      { title: "多人（限時）", head: ["難度", "第 1 名", "前半", "後半", "沒破解"], rows: lv(BULLS.levels, (k, l) => [l.name, "🪙" + BULLS.reward.multi.first[k], "🪙" + BULLS.reward.multi.upper[k], "🪙" + BULLS.reward.multi.lower[k], "🪙" + BULLS.reward.multi.fail]) }
+    ], notes: ["多人第 1 名每多 1 人 +" + BULLS.reward.multi.perPlayer + "（算到 " + BULLS.bonusPlayers + " 人）", "多人不限時：金幣與經驗為限時的 " + Math.round(BULLS.relaxMul * 100) + "%（至少 1），不掉進化碎片", "神速（單人）或多人第 1 名再加 🍓 飼料 ×1；地獄神速、地獄限時 4 人以上第 1 名有機會得進化碎片", "多人 " + BULLS.minPlayers + "～" + BULLS.maxPlayers + " 人，同一組密碼"] })
   },
   ultimate: {
+    tag: "輪流猜數字，猜中的人爆炸", key: ["📉 猜錯範圍就縮小", "🎯 把下一位逼到只剩 1 個數字＝絕殺", "🧨 導火線燒完下一位也爆炸"],
     play: ["電腦（或房間）暗藏一個數字，大家輪流在目前的範圍內猜一個數字", "猜錯時，範圍縮小到包含答案的那一邊；猜中的人就「爆炸」", "範圍只剩 1 個數字時，下一位只能猜它——把他逼到這一步的人是「🎯 絕殺」", "🧨 導火線燒完（簡單 14 步、普通 18、困難 22、地獄 24）下一位也會爆炸，不能一直不縮小範圍；多人每步 20 秒，超時系統代猜"],
-    reward: () => Object.entries(ULT.levels).map(([k, l]) => { const r = ULT.reward.solo[k]; return l.name + "（1～" + l.max + "）　絕殺 🪙" + r.killer + "　生還 🪙" + r.live + "　爆炸 🪙" + r.boom; })
-      .concat("多人絕殺：🪙 簡單 10～地獄 24，每多 1 人 +" + ULT.reward.multi.perPlayer + "（算到 " + ULT.bonusPlayers + " 人）；生還依難度 🪙6～16；爆炸 🪙" + ULT.reward.multi.boom,
-        "絕殺再加 🍓 飼料 ×1；地獄絕殺、地獄 4 人以上多人的絕殺有機會得進化碎片", "單人可選 1／3／5／7 位電腦對手；多人 " + ULT.minPlayers + "～" + ULT.maxPlayers + " 人。這個遊戲運氣成分高，難度主要差在數字範圍和導火線")
+    reward: () => ({ tables: [
+      { title: "單人", head: ["難度", "絕殺", "生還", "爆炸"], rows: lv(ULT.levels, (k, l) => { const r = ULT.reward.solo[k]; return [l.name + "・1～" + l.max, "🪙" + r.killer, "🪙" + r.live, "🪙" + r.boom]; }) },
+      { title: "多人", head: ["難度", "絕殺", "生還", "爆炸"], rows: lv(ULT.levels, (k, l) => [l.name, "🪙" + ULT.reward.multi.killer[k], "🪙" + ULT.reward.multi.live[k], "🪙" + ULT.reward.multi.boom]) }
+    ], notes: ["多人絕殺每多 1 人 +" + ULT.reward.multi.perPlayer + "（算到 " + ULT.bonusPlayers + " 人）", "絕殺再加 🍓 飼料 ×1；地獄絕殺、地獄 4 人以上多人的絕殺有機會得進化碎片", "單人可選 1／3／5／7 位電腦；多人 " + ULT.minPlayers + "～" + ULT.maxPlayers + " 人", "運氣成分高，難度主要差在數字範圍和導火線"] })
   }
 };
 const cfg = {
@@ -296,6 +326,21 @@ const chips = (label, set, key, list) => '<p class="opt-label">' + label + '</p>
 const mineOpts = (set, modes) => chips("模式", set, "mode", modes) + chips("難度", set, "diff", Object.entries(DIFFS)) +
   (cfg[set].mode === "timed" ? chips("限時秒數", set, "timeLimit", TIMES.map((t) => [t, t + " 秒"])) : "");
 
+/* ===== 玩法／獎勵說明：上方切換、玩法先看一句話與重點、完整規則收合、獎勵用表格 ===== */
+let infoTab = "play", infoOpen = false, infoGame = "";
+function infoHtml(id) {
+  const info = GAME_INFO[id]; if (!info) return "";
+  const tabs = '<div class="gi-tabs"><button type="button" data-itab="play" class="' + (infoTab === "play" ? "on" : "") + '">📖 玩法</button><button type="button" data-itab="reward" class="' + (infoTab === "reward" ? "on" : "") + '">🎁 獎勵</button></div>';
+  if (infoTab === "play") {
+    return tabs + '<p class="gi-tag">' + esc(info.tag) + '</p><ul class="gi-key">' + info.key.map((k) => "<li>" + esc(k) + "</li>").join("") + "</ul>" +
+      '<details class="gi-more"' + (infoOpen ? " open" : "") + ' ontoggle="infoOpen = this.open"><summary>看完整規則</summary><ol class="steps">' + info.play.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol></details>";
+  }
+  const R = info.reward();
+  return tabs + R.tables.map((t) => (t.title ? '<p class="gi-cap">' + esc(t.title) + "</p>" : "") + '<div class="gi-scroll"><table class="gi-table"><thead><tr>' + t.head.map((h) => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" +
+    t.rows.map((r) => "<tr>" + r.map((c, i) => (i ? "<td>" : "<th>") + esc(c) + (i ? "</td>" : "</th>")).join("") + "</tr>").join("") + "</tbody></table></div>").join("") +
+    (R.notes.length ? '<ul class="gi-notes">' + R.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") + '<p class="note">' + RULE_NOTE + "</p>";
+}
+
 function drawGame() {
   if (!game) return;
   const id = game.id, practice = id === "practice";
@@ -304,9 +349,8 @@ function drawGame() {
   $("#gameTabs").innerHTML = game.tabs.map((t) => '<button type="button" class="tab' + (t === tab ? " on" : "") + '" data-tab="' + t + '">' + TAB_NAME[t] + "</button>").join("");
   $("#panelSolo").classList.toggle("hidden", tab !== "solo");
   $("#panelMulti").classList.toggle("hidden", tab !== "multi");
-  const info = GAME_INFO[id];
-  $("#gameInfo").innerHTML = info ? '<h3>📖 玩法</h3><ol class="steps">' + info.play.map((t) => "<li>" + esc(t) + "</li>").join("") +
-    '</ol><h3>🎁 獎勵</h3><ul class="rw">' + info.reward().map((t) => "<li>" + esc(t) + "</li>").join("") + '</ul><p class="note">' + RULE_NOTE + "</p>" : "";
+  if (infoGame !== id) { infoGame = id; infoTab = "play"; infoOpen = false; }
+  $("#gameInfo").innerHTML = infoHtml(id);
   $("#soloOpts").innerHTML = practice
     ? chips("電腦難度", "practice", "ai", Object.entries(PRACTICE.levels).map(([k, l]) => [k, l.emoji + " " + l.name])) +
       chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
@@ -322,6 +366,8 @@ function drawGame() {
 }
 
 $("#viewGame").addEventListener("click", (e) => {
+  const it = e.target.closest("[data-itab]");
+  if (it) { infoTab = it.dataset.itab; return drawGame(); }
   const t = e.target.closest("[data-tab]");
   if (t) { tab = t.dataset.tab; return drawGame(); }
   const b = e.target.closest("[data-v]"); if (!b) return;
