@@ -32,8 +32,10 @@
   .ul-players .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ul-players .st { font-size: 14px; white-space: nowrap; }
   .ul-players .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
-  .ul-log { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 6px; max-height: 300px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
-  .ul-log li { padding: 6px 10px; background: var(--cream); border-radius: 12px; }
+  .ul-cap { margin: 4px 0 4px; font-size: 14px; text-align: center; }
+  .ul-log { list-style: none; margin: 0 0 12px; padding: 0 4px 0 0; display: grid; align-content: start; gap: 6px; height: 178px; overflow-y: auto; } /* 固定顯示 4 列（4×40 + 3×6），再多就往下滑；高度固定，數字鍵盤不會跑位 */
+  .ul-log li { display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--cream); border-radius: 12px; font-size: 15px; }
+  .ul-log li.none { justify-content: center; color: var(--ink-dim); background: transparent; font-size: 14px; }
   .ul-log li.boom { background: #ffe0dc; font-weight: bold; }
   .ul-tip { font-size: 14px; line-height: 1.7; }
   /* 手機：輪流順序改兩欄的小卡，8 人也只佔 4 列；猜測紀錄限高，長了在框裡捲動，不會把頁面越撐越長 */
@@ -43,7 +45,7 @@
     .ul-players .avatar { width: 28px; height: 28px; font-size: 16px; }
     .ul-players li { min-height: 68px; align-content: center; }
     .ul-players .st { flex-basis: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ul-log { max-height: 220px; }
+    .ul-log li { font-size: 14px; }
   }
 </style>
 </head>
@@ -59,6 +61,8 @@
       <div class="ul-range" id="ulRange"></div>
       <div class="ul-bar"><i id="ulBar"></i></div>
       <p class="ul-sub" id="ulSub"></p>
+      <p class="dim ul-cap">📜 猜測紀錄（最新在上，可上下滑動）</p>
+      <ol class="ul-log" id="ulLog"></ol>
       <div class="ul-entry" id="ulEntry"></div>
       <div class="ul-pad" id="ulPad"></div>
       <div class="ul-act"><button type="button" class="btn ghost" data-act="del">⌫ 刪除</button><button type="button" class="btn coral" data-act="go" id="ulGo">猜！</button></div>
@@ -67,7 +71,6 @@
     </div>
   </div>
   <div class="col-side">
-    <div class="pbox ul-side"><h3>📜 猜測紀錄</h3><ol class="ul-log" id="ulLog" reversed></ol><p class="dim ul-tip" id="ulLogEmpty">還沒有人猜。</p></div>
     <div class="pbox ul-side" id="ulHowBox"><h3>💡 怎麼玩</h3><p class="ul-tip">大家輪流在範圍內猜一個數字。猜錯，範圍就縮小到包含答案的那一邊；<b>猜中的人爆炸</b>。<br>範圍只剩 1 個數字時，下一位只能猜它，把他逼到這一步的人是 <b>🎯 絕殺</b>。<br><b>🧨 導火線</b>燒完（步數用完）下一位也會爆炸，所以不能一直不縮小範圍。</p></div>
   </div>
   </div>
@@ -147,8 +150,7 @@ function render() {
     return '<li class="' + (isMe ? "me" : "") + on + (dropped[i] || (!SOLO && !isMe && !p.online) ? " gone" : "") + '"><span class="avatar">' + UI.avatarHtml(p.avatar || 1, isMe ? Store.get().profile.customAvatar : "") + '</span><span class="nm">' + esc(p.name || "旅人") + (isMe ? "（你）" : "") + '</span><span class="st">' + st + (cnt ? "・猜 " + cnt + " 次" : "") + "</span></li>";
   }).join("");
 
-  $("#ulLogEmpty").classList.toggle("hidden", s.log.length > 0);
-  $("#ulLog").innerHTML = s.log.slice().reverse().map((e) => {
+  $("#ulLog").innerHTML = !s.log.length ? '<li class="none">還沒有人猜</li>' : s.log.slice().reverse().map((e) => {
     if (e.res === "boom") return '<li class="boom">#' + (e.t + 1) + " " + esc(nameOf(e.seat)) + " 猜 " + e.g + " 💥 爆炸！</li>";
     return "<li>#" + (e.t + 1) + " " + esc(nameOf(e.seat)) + " 猜 " + e.g + (e.res === "big" ? " → 📉 太大，剩 " : " → 📈 太小，剩 ") + (e.low + 1) + "～" + (e.high - 1) + "</li>";
   }).join("");

@@ -10,8 +10,10 @@
   .bl-msg { min-height: 52px; margin: 8px 0 0; font-size: 16px; line-height: 1.7; text-align: center; }
   .bl-timer { margin: 4px 0 8px; font-size: 15px; text-align: center; color: var(--coral-dark); }
   .bl-timer:empty { display: none; }
-  .bl-hist { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 6px; }
-  .bl-hist li { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 20px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
+  .bl-cap { margin: 0 0 4px; font-size: 14px; text-align: center; }
+  .bl-hist { list-style: none; margin: 0 0 14px; padding: 0 4px 0 0; display: grid; align-content: start; gap: 6px; height: 210px; overflow-y: auto; } /* 固定顯示 4 列（4×48 + 3×6），再多就往下滑；高度固定，數字鍵盤不會跑位 */
+  .bl-hist li { display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 12px; font-size: 20px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
+  .bl-hist li.none { justify-content: center; border-left-color: transparent; font-size: 14px; color: var(--ink-dim); background: transparent; }
   .bl-hist li.win { border-left-color: var(--sun-dark); background: #fff3c4; }
   .bl-hist .no { width: 2.2em; font-size: 14px; color: var(--ink-dim); }
   .bl-hist .dg { flex: 1; letter-spacing: .35em; font-weight: bold; }
@@ -49,6 +51,8 @@
     <div class="pbox">
       <h2 style="text-align:center">🔐 1A2B 猜密碼</h2>
       <p class="dim bl-info" id="blInfo"></p>
+      <p class="dim bl-cap">🧾 猜測紀錄（最新在上，可上下滑動）</p>
+      <ol class="bl-hist" id="blHist"></ol>
       <div class="bl-slots" id="blSlots"></div>
       <div class="bl-pad" id="blPad"></div>
       <div class="bl-act"><button type="button" class="btn ghost" data-act="del">⌫ 刪除</button><button type="button" class="btn coral" data-act="go">送出</button></div>
@@ -58,7 +62,6 @@
   </div>
   <div class="col-side">
     <div class="pbox bl-side hidden" id="blBoardBox" style="margin-bottom:16px"><h3>🏆 搶破密碼</h3><ul class="bl-board" id="blBoard"></ul></div>
-    <div class="pbox bl-side" id="blHistBox"><h3>🧾 猜測紀錄</h3><ol class="bl-hist" id="blHist"></ol><p class="dim bl-empty" id="blEmpty"></p></div>
     <div class="pbox bl-side" id="blNotesBox"><h3>📝 記事板</h3><div class="bl-notes" id="blNotes"></div><p class="dim bl-tip">點數字切換：一次＝排除，兩次＝確定有，三次＝清除。只存在你的畫面。</p></div>
     <div class="pbox bl-side" id="blHowBox"><h3>💡 怎麼看</h3><p class="bl-tip">密碼是不重複的數字。<br><b>A</b>＝數字對、位置也對；<b>B</b>＝數字對、位置不對。<br>例：密碼 1234，猜 1325 → 1A2B（1 位置對；3、2 數字對位置不對）。</p></div>
   </div>
@@ -109,8 +112,7 @@ function draw() {
   const d = L.digits;
   $("#blInfo").textContent = (SOLO ? "電腦" : "房號 " + Net.code() + "・") + L.name + "・" + d + " 位數字・最多 " + L.tries + " 次・已猜 " + guesses.length + " 次" + (SOLO ? "" : relax ? "・不限時間" : "・" + L.limit + " 秒內");
   /* 猜測紀錄放在獨立的框，最新的排最上面；紀錄變長只會往下加，不會把上面的數字鍵盤推走 */
-  $("#blHist").innerHTML = guesses.map((x, i) => '<li class="' + (x.a === d ? "win" : "") + '"><span class="no">#' + (i + 1) + '</span><span class="dg">' + x.g.join("") + '</span><span class="ab">' + x.a + "A" + x.b + "B</span></li>").reverse().join("");
-  $("#blEmpty").textContent = guesses.length ? "" : "還沒有猜過，輸入 " + d + " 個不重複的數字吧！";
+  $("#blHist").innerHTML = !guesses.length ? '<li class="none">還沒有猜過，輸入 ' + d + ' 個不重複的數字吧！</li>' : guesses.map((x, i) => '<li class="' + (x.a === d ? "win" : "") + '"><span class="no">#' + (i + 1) + '</span><span class="dg">' + x.g.join("") + '</span><span class="ab">' + x.a + "A" + x.b + "B</span></li>").reverse().join("");
   let sl = ""; for (let i = 0; i < d; i++) sl += '<span class="' + (i === cur.length && !over ? "on" : "") + '">' + (cur[i] !== undefined ? cur[i] : "") + "</span>";
   $("#blSlots").innerHTML = sl;
   let pad = ""; for (let n = 0; n < 10; n++) pad += '<button type="button" class="btn sun' + (over || cur.includes(n) || cur.length >= d ? " disabled" : "") + '" data-n="' + n + '">' + n + "</button>";
@@ -280,10 +282,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && !S
 /* 手機（單欄）時把排行榜移到數字鍵盤上方，電腦版放回右欄 */
 const wideMq = window.matchMedia("(min-width: 960px)");
 function placeBoard() {
-  const board = $("#blBoardBox"), hist = $("#blHistBox"), notes = $("#blNotesBox"), how = $("#blHowBox");
+  const board = $("#blBoardBox"), notes = $("#blNotesBox"), how = $("#blHowBox");
   const main = document.querySelector(".col-main"), side = document.querySelector(".col-side");
-  /* 電腦版：左欄 = 遊戲 + 怎麼看；右欄 = 排行榜 + 猜測紀錄 + 記事板。手機：排行榜、遊戲、猜測紀錄、記事板、怎麼看 */
-  if (wideMq.matches) { side.append(board, hist, notes); main.append(how); } else { main.prepend(board); side.append(hist, notes, how); }
+  /* 電腦版：左欄 = 遊戲（猜測紀錄在數字鍵盤上方）+ 怎麼看；右欄 = 排行榜 + 記事板。手機：排行榜、遊戲、記事板、怎麼看 */
+  if (wideMq.matches) { side.append(board, notes); main.append(how); } else { main.prepend(board); side.append(notes, how); }
 }
 placeBoard(); wideMq.addEventListener("change", placeBoard);
 if (!SOLO) setInterval(tickMulti, 1000);

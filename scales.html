@@ -19,12 +19,13 @@
   .sc-pan small { display: block; font-size: 13px; color: var(--ink-dim); }
   .sc-pan.win { background: #fff3c4; border-color: var(--sun-dark); }
   .sc-box h3 { margin: 0 0 10px; }
-  .sc-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .sc-hist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 12px; font-size: 15px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 12px; }
+  .sc-hist { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; align-content: start; gap: 6px; height: 194px; overflow-y: auto; } /* 固定顯示 4 列（4×44 + 3×6），再多就往下滑；高度固定，砝碼按鈕不會跑位 */
+  .sc-hist li { display: flex; align-items: center; gap: 10px; height: 44px; box-sizing: border-box; padding: 0 12px; overflow: hidden; font-size: 15px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 12px; white-space: nowrap; }
+  .sc-hist li.none { justify-content: center; border-left-color: transparent; color: var(--ink-dim); background: transparent; font-size: 14px; }
   .sc-hist li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
   .sc-hist li.tie { border-left-color: var(--ink-dim); }
   .sc-hist .no { color: var(--ink-dim); font-size: 13px; }
-  .sc-hist .vs { flex: 1; min-width: 7em; }
+  .sc-hist .vs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .sc-hist .res { white-space: nowrap; }
   .sc-empty { margin: 0; font-size: 14px; text-align: center; }
 </style>
@@ -44,8 +45,8 @@
   </div>
   </div>
   <div class="col-side">
+  <div class="pbox sc-box" style="margin-bottom:16px"><h3>🧾 回合紀錄（最新在上，可上下滑動）</h3><ol class="sc-hist" id="scHist" reversed></ol></div>
   <div class="pbox"><div class="sc-hand" id="scHand"></div><p class="sc-foe" id="scFoe"></p></div>
-  <div class="pbox sc-box" style="margin-top:16px"><h3>🧾 回合紀錄</h3><ol class="sc-hist" id="scHist" reversed></ol><p class="dim sc-empty" id="scHistEmpty">還沒有紀錄。</p></div>
   </div>
   </div>
   <div class="btn-row">
@@ -87,8 +88,7 @@ function draw(msg) {
   UI.$("#scPanMe").innerHTML = L ? "<small>你出</small>" + L.a : "<small>你</small>－"; UI.$("#scPanMe").classList.toggle("win", !!L && L.win === 0);
   UI.$("#scPanFoe").innerHTML = L ? "<small>" + foeName + "出</small>" + L.b : "<small>" + foeName + "</small>－"; UI.$("#scPanFoe").classList.toggle("win", !!L && L.win === 1);
   /* 回合紀錄：最新的排最上面 */
-  UI.$("#scHistEmpty").classList.toggle("hidden", s.hist.length > 0);
-  UI.$("#scHist").innerHTML = s.hist.map((h) => '<li class="' + (h.win === 0 ? "me" : h.win < 0 ? "tie" : "") + '"><span class="no">第 ' + (h.n + 1) + ' 回合</span><span class="vs">你 ' + h.a + "　" + foeName + " " + h.b + '</span><span class="res">' + (h.win < 0 ? "平手，累積 🍓" + h.pot : (h.win === 0 ? "你" : foeName) + " +" + h.pot) + "</span></li>").reverse().join("");
+  UI.$("#scHist").innerHTML = !s.hist.length ? '<li class="none">還沒有紀錄</li>' : s.hist.map((h) => '<li class="' + (h.win === 0 ? "me" : h.win < 0 ? "tie" : "") + '"><span class="no">第 ' + (h.n + 1) + ' 回合</span><span class="vs">你 ' + h.a + "　" + foeName + " " + h.b + '</span><span class="res">' + (h.win < 0 ? "平手，累積 🍓" + h.pot : (h.win === 0 ? "你" : foeName) + " +" + h.pot) + "</span></li>").reverse().join("");
 }
 
 const describe = (l) => !l ? "挑一個砝碼放上天平。" :
