@@ -15,7 +15,7 @@
   .sl-sched span { padding: 4px 9px; font-size: 14px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
   .sl-sched .now { background: var(--sun); color: var(--wood); border-color: var(--wood); }
   .sl-sched .past { opacity: .45; }
-  .sl-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; }
+  .sl-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; white-space: pre-line; }
   .sl-timer { margin: 4px 0 0; font-size: 15px; text-align: center; color: var(--coral-dark); }
   .sl-timer:empty { display: none; }
   .sl-hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
@@ -101,6 +101,7 @@ window.addEventListener("error", function (e) {
 <script src="firebase-config.js"></script>
 <script src="beasts.js"></script>
 <script src="common.js"></script>
+<script src="account.js"></script>
 <script src="seal.js"></script>
 <script>
 UI.boot();
@@ -184,9 +185,7 @@ function finish() {
     playStats: { steps: SEAL.rounds, seconds: (Date.now() - startedAt) / 1000, result: rw.result, roomPlayers: SOLO ? 1 : s.n,
       startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }
   });
-  const got = r.granted, extra = (got.item.feed ? "、飼料 +" + got.item.feed : "") + (got.item.shard ? "、進化碎片 +" + got.item.shard : "");
-  const note = r.reason === "duplicate" ? "這局獎勵已領過。" : "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + extra + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
-  drawAll((rk === 1 ? "🎉 你拿下第一！" : "比賽結束，你是") + rankTxt + " " + note);
+  drawAll((rk === 1 ? "🎉 你拿下第一！" : "比賽結束，你是") + rankTxt + "\n" + RewardText.text(r));
 }
 function finishNoReward(text) { drawAll(text); }
 

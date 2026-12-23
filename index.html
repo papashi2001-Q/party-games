@@ -27,6 +27,23 @@
   /* 等待房間：玩家列放大，同名旅人會自動加編號 */
   #playerList li { padding: 10px 14px; font-size: 17px; gap: 12px; }
   #playerList .score, #playerList .dim { font-size: 15px; }
+  /* 帳號與好友 */
+  .fr-code { margin: 6px 0 12px; padding: 8px; font-size: 34px; letter-spacing: .2em; text-align: center; background: #fff3c4; border: 3px dashed var(--sun-dark); border-radius: 18px; }
+  .fr-cap { margin: 16px 0 6px; font-size: 15px; color: var(--ink-dim); }
+  .fr-row { display: flex; gap: 8px; align-items: center; }
+  .fr-row .input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .15em; text-align: center; }
+  .fr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .fr-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
+  .fr-list li.off { border-left-color: var(--ink-dim); }
+  .fr-list .who { flex: 1; min-width: 0; display: grid; }
+  .fr-list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fr-list .st { font-size: 13px; color: var(--ink-dim); white-space: nowrap; }
+  .fr-btns { display: flex; gap: 6px; flex: none; }
+  .fr-list .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
+  .fr-list .btn { flex: 0 0 auto; width: auto; min-width: 0; padding: 6px 14px; font-size: 15px; }
+  .fr-empty { margin: 4px 0; font-size: 14px; text-align: center; }
+  #socialBadge:not(:empty) { margin-left: 8px; padding: 1px 8px; font-size: 14px; color: #fff; background: var(--coral-dark); border-radius: 999px; }
+  .soc-sync { font-size: 15px; }
 </style>
 </head>
 <body class="lobby">
@@ -58,6 +75,7 @@
       <button id="btnNick" class="btn grass block">儲存暱稱</button>
       </div>
       </details>
+      <button id="btnSocial" type="button" class="btn sun block" style="margin-top:12px">☁️ 帳號・好友<span id="socialBadge"></span></button>
     </div>
 
     <div class="pbox fancy sky" data-deco="⭐">
@@ -79,6 +97,15 @@
       <button id="btnDaily" class="btn coral block">📅 簽到</button>
     </div>
 
+  </section>
+
+  <!-- ===== 帳號與好友 ===== -->
+  <section id="viewSocial" class="hidden">
+    <div class="btn-row back-row"><a class="btn ghost" href="#">↩ 回大廳</a></div>
+    <div class="pbox fancy">
+      <div class="gi-tabs" id="socTabs"></div>
+      <div id="socBody"></div>
+    </div>
   </section>
 
   <!-- ===== 遊戲分頁 ===== -->
@@ -128,6 +155,8 @@
       <p id="fightMsg" class="center hidden" style="color:var(--coral-dark)"></p>
       <p id="waitMsg" class="dim center"></p>
     </div>
+    <button id="btnInvite" type="button" class="btn sun block" style="margin-bottom:12px">👥 邀請好友</button>
+    <div class="pbox hidden" id="invitePanel" style="margin-bottom:12px"></div>
     <button id="btnStart" class="btn coral block hidden" style="margin-bottom:12px">▶ 開始遊戲</button>
     <button id="btnBack" class="btn sun block hidden" style="margin-bottom:12px">↩ 回到遊戲</button>
     <button id="btnLeave" class="btn ghost block">離開房間</button>
@@ -150,7 +179,9 @@ window.addEventListener("error", function (e) {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="beasts.js"></script>
+<script>window.ACCOUNT_OPTS = { pull: true, social: true, always: true }; // 大廳：抓取別台裝置的新進度、監聽好友邀請</script>
 <script src="common.js"></script>
+<script src="account.js"></script>
 <script src="scales.js"></script>
 <script src="seal.js"></script>
 <script src="bulls.js"></script>
@@ -400,6 +431,7 @@ function route() {
   if (next !== game) { game = next; if (next) tab = next.tabs[0]; window.scrollTo(0, 0); }
   showView(inRoom);
   drawGame();
+  if (socialOpen()) drawSocial();
 }
 
 /* 錯誤訊息對照（對應 Net 丟出的錯誤代碼） */
@@ -433,8 +465,10 @@ $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#b
 const MODE_NAME = { bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
+const socialOpen = () => location.hash === "#social";
 function showView(room) {
-  $("#viewHome").classList.toggle("hidden", room || !!game);
+  $("#viewHome").classList.toggle("hidden", room || !!game || socialOpen());
+  $("#viewSocial").classList.toggle("hidden", room || !!game || !socialOpen());
   $("#viewGame").classList.toggle("hidden", room || !game);
   $("#viewRoom").classList.toggle("hidden", !room);
 }
@@ -525,6 +559,135 @@ $("#btnLeave").onclick = () => guard(async () => {
   if (!(await UI.confirmBox("離開房間", "確定要離開嗎？"))) return;
   await Net.leave(); leaveUi();
 });
+
+/* ===== 帳號與好友（account.js）===== */
+let socTab = "acct", authMode = "up", authBusy = false;
+const AS = Account.state;
+const syncText = () => AS.sync === "saving" ? "☁️ 同步中⋯" : AS.sync === "error" ? "⚠ 同步失敗，稍後會自動再試" :
+  AS.syncedAt ? "✅ 已同步（" + new Date(AS.syncedAt).toLocaleString("zh-TW", { hour12: false }) + "）" : "☁️ 還沒有同步";
+const badgeCount = () => Object.keys(AS.requests).length + Object.keys(AS.invites).length;
+const dot = (p) => (p && p.online ? "🟢 在線" : "⚪ 離線");
+const friendEntries = (state) => Object.keys(AS.friends).filter((id) => AS.friends[id].state === state).map((id) => ({ id, p: AS.friends[id].profile || {} }));
+const avatarOf = (p) => '<span class="avatar">' + UI.avatarHtml(p.avatar >= 1 ? p.avatar : 1, "") + "</span>";
+
+function acctHtml() {
+  if (!AS.ready) return '<p class="dim center">連線中⋯</p>';
+  if (AS.signedIn) return "<h3>☁️ 我的帳號</h3><p>帳號：<b>" + esc(AS.username) + '</b></p><p class="dim soc-sync" id="syncLine">' + esc(syncText()) + "</p>" +
+    '<p class="dim">靈獸、道具、金幣都存在雲端，換手機、換電腦登入同一個帳號就能繼續玩。</p>' +
+    '<div class="btn-row"><button type="button" class="btn sun" data-act="sync">立即同步</button><button type="button" class="btn ghost" data-act="signout">登出</button></div>' +
+    '<details class="gi-more" style="margin-top:12px"><summary>🔑 修改密碼</summary>' +
+    '<div class="field"><label for="oldPw">舊密碼</label><input id="oldPw" class="input" type="password" autocomplete="current-password"></div>' +
+    '<div class="field"><label for="newPw">新密碼（至少 6 個字）</label><input id="newPw" class="input" type="password" autocomplete="new-password"></div>' +
+    '<button type="button" class="btn sun block" data-act="changepw">修改密碼</button></details>';
+  const up = authMode === "up";
+  return "<h3>☁️ " + (up ? "建立帳號" : "登入") + "</h3>" +
+    '<p class="dim">' + (up ? "建立帳號後，靈獸和道具會存到雲端，換手機、換電腦登入就能繼續玩，還可以加好友、邀請好友一起玩。你現在的進度會直接保留。" : "登入後會用雲端的存檔，這台裝置原本的進度可以選擇保留哪一份。") + "</p>" +
+    '<div class="gi-tabs" id="authMode"><button type="button" data-am="up" class="' + (up ? "on" : "") + '">建立帳號</button><button type="button" data-am="in" class="' + (up ? "" : "on") + '">登入</button></div>' +
+    '<div class="field"><label for="accName">帳號名稱（英文字母、數字、底線，3～16 個字）</label><input id="accName" class="input" type="text" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div>' +
+    '<div class="field"><label for="accPw">密碼（至少 6 個字）</label><input id="accPw" class="input" type="password" autocomplete="' + (up ? "new-password" : "current-password") + '"></div>' +
+    '<button type="button" id="btnAuth" class="btn coral block" data-act="auth">' + (up ? "建立帳號" : "登入") + "</button>" +
+    '<p class="note">⚠ 請記住帳號和密碼，換裝置時要靠它們登入。沒有「忘記密碼」可以找回，登入後可以修改密碼。</p>';
+}
+
+function friendsHtml() {
+  if (!AS.signedIn) return '<p class="dim center">加好友、邀請好友一起玩，需要先建立帳號。</p><button type="button" class="btn coral block" data-soc="acct">☁️ 去建立帳號</button>';
+  const reqs = Object.keys(AS.requests).map((id) => ({ id, p: AS.requests[id] })), pend = friendEntries("pending"), fr = friendEntries("friend");
+  const row = (p, id, extra) => '<li class="' + (extra.off ? "off" : "") + '">' + avatarOf(p) + '<span class="who"><span class="nm">' + esc(p.nick || "旅人") + "</span>" + (extra.st ? '<span class="st">' + extra.st + "</span>" : "") + '</span><span class="fr-btns">' + extra.btns + "</span></li>";
+  const canInvite = !!Net.code();
+  return "<h3>👥 我的好友碼</h3>" + '<div class="fr-code">' + esc(AS.code || "⋯") + "</div>" +
+    '<div class="btn-row"><button type="button" class="btn sun" data-act="copycode">📋 複製好友碼</button></div>' +
+    '<p class="fr-cap">加好友：輸入對方的好友碼</p><div class="fr-row"><input id="friendCode" class="input" maxlength="6" autocomplete="off" inputmode="text"><button type="button" class="btn grass" data-act="addfriend">送出邀請</button></div>' +
+    (reqs.length ? '<p class="fr-cap">📨 收到的好友邀請（' + reqs.length + '）</p><ul class="fr-list">' + reqs.map((r) => row(r.p, r.id, { btns: '<button type="button" class="btn grass" data-act="accept" data-id="' + r.id + '">接受</button><button type="button" class="btn ghost" data-act="decline" data-id="' + r.id + '">拒絕</button>' })).join("") + "</ul>" : "") +
+    '<p class="fr-cap">🧑‍🤝‍🧑 我的好友（' + fr.length + "）</p>" +
+    (fr.length ? '<ul class="fr-list">' + fr.map((f) => row(f.p, f.id, { off: !f.p.online, st: dot(f.p),
+      btns: '<button type="button" class="btn sun" data-act="inv" data-id="' + f.id + '"' + (canInvite && f.p.online ? "" : " disabled") + '>邀請</button><button type="button" class="btn ghost" data-act="del" data-id="' + f.id + '">移除</button>' })).join("") + "</ul>" +
+      (canInvite ? "" : '<p class="dim fr-empty">先建立或加入房間，就能邀請在線的好友。</p>') : '<p class="dim fr-empty">還沒有好友，把你的好友碼分享給朋友吧！</p>') +
+    (pend.length ? '<p class="fr-cap">⏳ 等待對方接受（' + pend.length + '）</p><ul class="fr-list">' + pend.map((f) => row(f.p, f.id, { btns: '<button type="button" class="btn ghost" data-act="del" data-id="' + f.id + '">取消</button>' })).join("") + "</ul>" : "");
+}
+
+function drawSocial() {
+  const body = $("#socBody"); if (!body) return;
+  const keep = {}; ["accName", "accPw", "friendCode", "oldPw", "newPw"].forEach((id) => { const el = $("#" + id); if (el) keep[id] = { v: el.value, f: document.activeElement === el }; }); // 重畫時保留正在輸入的內容
+  const n = badgeCount();
+  $("#socTabs").innerHTML = '<button type="button" data-soc="acct" class="' + (socTab === "acct" ? "on" : "") + '">☁️ 帳號</button><button type="button" data-soc="friends" class="' + (socTab === "friends" ? "on" : "") + '">👥 好友' + (n ? " <small>" + n + "</small>" : "") + "</button>";
+  body.innerHTML = !AS.available ? '<p class="dim center">尚未設定連線，無法使用帳號功能。</p>' : socTab === "acct" ? acctHtml() : friendsHtml();
+  Object.keys(keep).forEach((id) => { const el = $("#" + id); if (el) { el.value = keep[id].v; if (keep[id].f) el.focus(); } });
+}
+function drawBadge() { const n = badgeCount(); $("#socialBadge").textContent = n ? String(n) : ""; }
+
+function drawInvitePanel() {
+  const box = $("#invitePanel"); if (!box || box.classList.contains("hidden")) return;
+  if (!AS.signedIn) { box.innerHTML = '<p class="dim center">建立帳號後就能邀請好友一起玩。</p><a href="#social" class="btn coral block">☁️ 去建立帳號</a>'; return; }
+  const on = friendEntries("friend").filter((f) => f.p.online);
+  box.innerHTML = '<div class="ribbon sky">邀請好友</div>' + (on.length ? '<ul class="fr-list">' + on.map((f) => "<li>" + avatarOf(f.p) + '<span class="who"><span class="nm">' + esc(f.p.nick || "旅人") + '</span><span class="st">🟢 在線</span></span><span class="fr-btns"><button type="button" class="btn sun" data-act="inv" data-id="' + f.id + '">邀請</button></span></li>').join("") + "</ul>"
+    : '<p class="dim center">目前沒有在線的好友。<br>把房號 ' + esc(Net.code() || "") + " 直接傳給朋友也可以。</p>");
+}
+
+const inviteErr = (e) => Account.errText(e);
+async function doAct(act, id) {
+  if (act === "changepw") {
+    const o = ($("#oldPw") || {}).value || "", n = ($("#newPw") || {}).value || "";
+    if (!o) return UI.toast("請輸入舊密碼");
+    if (n.length < 6) return UI.toast("新密碼至少要 6 個字");
+    await Account.changePassword(o, n); $("#oldPw").value = ""; $("#newPw").value = ""; return UI.toast("密碼已修改", true);
+  }
+  if (act === "sync") { await Account.syncNow(); return UI.toast("已同步", true); }
+  if (act === "signout") {
+    if (!(await UI.confirmBox("登出", "登出後，這台裝置的存檔會清除（雲端存檔還在，重新登入就會回來）。確定登出嗎？"))) return;
+    try { await Account.signOut(); } catch (e) { UI.toast(e && e.code === "sync-failed" ? "還有進度沒上傳成功，請連上網路後再試" : inviteErr(e)); }
+    return;
+  }
+  if (act === "copycode") { await copyText(AS.code); return UI.toast("已複製好友碼 " + AS.code, true); }
+  if (act === "addfriend") { const r = await Account.addByCode(($("#friendCode") || {}).value); $("#friendCode").value = ""; return UI.toast(r.accepted ? "已和 " + r.nick + " 成為好友！" : "已送出邀請給 " + r.nick, true); }
+  if (act === "accept") { await Account.accept(id); return UI.toast("已成為好友！", true); }
+  if (act === "decline") return Account.decline(id);
+  if (act === "del") {
+    const f = AS.friends[id], pending = f && f.state === "pending";
+    if (!pending && !(await UI.confirmBox("移除好友", "確定要移除 " + ((f && f.profile && f.profile.nick) || "這位好友") + " 嗎？"))) return;
+    return Account.removeFriend(id);
+  }
+  if (act === "inv") { await Account.invite(id); const f = AS.friends[id]; return UI.toast("已邀請 " + ((f && f.profile && f.profile.nick) || "好友"), true); }
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (_) {} t.remove();
+  }
+}
+async function doAuth() {
+  const name = ($("#accName") || {}).value || "", pw = ($("#accPw") || {}).value || "";
+  if (!name.trim()) return UI.toast("請輸入帳號名稱");
+  if (pw.length < 6) return UI.toast("密碼至少要 6 個字");
+  if (authMode === "up") { await Account.signUp(name, pw); UI.toast("帳號建立好了！進度已存到雲端", true); }
+  else { const r = await Account.signIn(name, pw); if (r.used === "local") UI.toast("登入成功，已用這台裝置的存檔", true); }
+}
+document.addEventListener("click", async (e) => {
+  const root = e.target.closest("#viewSocial, #invitePanel"); if (!root) return;
+  const soc = e.target.closest("[data-soc]"), am = e.target.closest("[data-am]"), act = e.target.closest("[data-act]");
+  if (soc) { socTab = soc.dataset.soc; return drawSocial(); }
+  if (am) { authMode = am.dataset.am; return drawSocial(); }
+  if (!act || act.disabled || authBusy) return;
+  e.preventDefault(); authBusy = true; act.classList.add("disabled");
+  try {
+    if (act.dataset.act === "auth") await doAuth();
+    else await doAct(act.dataset.act, act.dataset.id);
+  } catch (err) { UI.toast(inviteErr(err)); }
+  finally { authBusy = false; act.classList.remove("disabled"); drawSocial(); drawInvitePanel(); }
+});
+$("#btnSocial").onclick = () => { location.hash = "#social"; };
+$("#btnInvite").onclick = () => { const box = $("#invitePanel"); box.classList.toggle("hidden"); drawInvitePanel(); };
+
+/* 收到好友邀請：彈出視窗，按「加入」就直接進入對方的房間 */
+Account.onInvite(async (from, it) => {
+  const g = GAMES[it.game], name = g ? g.emoji + " " + g.name : String(it.game);
+  const pick = await UI.modal("🎮 好友邀請", "<p><b>" + esc(it.nick || "好友") + "</b> 邀請你一起玩 " + esc(name) + "（房號 " + esc(it.room) + "）</p>" + (inRoom ? '<p class="dim">加入會先離開你目前的房間。</p>' : ""),
+    [{ text: "加入", value: true }, { text: "先不要", value: false, cls: "ghost" }]);
+  Account.dismissInvite(from);
+  if (!pick) return;
+  guard(async () => { if (Net.code()) { await Net.leave(); leaveUi(); } await Net.joinRoom(it.room); enterRoom(); });
+});
+Account.on(() => { drawBadge(); if (socialOpen()) drawSocial(); drawInvitePanel(); });
+drawBadge();
 
 window.addEventListener("hashchange", route);
 Store.onChange(drawGame);

@@ -96,6 +96,7 @@ window.addEventListener("error", function (e) {
 <script src="firebase-config.js"></script>
 <script src="beasts.js"></script>
 <script src="common.js"></script>
+<script src="account.js"></script>
 <script src="ultimate.js"></script>
 <script>
 UI.boot();
@@ -174,8 +175,7 @@ function updateTexts(timerText) {
 function grant(rw, roomPlayers, sA, eA) {
   const r = grantGameReward({ game: "ultimate", coins: rw.coins, exp: rw.exp, item: rw.item,
     playStats: { steps: s.turn, seconds: (Date.now() - myStart) / 1000, result: rw.result, roomPlayers, startedAt: sA, endedAt: eA } });
-  const got = r.granted, extra = (got.item.feed ? "、飼料 +" + got.item.feed : "") + (got.item.shard ? "、進化碎片 +" + got.item.shard : "");
-  return r.reason === "duplicate" ? "這局獎勵已領過。" : "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + extra + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
+  return RewardText.text(r);
 }
 function summary() {
   const how = s.killer >= 0 ? "　🎯 絕殺：" + nameOf(s.killer) : s.reason === "fuse" ? "　🧨 導火線燒完了" : "";
@@ -190,7 +190,7 @@ function finish() {
   else if (dropped[mySeat]) note = "你中途離席，這局沒有獎勵。";
   else note = grant(UltRules.rewardMulti(levelKey, kind, s.n), s.n, meta.startedAt, meta.startedAt + 1);
   const mine = kind === "boom" ? "你爆炸了⋯⋯" : kind === "killer" ? "🎉 你絕殺成功！" : "你生還了！";
-  overText = summary() + "\n" + (mySeat < 0 ? "" : mine + " ") + note;
+  overText = summary() + "\n" + (mySeat < 0 ? "" : mine + "\n") + note;
   if (!SOLO && Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
   render();
 }

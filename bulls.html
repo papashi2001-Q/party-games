@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="common.css?v=23">
 <style>
   .bl-info { margin: 0 0 6px; font-size: 15px; text-align: center; }
-  .bl-msg { min-height: 52px; margin: 8px 0 0; font-size: 16px; line-height: 1.7; text-align: center; }
+  .bl-msg { min-height: 52px; margin: 8px 0 0; font-size: 16px; line-height: 1.7; text-align: center; white-space: pre-line; }
   .bl-timer { margin: 4px 0 8px; font-size: 15px; text-align: center; color: var(--coral-dark); }
   .bl-timer:empty { display: none; }
   .bl-cap { margin: 0 0 4px; font-size: 14px; text-align: center; }
@@ -88,6 +88,7 @@ window.addEventListener("error", function (e) {
 <script src="firebase-config.js"></script>
 <script src="beasts.js"></script>
 <script src="common.js"></script>
+<script src="account.js"></script>
 <script src="bulls.js"></script>
 <script>
 UI.boot();
@@ -159,8 +160,7 @@ function drawBoard() {
 function grant(rw, steps, roomPlayers, sA, eA) {
   const r = grantGameReward({ game: "bulls", coins: rw.coins, exp: rw.exp, item: rw.item,
     playStats: { steps, seconds: (Date.now() - myStart) / 1000, result: rw.result, roomPlayers, startedAt: sA, endedAt: eA } });
-  const got = r.granted, extra = (got.item.feed ? "、飼料 +" + got.item.feed : "") + (got.item.shard ? "、進化碎片 +" + got.item.shard : "");
-  return r.reason === "duplicate" ? "這局獎勵已領過。" : "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + extra + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
+  return RewardText.text(r);
 }
 
 /* ===== 一次猜測（單人、多人共用） ===== */
@@ -189,8 +189,8 @@ function startSolo() {
 function endSolo() {
   const rw = BullsRules.rewardSolo(levelKey, solved, guesses.length);
   const note = grant(rw, guesses.length, 1, startedAt, Date.now());
-  setMsg(solved ? "🎉 破解了！用了 " + guesses.length + " 次" + (rw.kind === "par" ? "（神速！）" : "") + "。" + note
-    : "沒猜中⋯⋯密碼是 " + secret.join("") + "。" + note);
+  setMsg(solved ? "🎉 破解了！用了 " + guesses.length + " 次" + (rw.kind === "par" ? "（神速！）" : "") + "。\n" + note
+    : "沒猜中⋯⋯密碼是 " + secret.join("") + "。\n" + note);
   draw();
 }
 
@@ -219,7 +219,7 @@ function finalizeMulti() {
   const arr = entriesNow(), idx = arr.findIndex((e) => e.id === myId());
   const rw = BullsRules.rewardMulti(levelKey, arr, idx, relax);
   const note = grant(rw, guesses.length, arr.length, meta.startedAt, meta.startedAt + 1);
-  setMsg((rw.tier === "fail" ? "這局沒有破解。" : "第 " + rw.rank + " 名！") + " 密碼是 " + secret.join("") + "。" + note);
+  setMsg((rw.tier === "fail" ? "這局沒有破解。" : "第 " + rw.rank + " 名！") + " 密碼是 " + secret.join("") + "。\n" + note);
   if (Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
   draw();
 }

@@ -84,7 +84,27 @@ const Store = (() => {
     try { const o = JSON.parse(e.newValue); if (o.sig === sign(o)) { data = migrate(o); subs.forEach((f) => f(data)); } } catch (err) {}
   });
 
-  return { get: () => data || load(), commit, save, today, uuid, onChange: (fn) => subs.push(fn) };
+  /* 雲端存檔用：snapshot 取出目前存檔的文字；replaceRaw 用雲端抓回來的文字整份取代（簽章不對就拒絕，回傳 false） */
+  const snapshot = () => JSON.stringify(data || load());
+  function exportCloud() { // 雲端版：去掉只存在這台裝置的自訂頭像（圖檔太大），重新簽章後輸出
+    const o = JSON.parse(JSON.stringify(data || load())); o.profile.customAvatar = ""; o.sig = sign(o); return JSON.stringify(o);
+  }
+  function replaceRaw(raw) {
+    try {
+      const o = JSON.parse(raw);
+      if (!o || o.sig !== sign(o)) return false;
+      const keepAvatar = data && data.profile ? data.profile.customAvatar : ""; // 自訂頭像留在這台裝置
+      data = migrate(o);
+      if (!data.profile.customAvatar && keepAvatar) data.profile.customAvatar = keepAvatar;
+      if (data.limits.day !== today()) data.limits = freshLimits(today());
+      if (data.activeId && !data.beasts[data.activeId]) data.activeId = null;
+      if (!data.activeId) data.activeId = Object.keys(data.beasts)[0] || null;
+      save(); subs.forEach((f) => { try { f(data); } catch (e) {} });
+      return true;
+    } catch (e) { return false; }
+  }
+  const wipe = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} data = null; };
+  return { get: () => data || load(), commit, save, today, uuid, onChange: (fn) => subs.push(fn), snapshot, exportCloud, replaceRaw, wipe, verify: (raw) => { try { const o = JSON.parse(raw); return !!o && o.sig === sign(o); } catch (e) { return false; } } };
 })();
 /* ===== common.js (2/6) AntiAbuse + Economy ===== */
 const RARE_ITEMS = ["shard", "stone"];                                      // 稀有道具：機率 + 每日上限
@@ -229,6 +249,29 @@ const Economy = (() => {
 
 // 各小遊戲只呼叫這支，不要自己改金幣或背包
 const grantGameReward = (opts) => Economy.grant(opts);
+
+/* ===== 結算文字（各遊戲共用）：把 grantGameReward 的結果變成幾行字，沒拿到金幣或經驗時會說明原因 ===== */
+const RewardText = {
+  REASON: { "too-short": "太快結束了（操作太少或時間太短），只給安慰金，沒有經驗", "rapid-restart": "短時間內重複開局，獎勵減半", "low-contribution": "這局貢獻較少，獎勵減半" },
+  expWhy() { // 完整獎勵卻沒有經驗時，找出真正的原因
+    const d = Store.get(), b = d.activeId && d.beasts[d.activeId], low = PET_DECAY.lowLine;
+    if (!b) return "你還沒有出戰的靈獸（經驗只會給出戰中的靈獸）";
+    if (b.hunger < low) return "靈獸太餓了（飽食度要 " + low + " 以上才拿得到經驗，先去餵食吧）";
+    if (b.mood < low) return "靈獸心情太低了（心情值要 " + low + " 以上才拿得到經驗，先去陪牠吧）";
+    return "今天的經驗已達上限（" + ANTI_ABUSE.dailyExp + "）";
+  },
+  lines(r) {
+    if (r.reason === "duplicate") return ["這一局的獎勵已經領過了"];
+    if (r.tier === "none") return ["這局沒有實際操作，沒有獎勵"];
+    const g = r.granted, items = Object.keys(g.item).map((k) => SHOP[k].emoji + SHOP[k].name + " ×" + g.item[k]);
+    const out = ["🪙 +" + g.coins + "　⭐ +" + g.exp + " EXP" + (items.length ? "　" + items.join("　") : "")];
+    String(r.reason || "").split(",").filter(Boolean).forEach((k) => { if (RewardText.REASON[k]) out.push("⚠ " + RewardText.REASON[k]); });
+    if (r.tier === "full" && g.coins === 0) out.push("⚠ 今天的金幣已達上限");
+    if (r.tier === "full" && g.exp === 0) out.push("⚠ 沒有獲得經驗：" + RewardText.expWhy());
+    return out;
+  },
+  text(r) { return RewardText.lines(r).join("\n"); }
+};
 /* ===== common.js (3/6) Beasts：衰減 / 照顧 / 進化 / 數值 ===== */
 const Beasts = (() => {
   const clamp = (n) => Math.max(0, Math.min(100, n));
@@ -492,14 +535,20 @@ const Net = (() => {
     return { nick: me().nick, avatar: me().avatar, petId: b ? d.activeId : "", petStage: b ? b.stage : 0 };
   }
 
-  function auth() { // 匿名登入；uid 就是玩家在房間裡的身分
-    if (!authP) authP = firebase.auth().signInAnonymously().then((c) => {
-      const uid = c.user.uid;
+  function auth() { // 沿用已登入的使用者（帳號或匿名）；都沒有才匿名登入。uid 就是玩家在房間裡的身分
+    if (!authP) authP = new Promise((resolve, reject) => {
+      const a = firebase.auth(), off = a.onAuthStateChanged((u) => {
+        off();
+        if (u) resolve(u); else a.signInAnonymously().then((c) => resolve(c.user), reject);
+      });
+    }).then((user) => {
+      const uid = user.uid;
       if (Store.get().profile.id !== uid) Store.commit((d) => { d.profile.id = uid; });
       return uid;
     }).catch(() => { authP = null; throw new Error("no-auth"); });
     return authP;
   }
+  const resetAuth = () => { authP = null; }; // 登入、登出之後讓 auth() 重新取得目前的使用者
   function ready() { // 沒填 firebaseConfig 或沒載入 auth SDK 時回傳 false，單人模式照常運作
     if (db) return true;
     if (!window.FIREBASE_READY || typeof firebase === "undefined" || typeof firebase.auth !== "function") return false;
@@ -630,7 +679,7 @@ const Net = (() => {
 
   const on = (k) => (fn) => { subs[k].push(fn); if (k === "meta" && metaC) fn(metaC); if (k === "players" && code) fn(playerList()); };
   return {
-    ready, auth, createRoom, joinRoom, resume, leave, detach, touch,
+    ready, auth, resetAuth, createRoom, joinRoom, resume, leave, detach, touch,
     code: () => code, meta: () => metaC, players: playerList,
     isHost: () => !!metaC && metaC.host === me().id,
     onMeta: on("meta"), onPlayers: on("players"), onResync: on("resync"),

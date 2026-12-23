@@ -8,7 +8,7 @@
 <style>
   .sc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; }
   .sc-pot { text-align: center; font-size: 34px; margin: 16px 0; }
-  .sc-msg { text-align: center; font-size: 16px; line-height: 1.7; min-height: 56px; }
+  .sc-msg { text-align: center; font-size: 16px; line-height: 1.7; min-height: 56px; white-space: pre-line; }
   .sc-hand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
   .sc-hand .btn { min-height: 58px; font-size: 22px; }
   .sc-foe { margin: 0; padding: 10px 14px; font-size: 15px; text-align: center; background: var(--cream-2); border-radius: 999px; }
@@ -60,6 +60,7 @@
 <script src="firebase-config.js"></script>
 <script src="beasts.js"></script>
 <script src="common.js"></script>
+<script src="account.js"></script>
 <script src="scales.js"></script>
 <script>
 UI.boot();
@@ -102,12 +103,10 @@ function finish(forced) {
     playStats: { steps: s.round, seconds: (Date.now() - startedAt) / 1000, result, roomPlayers: SOLO ? 1 : 2,
       startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }
   });
-  const got = r.granted, fruit = got.item.feed ? "、飼料 +" + got.item.feed : "";
-  const note = r.reason === "duplicate" ? "這局獎勵已領過。" :
-    "獲得金幣 +" + got.coins + "、經驗 +" + got.exp + fruit + (r.tier === "partial" ? "（這局太快，只給安慰金）" : "");
+  const note = RewardText.text(r);
   const head = forced === "win" ? "對手離線超過 30 秒，判你獲勝！" : forced === "lose" ? "你離線超過 30 秒，被判負。" :
     describe(s.last) + " " + { win: "你贏了！", lose: foeName + "獲勝。", draw: "平手。" }[result];
-  draw(head + " " + note);
+  draw(head + "\n" + note);
 }
 
 /* 多人：每人只寫自己的 pick/uid =「局號:出過的砝碼」，雙方都出了才結算該回合 */
