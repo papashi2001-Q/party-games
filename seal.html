@@ -118,7 +118,7 @@ let s = null, seats = [], mySeat = -1, startedAt = 0, done = false, ended = fals
 /* 多人專用 */
 let meta = null, round = 0, picks = {}, roster = [], pickRef = null, parsed = [], pending = [], dropped = [];
 let picksReady = false; // 第一次收到大家的 pick 之前不能開始算，否則重新整理後會把自己出過的當成空的
-let myCodes = [], myClaims = [], adopted = false, openAt = 0, prevRound = -1, writing = false;
+let myCodes = [], myClaims = [], myResumes = [], manual = [], adopted = false, openAt = 0, prevRound = -1, writing = false;
 const offSince = {}, info = {};
 
 const nameOf = (i) => (seats[i] && seats[i].name) || "旅人";
@@ -176,7 +176,7 @@ function drawAll(msg, timerText) {
 const waiting = () => !SOLO && mySeat >= 0 && (writing || myCodes.length > s.round);
 
 /* ===== 結算獎勵（單人、多人共用） ===== */
-function finish() {
+function finish(away) {
   const tier = SealRules.tier(s.score, mySeat), rk = SealRules.rank(s.score, mySeat);
   const rw = SealRules.rewardOf(tier, SOLO, level, s.n);
   const rankTxt = "第 " + rk + " 名（" + s.score[mySeat] + " 分）。";
@@ -185,7 +185,7 @@ function finish() {
     playStats: { steps: SEAL.rounds, seconds: (Date.now() - startedAt) / 1000, result: rw.result, roomPlayers: SOLO ? 1 : s.n,
       startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }
   });
-  drawAll((rk === 1 ? "🎉 你拿下第一！" : "比賽結束，你是") + rankTxt + "\n" + RewardText.text(r));
+  drawAll((rk === 1 ? "🎉 你拿下第一！" : "比賽結束，你是") + rankTxt + (away ? "（有 " + away + " 回合是離席時由系統代出的）" : "") + "\n" + RewardText.text(r));
 }
 function finishNoReward(text) { drawAll(text); }
 
@@ -208,14 +208,15 @@ function playSolo(code) {
 }
 
 /* ===== 多人：每人只寫自己的 pick/uid =「局號:出過的選擇(a～l 每次一字)|宣告」，所有結算都由 pick 資料算出 ===== */
-/* 宣告（離席）每筆 2 個數字：座位、從第幾回合起由系統代出，例如 "7:acf|31" */
+/* 離席宣告每筆 2 碼：座位、從第幾回合起由系統代出，例如 "7:acf|31"；歸隊標記是 "r" + 回合，只有本人寫自己的（例 "|31r4" = 第 4 回合起恢復自己操作） */
 function parsePick(str) {
-  const m = /^(\d+):([a-l]{0,6})(?:\|((?:[0-7][0-6])*))?$/.exec(String(str || ""));
-  if (!m || Number(m[1]) !== round) return { codes: [], claims: [] };
-  const claims = []; for (let i = 0; m[3] && i < m[3].length; i += 2) claims.push([Number(m[3][i]), Number(m[3][i + 1])]);
-  return { codes: m[2].split("").map(SealRules.fromChar), claims };
+  const m = /^(\d+):([a-l]{0,6})(?:\|((?:[0-7][0-6]|r[0-6])*))?$/.exec(String(str || ""));
+  if (!m || Number(m[1]) !== round) return { codes: [], claims: [], resumes: [] };
+  const claims = [], resumes = [];
+  for (let i = 0; m[3] && i < m[3].length; i += 2) { if (m[3][i] === "r") resumes.push(Number(m[3][i + 1])); else claims.push([Number(m[3][i]), Number(m[3][i + 1])]); }
+  return { codes: m[2].split("").map(SealRules.fromChar), claims, resumes };
 }
-const mineStr = () => round + ":" + myCodes.map(SealRules.toChar).join("") + (myClaims.length ? "|" + myClaims.map(([a, b]) => "" + a + b).join("") : "");
+const mineStr = () => round + ":" + myCodes.map(SealRules.toChar).join("") + (myClaims.length || myResumes.length ? "|" + myClaims.map(([a, b]) => "" + a + b).join("") + myResumes.map((r) => "r" + r).join("") : "");
 function writeMine() {
   writing = true;
   return pickRef.child(Store.get().profile.id).set(mineStr()).finally(() => { writing = false; });
@@ -223,22 +224,25 @@ function writeMine() {
 function derive() {
   const n = roster.length;
   parsed = roster.map((id) => parsePick(picks[id]));
-  const cutoff = roster.map(() => 99);
-  parsed.forEach((p) => p.claims.forEach(([seat, c]) => { if (seat < n) cutoff[seat] = Math.min(cutoff[seat], c); }));
-  dropped = cutoff.map((c) => c < SEAL.rounds);
-  s = SealRules.create(meta.seed, n); pending = [];
+  /* 每個座位從哪一回合起由系統代出：別人的「離席宣告」開始代出，本人的「歸隊」結束代出；同一回合兩者並存時歸隊優先 */
+  const claimT = roster.map(() => []);
+  parsed.forEach((p) => p.claims.forEach(([seat, c]) => { if (seat < n) claimT[seat].push(c); }));
+  const autoAt = (seat, i) => Math.max(-1, ...claimT[seat].filter((c) => c <= i)) > Math.max(-1, ...parsed[seat].resumes.filter((r) => r <= i));
+  s = SealRules.create(meta.seed, n); pending = []; manual = roster.map(() => 0);
   for (let i = 0; i < SEAL.rounds; i++) {
     const codes = [], miss = [];
     for (let seat = 0; seat < n; seat++) {
-      const hand = s.hands[seat], auto = cutoff[seat] <= i;
-      let c = auto ? -1 : parsed[seat].codes[i];
+      const hand = s.hands[seat], auto = autoAt(seat, i);
+      let c = auto ? -1 : parsed[seat].codes[i], mine = false;
       if (!auto && c === undefined) { miss.push(seat); continue; }
-      if (auto || !hand.includes(SealRules.stampOf(c))) c = SealRules.autoPick(s.seed, seat, i, hand);
-      codes[seat] = c;
+      if (!auto && hand.includes(SealRules.stampOf(c))) mine = true;
+      if (auto || !mine) c = SealRules.autoPick(s.seed, seat, i, hand);
+      codes[seat] = c; if (mine) manual[seat]++;
     }
     if (miss.length) { pending = miss; break; }
     s = SealRules.play(s, codes);
   }
+  dropped = roster.map((_, seat) => autoAt(seat, Math.min(s.round, SEAL.rounds - 1))); // 目前這一回合是不是被系統代出
 }
 function updateInfo() {
   Net.players().forEach((p) => { info[p.id] = { name: p.nick || "旅人", avatar: p.avatar || 1 }; });
@@ -256,7 +260,7 @@ function sync() {
   const myId = Store.get().profile.id;
   mySeat = roster.indexOf(myId);
   updateInfo(); trackOffline();
-  if (!adopted && mySeat >= 0) { const p = parsePick(picks[myId]); myCodes = p.codes; myClaims = p.claims; adopted = true; } // 重新整理後接回自己出過的
+  if (!adopted && mySeat >= 0) { const p = parsePick(picks[myId]); myCodes = p.codes; myClaims = p.claims; myResumes = p.resumes; adopted = true; } // 重新整理後接回自己出過的
   derive();
   if (s.round !== prevRound) { prevRound = s.round; openAt = Date.now(); }
   if (SealRules.over(s)) {
@@ -265,8 +269,10 @@ function sync() {
     done = true;
     if (Net.isHost() && meta.status === "playing") Net.setMeta({ status: "lobby" });
     if (mySeat < 0) return drawAll("比賽結束，下一局再一起玩！");
-    if (dropped[mySeat]) return finishNoReward("比賽結束。你中途離席，這局沒有獎勵。");
-    return finish();
+    const mine = manual[mySeat] || 0;
+    if (dropped[mySeat] || mine / SEAL.rounds < SEAL.rejoinMinShare)
+      return finishNoReward("比賽結束。你中途離席太久（" + SEAL.rounds + " 回合裡只有 " + mine + " 回合是自己出的，至少要 " + Math.ceil(SEAL.rounds * SEAL.rejoinMinShare) + " 回合），這局沒有獎勵。");
+    return finish(SEAL.rounds - mine);
   }
   tick(true);
 }
@@ -279,8 +285,14 @@ function tick(force) {
   let timerText = "", msg = "";
   const names = pending.map((x) => nameOf(x)).join("、");
   if (mySeat < 0) msg = "觀戰中⋯⋯等待 " + names + " 出印章。";
-  else if (dropped[mySeat]) msg = "你已被判離席，剩下的回合由系統代出。";
-  else if (myCodes.length <= i) { // 輪到我
+  else if (dropped[mySeat]) {
+    msg = "你剛才離席了，正在回到遊戲⋯⋯";
+    if (document.visibilityState === "visible" && !writing && pickRef) { // 歸隊：回到畫面就從這一回合起恢復自己操作
+      myResumes.push(i); while (myCodes.length < i) myCodes.push(0); // 離席期間由系統代出的回合補空位（會被忽略）
+      writeMine().catch(() => { myResumes.pop(); });
+      UI.toast("歡迎回來！從第 " + (i + 1) + " 回合起恢復操作");
+    }
+  } else if (myCodes.length <= i) { // 輪到我
     const left = Math.max(0, Math.ceil((SEAL.pickMs - (now - openAt)) / 1000));
     timerText = "⏳ " + left + " 秒內沒出，系統會幫你隨機蓋一枚";
     msg = s.last ? "上一回合結果在右邊。這回合你要蓋哪一枚？" : "挑一枚印章、選一面蓋下去。";
@@ -294,11 +306,11 @@ function tick(force) {
     msg = "已蓋下「" + face + "面 " + mine + "」，等待 " + names + "⋯⋯";
     const claim = [];
     pending.forEach((p) => {
-      if (p === mySeat || dropped[p] || myClaims.some((c) => c[0] === p)) return;
+      if (p === mySeat || dropped[p] || myClaims.some((c) => c[0] === p && c[1] === i)) return;
       const off = offSince[roster[p]];
       if ((off && now - off >= SEAL.forfeitMs) || now - openAt >= SEAL.hardMs) claim.push(p);
     });
-    if (claim.length && !writing && myClaims.length + claim.length <= 7) {
+    if (claim.length && !writing && myClaims.length + claim.length <= 6) {
       claim.forEach((p) => myClaims.push([p, i]));
       writeMine().catch(() => { myClaims.length -= claim.length; });
     }
@@ -325,7 +337,7 @@ async function joinGame() {
   Net.onMeta((m) => {
     if (!m) return;
     meta = m;
-    if (m.round && m.round !== round) { round = m.round; done = false; ended = false; adopted = false; myCodes = []; myClaims = []; prevRound = -1; startedAt = Date.now(); openAt = Date.now(); for (const k in offSince) delete offSince[k]; }
+    if (m.round && m.round !== round) { round = m.round; done = false; ended = false; adopted = false; myCodes = []; myClaims = []; myResumes = []; prevRound = -1; startedAt = Date.now(); openAt = Date.now(); for (const k in offSince) delete offSince[k]; }
     sync();
   });
   Net.onResync(sync); // 手機切回前景、網路恢復時重新對一次

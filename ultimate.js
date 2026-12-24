@@ -17,6 +17,7 @@ const ULT = {
   turnMs: 20e3,            // 多人：輪到自己 20 秒沒猜，由自己的畫面代猜
   forfeitMs: 30e3,         // 多人：輪到的人離線超過 30 秒，其他人可宣告他離席
   hardMs: 45e3,            // 多人：輪到的人一直沒猜（即使顯示在線）超過 45 秒也可宣告離席
+  rejoinMinShare: 0.5,     // 多人：被判離席後可以「歸隊」（回到畫面自動恢復操作）；自己親自猜的步數至少要佔自己所有步數的這個比例，才有獎勵
   aiThinkMs: [700, 1400],  // 單人：電腦「思考」的時間
   bonusPlayers: 8,
   reward: {
@@ -89,17 +90,19 @@ const UltRules = {
 
   /* ===== 多人同步字串（每人只寫自己的 pick/uid） =====
      「局號:我猜過的數字(每個 2 碼 36 進位)|宣告」，宣告每筆 3 碼＝座位 1 碼 + 從第幾步起由系統代猜 2 碼。
-     例 "7:0k1f|203"。第 k 次輪到某座位時，用他的第 k 個數字。 */
-  encode(round, guesses, claims) {
-    return round + ":" + guesses.map((g) => g.toString(36).padStart(2, "0")).join("") +
-      (claims.length ? "|" + claims.map(([p, t]) => p + String(t).padStart(2, "0")).join("") : "");
+     歸隊標記 "r" + 第幾步（2 碼），只有本人寫自己的，表示從那一步起恢復自己操作；離席期間系統代猜的位置，我的數字用 "00" 補空位（會被忽略）。
+     例 "7:0k1f|203r07"。第 k 次輪到某座位時，用他的第 k 個數字。 */
+  encode(round, guesses, claims, resumes) {
+    const tail = claims.map(([p, t]) => p + String(t).padStart(2, "0")).join("") + (resumes || []).map((t) => "r" + String(t).padStart(2, "0")).join("");
+    return round + ":" + guesses.map((g) => g.toString(36).padStart(2, "0")).join("") + (tail ? "|" + tail : "");
   },
   decode(str, round) {
-    const m = /^(\d+):((?:[0-9a-z]{2})*)(?:\|((?:[0-7]\d\d)*))?$/.exec(String(str || ""));
-    if (!m || Number(m[1]) !== round) return { guesses: [], claims: [] };
+    const m = /^(\d+):((?:[0-9a-z]{2})*)(?:\|((?:[0-7]\d\d|r\d\d)*))?$/.exec(String(str || ""));
+    if (!m || Number(m[1]) !== round) return { guesses: [], claims: [], resumes: [] };
     const guesses = []; for (let i = 0; i < m[2].length; i += 2) guesses.push(parseInt(m[2].slice(i, i + 2), 36));
-    const claims = []; for (let i = 0; m[3] && i < m[3].length; i += 3) claims.push([Number(m[3][i]), Number(m[3].slice(i + 1, i + 3))]);
-    return { guesses, claims };
+    const claims = [], resumes = [];
+    for (let i = 0; m[3] && i < m[3].length; i += 3) { if (m[3][i] === "r") resumes.push(Number(m[3].slice(i + 1, i + 3))); else claims.push([Number(m[3][i]), Number(m[3].slice(i + 1, i + 3))]); }
+    return { guesses, claims, resumes };
   },
 
   /* ===== 電腦 AI =====
