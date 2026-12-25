@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>五子棋</title>
+<link rel="stylesheet" href="common.css?v=23">
+<style>
+  .gm-board { display: grid; grid-template-columns: repeat(13, 1fr); max-width: 560px; margin: 10px auto; padding: 5px; background: #e9bd78; border: 4px solid #8a5a3b; border-radius: 16px; box-shadow: 0 6px 0 #8a5a3b; }
+  .gm-board button { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: linear-gradient(#a8743f,#a8743f) center/100% 1px no-repeat, linear-gradient(#a8743f,#a8743f) center/1px 100% no-repeat; }
+  .gm-board button::after { content: ""; position: absolute; inset: 8%; border-radius: 50%; }
+  .gm-board .p1::after { background: #4a342a; box-shadow: inset 0 3px 0 #7a5c4c, 0 2px 0 #2d1d15; }
+  .gm-board .p2::after { background: #fffaf0; border: 2px solid #8a5a3b; box-shadow: 0 2px 0 #8a5a3b; }
+  .gm-board .pre::after { border: 3px dashed #e0665a; }
+  .gm-board .last::after { outline: 3px solid #e0665a; }
+  .gm-board .win::after { outline: 4px solid #ffcf3f; }
+  .gm-msg { text-align: center; white-space: pre-line; font-size: 18px; line-height: 1.7; margin: 8px 0; }
+</style>
+</head>
+<body class="lobby wide">
+<main class="app">
+  <div id="topbar"></div>
+  <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#gomoku">回大廳</a></div>
+  <div class="cols">
+    <div class="col-main"><div class="pbox"><div class="gm-msg" id="info"></div><div class="gm-board" id="board"></div></div></div>
+    <div class="col-side"><div class="pbox"><div class="gm-msg" id="msg"></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn coral" id="ok">落子</button><button class="btn" id="resign">認輸</button><button class="btn coral hidden" id="again">再玩一局</button></div>
+    </div></div>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="account.js"></script>
+<script src="gomoku.js"></script>
+<script>
+const $ = UI.$, G = GOMOKU, R = GomokuRules;
+UI.mountTopbar($("#topbar"));
+const q = new URLSearchParams(location.search), SOLO = q.has("solo");
+const lv = G.levels[q.get("ai")] ? q.get("ai") : G.default;
+let meta = null, round = 0, picks = {}, ready = SOLO, ids = ["me", "cpu"], moves = [], flag = "", sel = -1, done = false, startAt = 0, seen = "", seenAt = 0, offAt = 0, pickRef = null, game = 0, busy = false;
+const myId = () => (SOLO ? "me" : Net.me().id);
+const nick = (id) => (SOLO ? (id === "me" ? "你" : "電腦") : (Net.players().find((p) => p.id === id) || { nick: "對手" }).nick);
+// pick 格式：回合:我下的棋（每手 2 字）|旗標（r 認輸、w 宣告對手超時或離線）
+const parse = (id) => { const [r, t = ""] = String(picks[id] || "").split(":"), [m = "", f = ""] = t.split("|"); return Number(r) === round ? { m: R.decode(m), f } : { m: [], f: "" }; };
+function reset() { moves = []; flag = ""; sel = -1; done = false; seen = ""; offAt = 0; $("#msg").textContent = ""; }
+function send(list, f) {
+  const text = round + ":" + list.map(R.encode).join("") + (f ? "|" + f : "");
+  picks[myId()] = text; pickRef.child(myId()).set(text);
+}
+function state() {
+  const seats = SOLO && game % 2 ? ["cpu", "me"] : ids;
+  const b = Array(G.size * G.size).fill(0);
+  let order = [], end = null;
+  const own = SOLO ? null : seats.map(parse);
+  for (let n = 0; ; n++) {
+    const i = SOLO ? moves[n] : own[n % 2].m[n >> 1];
+    if (i === undefined || !(i >= 0 && i < b.length) || b[i]) break;
+    b[i] = n % 2 + 1; order.push(i);
+    const w = R.five(b); if (w) { end = { win: seats[n % 2], line: w }; break; }
+  }
+  if (!end) seats.forEach((id, k) => { const f = SOLO ? (id === "me" ? flag : "") : own[k].f; if (f && !end) end = { win: f === "w" ? id : seats[1 - k], why: f === "w" ? "對手超時或離線" : nick(id) + " 認輸" }; });
+  if (!end && order.length === b.length) end = { win: null };
+  return { seats, b, order, end, turn: seats[order.length % 2] };
+}
+function play(i) {
+  const s = state();
+  if (s.end || s.b[i] || !ready) return;
+  if (SOLO) moves.push(i); else send(parse(myId()).m.concat(i), "");
+  sel = -1; draw();
+}
+function reward(s) {
+  const k = !s.end.win ? 2 : s.end.win === myId() ? 0 : 1, t = SOLO ? G.solo[lv] : G.multi;
+  const key = SOLO ? "" : "gomoku_" + Net.code() + "_" + meta.startedAt;
+  if (key && localStorage.getItem(key)) return localStorage.getItem(key);
+  const mine = Math.ceil((s.order.length - (s.seats[0] === myId() ? 0 : 1)) / 2);
+  if (k && mine < 3) return "親自下不到 3 手，沒有獎勵";
+  const r = grantGameReward({ game: "gomoku", noBook: SOLO && lv !== "hard" && lv !== "hell", coins: t.coins[k], exp: t.exp[k],
+    playStats: { steps: s.order.length, seconds: (Date.now() - startAt) / 1000, result: k ? "lose" : "win", roomPlayers: SOLO ? 1 : 2, startedAt: startAt, endedAt: Date.now() } });
+  const text = RewardText.text(r);
+  if (key) localStorage.setItem(key, text);
+  return text;
+}
+function draw() {
+  if (!SOLO && (!meta || !ready)) return;
+  const s = state(), me = myId(), playing = s.seats.includes(me), mine = !s.end && playing && s.turn === me, now = Date.now();
+  if (s.order.length + "/" + round !== seen) { seen = s.order.length + "/" + round; seenAt = now; }
+  if (SOLO && !s.end && s.turn === "cpu" && !busy) {
+    busy = true; const g = game;
+    setTimeout(() => { busy = false; if (g === game && !flag) play(R.ai(state().b, state().order.length % 2 + 1, lv)); }, 600);
+  }
+  let wait = "";
+  if (!SOLO && !s.end && playing) {
+    const other = s.seats.find((id) => id !== me), on = Net.players().some((p) => p.id === other && p.online);
+    offAt = on ? 0 : offAt || now;
+    if ((offAt && now - offAt > G.offlineSec * 1000) || (!mine && now - seenAt > G.idleSec * 1000)) { send(parse(me).m, "w"); return draw(); }
+    wait = offAt ? "\n對手離線，" + Math.ceil(G.offlineSec - (now - offAt) / 1000) + " 秒後判你勝" : "\n思考時間剩 " + Math.max(0, Math.ceil(G.idleSec - (now - seenAt) / 1000)) + " 秒";
+  }
+  if (sel >= 0 && (s.b[sel] || !mine)) sel = -1;
+  const color = (id) => (s.seats[0] === id ? "⚫ " : "⚪ ") + nick(id);
+  $("#info").textContent = (SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "\n" + color(s.seats[0]) + " 對 " + color(s.seats[1]);
+  $("#board").innerHTML = s.b.map((v, i) => '<button data-i="' + i + '" aria-label="' + ((i / G.size | 0) + 1) + " 列 " + (i % G.size + 1) + ' 行" class="' + (v ? "p" + v : i === sel ? "pre" : "") + (s.end && s.end.line && s.end.line.includes(i) ? " win" : i === s.order[s.order.length - 1] ? " last" : "") + '"></button>').join("");
+  $("#ok").classList.toggle("hidden", !!s.end || !playing); $("#ok").disabled = sel < 0;
+  $("#resign").classList.toggle("hidden", !!s.end || !playing);
+  $("#again").classList.toggle("hidden", !(s.end && (SOLO || Net.isHost())));
+  if (!s.end) { $("#msg").textContent = (!playing ? "觀戰中" : mine ? "輪到你：點一下選位置，再按「落子」" : "等待 " + nick(s.turn) + " 下棋") + wait; return; }
+  if (done) return;
+  done = true;
+  $("#msg").textContent = (!s.end.win ? "棋盤下滿，和局" : nick(s.end.win) + " 獲勝！") + (s.end.why ? "（" + s.end.why + "）" : "") + "\n" + (playing ? reward(s) : "本局觀戰，沒有獎勵");
+}
+$("#board").onclick = (e) => {
+  const i = Number(e.target.dataset.i), s = state();
+  if (e.target.dataset.i === undefined || s.end || s.turn !== myId() || s.b[i]) return;
+  if (sel === i) return play(i);
+  sel = i; draw();
+};
+$("#ok").onclick = () => { if (sel >= 0) play(sel); };
+let armed = 0;
+$("#resign").onclick = () => {
+  if (Date.now() - armed > 3000) { armed = Date.now(); return UI.toast("3 秒內再按一次就認輸"); }
+  if (SOLO) flag = "r"; else send(parse(myId()).m, "r");
+  draw();
+};
+$("#again").onclick = () => {
+  if (SOLO) { game++; reset(); startAt = Date.now(); draw(); }
+  else Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483646) + 1 });
+};
+async function join() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#gomoku"; }, 1200); return; }
+  $("#exit").textContent = "離開房間";
+  $("#exit").onclick = async (e) => { e.preventDefault(); await Net.leave(); location.href = "index.html#gomoku"; };
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  pickRef.on("value", (v) => { picks = v.val() || {}; ready = true; draw(); });
+  Net.onMeta((m) => {
+    if (!m) return; meta = m;
+    if (m.round && m.round !== round) {
+      round = m.round; reset(); startAt = m.startedAt;
+      const r = String(m.roster || "").split(",");
+      ids = round % 2 ? r : r.slice().reverse(); // 每局交換先手
+      draw();
+    }
+  });
+}
+Store.get();
+if (SOLO) { startAt = Date.now(); draw(); } else join();
+document.addEventListener("visibilitychange", () => { seenAt = Date.now(); offAt = 0; }); // 切回畫面重新計時，避免用舊資料誤判超時
+setInterval(draw, 500);
+</script>
+</body>
+</html>

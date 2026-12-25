@@ -210,6 +210,7 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
+  gomoku:      { name: "五子棋", emoji: "⚫", page: "gomoku.html", solo: true, multi: true, min: 2, max: 2 },
   bingo:       { name: "賓果連線王", emoji: "🎱", page: "bingo.html", solo: true, multi: true, min: 2, max: 30 },
   arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人練習賽（對電腦）
   minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
