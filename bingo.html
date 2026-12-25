@@ -9,6 +9,7 @@
   .bg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 420px; margin: 12px auto 16px; }
   .bg-grid button, .bg-nums button { font: inherit; aspect-ratio: 1; border: 3px solid #8a5a3b; border-radius: 14px; background: #fffaf0; color: #5a3825; box-shadow: 0 4px 0 #8a5a3b; padding: 0; }
   .bg-grid button { font-size: 26px; }
+  .bg-grid button.sel { outline: 4px solid #e0665a; background: #ffe9b0; }
   .bg-grid button.hit { background: #ffc94d; }
   .bg-grid.my-turn button:not(.hit) { border-color: #e0665a; cursor: pointer; }
   .bg-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 300px; margin: 0 auto 16px; }
@@ -31,7 +32,7 @@
       <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="bgAgain">再玩一局</button></div>
     </div></div>
     <div class="col-side">
-      <div class="pbox" id="bgFill"><h3>填號碼（依序點）</h3><div class="bg-nums" id="bgNums"></div>
+      <div class="pbox" id="bgFill"><h3>填號碼（可先選格子）</h3><div class="bg-nums" id="bgNums"></div>
         <div class="btn-row" style="justify-content:center"><button class="btn" id="bgRand">隨機</button><button class="btn" id="bgClear">清空</button><button class="btn coral" id="bgOk">完成</button></div></div>
       <div class="pbox" id="bgRec"><h3>號碼紀錄（最新在前）</h3><div class="bg-draws" id="bgDraws"></div></div>
       <div class="pbox" id="bgRank"><h3>連線進度</h3><div class="bg-msg" id="bgList"></div></div>
@@ -51,6 +52,7 @@ const $ = UI.$;
 UI.mountTopbar($("#topbar"));
 const q = new URLSearchParams(location.search), SOLO = q.has("solo"), R = BingoRules;
 let meta = null, round = 0, board = [], locked = false, order = [], startAt = 0, picks = {}, picksReady = SOLO, done = false, pickRef = null;
+let cur = 0; // 填號時選中的格子
 let cpu = [], calls = [], mine = "", turnAt = 0, seenSeq = -1;
 const isTurn = () => SOLO || meta.mode === "turn";
 const diff = () => (BINGO.levels[SOLO ? q.get("ai") : meta.diff] ? (SOLO ? q.get("ai") : meta.diff) : BINGO.default);
@@ -61,7 +63,7 @@ const myId = () => Net.me().id;
 
 function init() {
   Store.get();
-  board = []; locked = done = false; calls = []; mine = ""; seenSeq = -1; cpu = randomBoard(randSeed());
+  board = []; cur = 0; locked = done = false; calls = []; mine = ""; seenSeq = -1; cpu = randomBoard(randSeed());
   order = R.shuffle(SOLO ? randSeed() : meta.seed);
   startAt = SOLO ? 0 : meta.startedAt + BINGO.fillSec * 1000;
   $("#bgMsg").textContent = "";
@@ -119,7 +121,7 @@ function draw() {
   const myTurn = turn && meIn && (turn === "me" || turn === (SOLO ? "me" : myId()));
   $("#bgInfo").textContent = (SOLO ? "單人 vs 電腦" : "房號 " + Net.code() + "・" + (isTurn() ? "輪流喊號" : "系統抽號")) + "・" + BINGO.levels[diff()].name + "・連 " + need + " 線獲勝（目前 " + (meIn ? R.count(board, hit) : 0) + " 線）";
   $("#bgGrid").classList.toggle("my-turn", !!myTurn);
-  $("#bgGrid").innerHTML = Array.from({ length: 25 }, (_, i) => '<button data-i="' + i + '" class="' + (hit.has(board[i]) ? "hit" : "") + '">' + (board[i] || "") + "</button>").join("");
+  $("#bgGrid").innerHTML = Array.from({ length: 25 }, (_, i) => '<button data-i="' + i + '" class="' + (hit.has(board[i]) ? "hit" : !locked && i === cur ? "sel" : "") + '">' + (board[i] || "") + "</button>").join("");
   $("#bgFill").classList.toggle("hidden", locked);
   $("#bgRec").classList.toggle("hidden", !locked);
   $("#bgRank").classList.toggle("hidden", !locked);
@@ -137,15 +139,18 @@ function draw() {
     $("#bgMsg").textContent = (win ? "賓果！你贏了" : SOLO ? "電腦先連線了" : "這局結束，別人先連線了") + "\n" + (!meIn ? "本局觀戰，沒有獎勵" : mine.length / 2 < turns * 0.5 ? "中途離席太久，沒有獎勵" : reward(win, seq.length, SOLO ? 1 : list.length));
   } else {
     $("#bgMsg").textContent = !SOLO && !started ? "填號倒數 " + Math.ceil((startAt - now) / 1000) + " 秒" + (locked ? "，等待開始" : "（逾時自動隨機）")
-      : !locked ? "點號碼依序填入，點格子可拿掉" : isTurn() ? (myTurn ? "輪到你！點自己盤上的一個號碼" : "等待 " + (SOLO ? "電腦" : nick(turn)) + " 喊號") + (seq.length ? "\n上一號：" + seq[seq.length - 1] : "")
+      : !locked ? "點格子選位置，再點號碼填入\n點已填的格子可清掉重填" : isTurn() ? (myTurn ? "輪到你！點自己盤上的一個號碼" : "等待 " + (SOLO ? "電腦" : nick(turn)) + " 喊號") + (seq.length ? "\n上一號：" + seq[seq.length - 1] : "")
       : seq.length ? "最新號碼：" + seq[seq.length - 1] : "準備開抽";
   }
 }
 
-$("#bgNums").onclick = (e) => { const n = Number(e.target.dataset.n); if (!n || locked || board.includes(n)) return; for (let i = 0; i < 25; i++) if (!board[i]) { board[i] = n; break; } draw(); };
-$("#bgGrid").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined) return; if (!locked) { delete board[i]; draw(); } else if ($("#bgGrid").classList.contains("my-turn")) call(board[i]); };
+$("#bgNums").onclick = (e) => { const n = Number(e.target.dataset.n); if (!n || locked || board.includes(n)) return; // 填進選中的格子，再跳到下一個空格
+  for (let k = 0; k < 25; k++) if (!board[(cur + k) % 25]) { cur = (cur + k) % 25; board[cur] = n; break; }
+  for (let k = 1; k < 25; k++) if (!board[(cur + k) % 25]) { cur = (cur + k) % 25; break; }
+  draw(); };
+$("#bgGrid").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined) return; if (!locked) { cur = Number(i); delete board[cur]; draw(); } else if ($("#bgGrid").classList.contains("my-turn")) call(board[i]); };
 $("#bgRand").onclick = () => { board = randomBoard(randSeed()); draw(); };
-$("#bgClear").onclick = () => { board = []; draw(); };
+$("#bgClear").onclick = () => { board = []; cur = 0; draw(); };
 $("#bgOk").onclick = lock;
 $("#bgAgain").onclick = () => { if (SOLO) { init(); draw(); } else Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: randSeed() }); };
 

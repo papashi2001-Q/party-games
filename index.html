@@ -295,7 +295,7 @@ const RULE_NOTE = "每日金幣有上限；遊戲送的飼料每天最多 " + AN
 const lv = (o, f) => Object.entries(o).map(([k, l]) => f(k, l));
 const GAME_INFO = {
   gomoku: {
-    tag: "黑白輪流，先連五子者勝", key: ["⚫ 13×13 棋盤", "✋ 先點選、再落子", "🏆 連成五子獲勝"],
+    tag: "黑白輪流，先連五子者勝", key: ["⚫ 13×13 棋盤", "✋ 點棋盤直接落子", "🏆 連成五子獲勝"],
     play: ["黑子先下，之後輪流；橫、直、斜任一方向連成 5 子（含以上）獲勝，沒有禁手", "每局交換先手，平衡先下的優勢", "雙人對戰每手 60 秒，超時或離線 30 秒判負", "棋盤下滿為和局"],
     reward: () => ({ tables: [
       { title: "單人", head: ["難度", "勝", "敗", "和"], rows: lv(GOMOKU.levels, (k, l) => [l.name, ...[0, 1, 2].map((i) => "🪙" + GOMOKU.solo[k].coins[i])]) },
