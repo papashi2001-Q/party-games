@@ -210,6 +210,7 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
+  joker:       { name: "抽鬼牌", emoji: "🃏", page: "joker.html", solo: true, multi: true, min: 2, max: 6 },
   liardice:    { name: "吹牛骰子", emoji: "🎲", page: "liardice.html", solo: true, multi: true, min: 2, max: 6 },
   reversi:     { name: "黑白棋", emoji: "☯️", page: "reversi.html", solo: true, multi: true, min: 2, max: 2 },
   gomoku:      { name: "五子棋", emoji: "⚫", page: "gomoku.html", solo: true, multi: true, min: 2, max: 2 },
@@ -227,7 +228,7 @@ const GAMES = {
 const ANTI_ABUSE = { dailyFeed: 6, /* 遊戲結算每天最多送幾個飼料（簽到、商店不算） */ minSteps: 8, minSeconds: 20, consolation: [1, 3], maxCoinsPerGame: 60,
   dailyCoins: { solo: 180, multi: 300 }, dailyExp: 600, dailyRare: 2, rapidRestartMs: 30e3, rapidFactor: 0.5,
   minContribution: 0.1, rareChance: 0.15, arenaRewardsPerDay: 8, bookDropChance: 0.05,
-  perGame: { bingo: { minSteps: 5, minSeconds: 12 }, arena: { minSteps: 3, minSeconds: 20 }, practice: { minSteps: 3, minSeconds: 20 }, balance: { minSteps: 6, minSeconds: 15 }, seal: { minSteps: 6, minSeconds: 20 }, bulls: { minSteps: 3, minSeconds: 12 }, ultimate: { minSteps: 3, minSeconds: 10 } } };
+  perGame: { joker: { minSteps: 5, minSeconds: 12 }, bingo: { minSteps: 5, minSeconds: 12 }, arena: { minSteps: 3, minSeconds: 20 }, practice: { minSteps: 3, minSeconds: 20 }, balance: { minSteps: 6, minSeconds: 15 }, seal: { minSteps: 6, minSeconds: 20 }, bulls: { minSteps: 3, minSeconds: 12 }, ultimate: { minSteps: 3, minSeconds: 10 } } };
 
 /* 戰鬥常數（battle.js 讀取）。傷害 = 攻 × 威力% × 100 ÷ (100 + 防) × 浮動 */
 const BATTLE = { turnMs: 15000, critRate: 10, critMult: 1.5, variance: 8, dodgeBase: 5, dodgeSwing: 40, dodgeMax: 30,
