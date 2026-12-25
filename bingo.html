@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>賓果連線王</title>
+<link rel="stylesheet" href="common.css?v=23">
+<style>
+  .bg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 440px; margin: 8px auto; }
+  .bg-grid button, .bg-nums button { font: inherit; border: 3px solid #8a5a3b; border-radius: 12px; background: #fffaf0; color: #5a3825; }
+  .bg-grid button { aspect-ratio: 1; font-size: 24px; box-shadow: 0 4px 0 #8a5a3b; }
+  .bg-grid button.hit { background: #ffc94d; }
+  .bg-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .bg-nums button { min-height: 40px; font-size: 17px; }
+  .bg-nums button:disabled { opacity: .3; }
+  .bg-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.7; }
+  .bg-draws { height: 112px; overflow-y: auto; text-align: center; font-size: 20px; line-height: 28px; word-spacing: 10px; }
+</style>
+</head>
+<body class="lobby wide">
+<div class="btn-row back-row"><a class="btn" id="bgExit" href="index.html#bingo">回大廳</a></div>
+<div class="cols">
+  <div class="col-main card"><div class="bg-msg" id="bgInfo"></div><div class="bg-grid" id="bgGrid"></div><div class="bg-msg" id="bgMsg"></div></div>
+  <div class="col-side card">
+    <div class="bg-draws" id="bgDraws"></div>
+    <div id="bgFill"><div class="bg-nums" id="bgNums"></div>
+      <div class="btn-row"><button class="btn" id="bgRand">隨機</button><button class="btn" id="bgClear">清空</button><button class="btn coral" id="bgOk">完成</button></div></div>
+    <div id="bgList" class="bg-msg"></div>
+    <div class="btn-row"><button class="btn coral hidden" id="bgAgain">再玩一局</button></div>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="account.js"></script>
+<script src="bingo.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const q = new URLSearchParams(location.search), SOLO = q.has("solo"), R = BingoRules;
+let meta = null, round = 0, board = [], locked = false, order = [], startAt = 0, picks = {}, picksReady = SOLO, done = false, pickRef = null;
+const diff = () => (BINGO.levels[SOLO ? q.get("ai") : meta.diff] ? (SOLO ? q.get("ai") : meta.diff) : BINGO.default);
+const randSeed = () => Math.floor(Math.random() * 2147483646) + 1;
+const randomBoard = (seed) => R.shuffle(seed).slice(0, 25);
+const uidSeed = () => [...String(myId())].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, meta.seed);
+const myId = () => Net.me().id;
+
+function init() {
+  Store.get();
+  board = []; locked = done = false;
+  order = R.shuffle(SOLO ? randSeed() : meta.seed);
+  startAt = SOLO ? 0 : meta.startedAt + BINGO.fillSec * 1000;
+  $("#bgMsg").textContent = "";
+}
+function lock() {
+  if (locked || board.filter(Boolean).length !== 25 || !picksReady) return;
+  locked = true;
+  if (SOLO) startAt = Date.now(); else pickRef.child(myId()).set(round + ":" + R.encode(board));
+  draw();
+}
+const players = () => Object.entries(picks).map(([id, v]) => { const [r, t] = String(v).split(":"); return { id, b: Number(r) === round && R.decode(t) }; }).filter((p) => p.b);
+
+function reward(win, k, count) {
+  const d = diff(), t = SOLO ? BINGO.solo[d] : BINGO.multi[d], i = win ? 0 : 1;
+  const key = SOLO ? "" : "bingo_" + Net.code() + "_" + meta.startedAt;
+  if (key && localStorage.getItem(key)) return localStorage.getItem(key);
+  const r = grantGameReward({ game: "bingo", coins: t.coins[i], exp: t.exp[i],
+    playStats: { steps: k, seconds: (Date.now() - startAt) / 1000, result: win ? "win" : "lose", roomPlayers: count, startedAt: startAt, endedAt: startAt + k * BINGO.drawMs } });
+  const text = RewardText.text(r);
+  if (key) localStorage.setItem(key, text);
+  return text;
+}
+
+function draw() {
+  if (!SOLO && !meta) return;
+  const need = BINGO.levels[diff()].lines, now = Date.now();
+  let k = locked || (!SOLO && now >= startAt) ? Math.max(0, Math.floor((now - startAt) / BINGO.drawMs)) : 0;
+  if (!SOLO && picksReady && !locked && now >= startAt) { board = randomBoard(uidSeed()); lock(); return; }
+  const list = SOLO ? [] : players().map((p) => ({ ...p, k: R.finish(p.b, order, need) }));
+  const mine = locked ? R.finish(board, order, need) : 99;
+  const end = SOLO ? Math.min(mine, BINGO.solo[diff()].limit) : list.length ? Math.min(...list.map((p) => p.k)) : order.length;
+  const over = locked && k >= end;
+  k = Math.min(k, end);
+  const hit = new Set(order.slice(0, k));
+  $("#bgInfo").textContent = (SOLO ? "單人・限 " + BINGO.solo[diff()].limit + " 號" : "房號 " + Net.code()) + "・" + BINGO.levels[diff()].name + "・連 " + need + " 線獲勝（目前 " + (locked ? R.count(board, hit) : 0) + " 線）";
+  $("#bgGrid").innerHTML = Array.from({ length: 25 }, (_, i) => '<button data-i="' + i + '" class="' + (hit.has(board[i]) ? "hit" : "") + '">' + (board[i] || "") + "</button>").join("");
+  $("#bgFill").classList.toggle("hidden", locked);
+  $("#bgNums").innerHTML = Array.from({ length: BINGO.maxNum }, (_, i) => '<button data-n="' + (i + 1) + '"' + (board.includes(i + 1) ? " disabled" : "") + ">" + (i + 1) + "</button>").join("");
+  $("#bgOk").disabled = board.filter(Boolean).length !== 25 || !picksReady;
+  $("#bgDraws").textContent = order.slice(0, k).reverse().join(" ");
+  const names = SOLO ? [] : Net.players();
+  $("#bgList").textContent = list.map((p) => (names.find((n) => n.id === p.id) || { nick: "已離開" }).nick + "：" + R.count(p.b, hit) + " 線" + (over && p.k === end ? " 🏆" : "")).join("\n");
+  $("#bgAgain").classList.toggle("hidden", !(over && (SOLO || Net.isHost())));
+  if (over && !done) {
+    done = true;
+    const win = mine === end && (!SOLO || R.count(board, hit) >= need);
+    $("#bgMsg").textContent = (win ? "賓果！你贏了" : SOLO ? "號碼抽完了，沒有達標" : "這局結束，別人先連線了") + "\n" + reward(win, k, SOLO ? 1 : list.length);
+  } else if (!over) {
+    $("#bgMsg").textContent = !SOLO && now < startAt ? "填號倒數 " + Math.ceil((startAt - now) / 1000) + " 秒" + (locked ? "，等待開抽" : "（逾時自動隨機）") : !locked ? "點號碼依序填入，點格子可拿掉" : k ? "最新號碼：" + order[k - 1] : "準備開抽";
+  }
+}
+
+$("#bgNums").onclick = (e) => { const n = Number(e.target.dataset.n); if (!n || locked || board.includes(n)) return; for (let i = 0; i < 25; i++) if (!board[i]) { board[i] = n; break; } draw(); };
+$("#bgGrid").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined || locked) return; delete board[i]; draw(); };
+$("#bgRand").onclick = () => { board = randomBoard(randSeed()); draw(); };
+$("#bgClear").onclick = () => { board = []; draw(); };
+$("#bgOk").onclick = lock;
+$("#bgAgain").onclick = () => { if (SOLO) { init(); draw(); } else Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: randSeed() }); };
+
+async function join() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#bingo"; }, 1200); return; }
+  $("#bgExit").textContent = "離開房間";
+  $("#bgExit").onclick = async (e) => { e.preventDefault(); await Net.leave(); location.href = "index.html#bingo"; };
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  Net.onMeta((m) => {
+    if (!m) return; meta = m;
+    if (m.round && m.round !== round) {
+      round = m.round; init();
+      pickRef.once("value").then((s) => {
+        picks = s.val() || {}; picksReady = true;
+        const own = players().find((p) => p.id === myId()); if (own) { board = own.b; locked = true; }
+        draw();
+      });
+    }
+  });
+  pickRef.on("value", (s) => { picks = s.val() || {}; });
+}
+if (SOLO) { init(); draw(); } else join();
+setInterval(draw, 500);
+</script>
+</body>
+</html>

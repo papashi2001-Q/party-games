@@ -185,6 +185,7 @@ window.addEventListener("error", function (e) {
 <script src="scales.js"></script>
 <script src="seal.js"></script>
 <script src="bulls.js"></script>
+<script src="bingo.js"></script>
 <script src="ultimate.js"></script>
 <script>
 /* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
@@ -279,6 +280,7 @@ const LOBBY = [
   { id: "balance", tabs: ["solo", "multi"] },
   { id: "seal", tabs: ["solo", "multi"] },
   { id: "bulls", tabs: ["solo", "multi"] },
+  { id: "bingo", tabs: ["solo", "multi"] },
   { id: "ultimate", tabs: ["solo", "multi"] }
 ];
 const LOCKED = []; // 還沒開放的遊戲放這裡：[代號, 表情符號, 名稱]；電腦版下排每 4 張一排，最後一排只剩 1 張會自動置中
@@ -318,6 +320,14 @@ const GAME_INFO = {
       { title: "多人", head: ["名次", "金幣"], rows: [["第 1 名", "🪙" + SEAL.reward.multi.first + "，每多 1 人 +" + SEAL.reward.multi.perPlayer + "（8 人 🪙" + (SEAL.reward.multi.first + SEAL.reward.multi.perPlayer * 6) + "）"], ["前半", "🪙" + SEAL.reward.multi.upper], ["後半", "🪙" + SEAL.reward.multi.lower]] }
     ], notes: ["第 1 名再加 🍓 飼料 ×1", "地獄或 4 人以上多人的第 1 名有機會得進化碎片", "單人可選 2／3／5／7 位電腦；多人 " + SEAL.minPlayers + "～" + SEAL.maxPlayers + " 人"] })
   },
+  bingo: {
+    tag: "排好號碼盤，看誰先連線", key: ["🎱 5×5 號碼盤，號碼 1～50", "✍️ 自己填或隨機", "🏆 系統抽號，最快達成連線數獲勝"],
+    play: ["每人一張 5×5 號碼盤，從 1～50 選 25 個號碼，自己排或按隨機", "系統每 2 秒抽一號，中了自動標記；橫、直、斜都算一線", "簡單 1 線、普通 2 線、困難 3 線、地獄 5 線", "單人要在限定號數內達標；多人先達標者勝，同一號達標並列第 1", "多人有 30 秒填號，逾時自動隨機"],
+    reward: () => ({ tables: [
+      { title: "單人", head: ["難度", "過關", "未過"], rows: lv(BINGO.levels, (k, l) => [l.name + "・" + l.lines + " 線", "🪙" + BINGO.solo[k].coins[0], "🪙" + BINGO.solo[k].coins[1]]) },
+      { title: "多人", head: ["難度", "第 1 名", "其他"], rows: lv(BINGO.levels, (k, l) => [l.name, "🪙" + BINGO.multi[k].coins[0], "🪙" + BINGO.multi[k].coins[1]]) },
+    ], notes: ["經驗給出戰中的靈獸；受每日上限與連玩減半限制"] }),
+  },
   bulls: {
     tag: "猜出不重複的數字密碼", key: ["🔢 A＝數字與位置都對，B＝只有數字對", "⏱ 在次數內全部猜對就破解", "🍵 多人可選限時或不限時"],
     play: ["電腦（或房間）暗藏一組不重複的數字密碼，簡單 3 碼、普通與困難 4 碼、地獄 5 碼", "每次猜一組數字：A＝數字對、位置也對；B＝數字對、位置不對（密碼 1234 猜 1325 → 1A2B）", "在次數內猜出全部位置就破解；單人沒有時間限制；多人大家猜同一組密碼，可選「限時搶破」（比次數、再比時間）或「不限時」（只比次數，同次數並列，每步最多想 3 分鐘）", "數字鍵盤旁有記事板，可標記排除或確定有的數字"],
@@ -340,6 +350,8 @@ const cfg = {
   scales: { ai: "normal" },
   seal: { ai: SEAL.default, opp: SEAL.soloDefault },
   bulls: { ai: BULLS.default },
+  bingo: { ai: BINGO.default },
+  bingoRoom: { diff: BINGO.default },
   ultimate: { ai: ULT.default, opp: ULT.soloDefault },
   ultRoom: { diff: "normal" },
   bullsRoom: { mode: "race", diff: "normal" }, // 1A2B 多人：race = 限時搶破、relax = 不限時
@@ -391,13 +403,13 @@ function drawGame() {
       chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
     : id === "balance" ? chips("電腦難度", "scales", "ai", Object.entries(DIFFS))
     : id === "ultimate" ? chips("難度", "ultimate", "ai", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) + chips("電腦對手", "ultimate", "opp", ULT.soloOpp.map((n) => [n, n + " 位"]))
-    : id === "bulls" ? chips("難度", "bulls", "ai", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"]))
+    : id === "bingo" ? chips("難度", "bingo", "ai", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("難度", "bulls", "ai", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"]))
     : id === "seal" ? chips("電腦難度", "seal", "ai", Object.entries(DIFFS)) + chips("電腦對手", "seal", "opp", SEAL.soloOpp.map((n) => [n, n + " 位"]))
     : mineOpts("solo", soloModes);
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
   $("#btnSolo").classList.toggle("disabled", !!why);
-  $("#roomOpts").innerHTML = (id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>";
+  $("#roomOpts").innerHTML = (id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>";
 }
 
 $("#viewGame").addEventListener("click", (e) => {
@@ -419,6 +431,7 @@ $("#btnSolo").onclick = () => {
   }
   if (game.id === "balance") { location.href = "scales.html?solo=1&ai=" + cfg.scales.ai; return; }
   if (game.id === "ultimate") { location.href = "ultimate.html?solo=1&ai=" + cfg.ultimate.ai + "&opp=" + cfg.ultimate.opp; return; }
+  if (game.id === "bingo") { location.href = "bingo.html?solo=1&ai=" + cfg.bingo.ai; return; }
   if (game.id === "bulls") { location.href = "bulls.html?solo=1&ai=" + cfg.bulls.ai; return; }
   if (game.id === "seal") { location.href = "seal.html?solo=1&ai=" + cfg.seal.ai + "&opp=" + cfg.seal.opp; return; }
   const c = cfg.solo, q = new URLSearchParams({ solo: 1, mode: c.mode, diff: c.diff });
@@ -447,6 +460,7 @@ $("#btnCreate").onclick = () => guard(async () => {
   let meta = { game: "arena", mode: "duel", max: 2 };
   if (game.id === "balance") meta.game = "balance";
   if (game.id === "ultimate") meta = { game: "ultimate", mode: "bomb", diff: cfg.ultRoom.diff, max: ULT.maxPlayers };
+  if (game.id === "bingo") meta = { game: "bingo", mode: "draw", diff: cfg.bingoRoom.diff, max: BINGO.maxPlayers };
   if (game.id === "bulls") meta = { game: "bulls", mode: cfg.bullsRoom.mode, diff: cfg.bullsRoom.diff, max: BULLS.maxPlayers };
   if (game.id === "seal") meta = { game: "seal", mode: "party", max: SEAL.maxPlayers };
   if (game.id === "minesweeper") {
@@ -462,7 +476,7 @@ $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.valu
 $("#btnJoin").onclick = () => guard(async () => { await Net.joinRoom($("#joinCode").value); enterRoom(); });
 $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
   /* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
-const MODE_NAME = { bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
+const MODE_NAME = { draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
 const socialOpen = () => location.hash === "#social";
