@@ -13,7 +13,8 @@
   .jk-seat.from { border-color: #4f8f45; border-style: dashed; }
   .jk-cards { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; min-height: 100px; margin: 8px 0; }
   .jk-cards > * { font: inherit; width: 64px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 3px; border: 3px solid #8a5a3b; border-radius: 12px; background: #fffaf0; color: #5a3825; box-shadow: 0 4px 0 #8a5a3b; font-size: 12px; line-height: 1.25; text-align: center; }
-  .jk-cards i { font-style: normal; font-size: 32px; }
+  .jk-cards i { font-style: normal; font-size: 32px; line-height: 1.2; }
+  .jk-cards i img { width: 48px; height: 48px; object-fit: contain; display: block; }
   .jk-cards button { background: #7cc4ee; font-size: 26px; cursor: pointer; }
   .jk-cards button:disabled { opacity: .6; cursor: default; }
   .jk-cards .ghost { background: #e5d6fb; }
@@ -104,7 +105,7 @@ function reward(s) {
 }
 // 內容沒變就不重畫，避免點擊時按鈕剛好被換掉
 const put = (id, v) => { if (html[id] !== v) $("#" + id).innerHTML = html[id] = v; };
-const card = (c) => '<span class="' + (c === R.GHOST ? "ghost" : "") + '"><i>' + face(c).emoji + "</i>" + face(c).name + "</span>";
+const card = (c) => '<span class="' + (c === R.GHOST ? "ghost" : "") + '"><i>' + UI.imgTag("assets/joker/card_" + (c === R.GHOST ? "ghost" : face(c).id) + ".png", face(c).emoji, face(c).name) + "</i>" + face(c).name + "</span>";
 function draw() {
   if (!ready || !roster.length) return;
   const s = state(), now = Date.now(), turnId = roster[s.turn], from = s.end ? -1 : R.next(s, s.turn), mine = !s.end && s.me === s.turn;
@@ -121,7 +122,7 @@ function draw() {
   }
   put("info", esc((SOLO ? "單人" : "房號 " + Net.code()) + "・湊對丟牌，別抱著鬼牌到最後"));
   put("players", roster.map((id, i) => '<div class="jk-seat' + (!s.end && i === s.turn ? " turn" : i === from ? " from" : "") + '">' + esc(nick(id)) + "<br>" +
-    (s.hands[i].length ? "🂠 " + s.hands[i].length + " 張" : "✅ 第 " + (s.out.indexOf(i) + 1) + " 個") + "</div>").join(""));
+    (s.hands[i].length ? "🎴 " + s.hands[i].length + " 張" : "✅ 第 " + (s.out.indexOf(i) + 1) + " 個") + "</div>").join(""));
   put("target", mine ? s.hands[from].map((_, k) => '<button data-k="' + k + '" aria-label="抽第 ' + (k + 1) + ' 張">❓</button>').join("") : "");
   put("mine", s.me >= 0 && s.hands[s.me].length ? s.hands[s.me].map(card).join("") : "<span>✅</span>");
   put("log", esc(s.log.slice().reverse().map((e) => nick(roster[e.by]) + " 抽了 " + nick(roster[e.from]) +
