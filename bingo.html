@@ -85,7 +85,7 @@ function reward(win, k, count) {
   const d = diff(), t = SOLO ? BINGO.solo[d] : BINGO.multi[d], i = win ? 0 : 1;
   const key = SOLO ? "" : "bingo_" + Net.code() + "_" + meta.startedAt;
   if (key && localStorage.getItem(key)) return localStorage.getItem(key);
-  const r = grantGameReward({ game: "bingo", coins: t.coins[i], exp: t.exp[i],
+  const r = grantGameReward({ game: "bingo", noBook: d !== "hard" && d !== "hell", coins: t.coins[i], exp: t.exp[i],
     playStats: { steps: k, seconds: (Date.now() - startAt) / 1000, result: win ? "win" : "lose", roomPlayers: count, startedAt: startAt, endedAt: startAt + k * BINGO.drawMs } });
   const text = RewardText.text(r);
   if (key) localStorage.setItem(key, text);

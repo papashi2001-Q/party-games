@@ -326,7 +326,7 @@ const GAME_INFO = {
     reward: () => ({ tables: [
       { title: "單人", head: ["難度", "贏電腦", "輸"], rows: lv(BINGO.levels, (k, l) => [l.name + "・" + l.lines + " 線", "🪙" + BINGO.solo[k].coins[0], "🪙" + BINGO.solo[k].coins[1]]) },
       { title: "多人", head: ["難度", "第 1 名", "其他"], rows: lv(BINGO.levels, (k, l) => [l.name, "🪙" + BINGO.multi[k].coins[0], "🪙" + BINGO.multi[k].coins[1]]) },
-    ], notes: ["經驗給出戰中的靈獸；受每日上限與連玩減半限制"] }),
+    ], notes: ["經驗給出戰中的靈獸；受每日上限與連玩減半限制", "只有困難、地獄獲勝才有機會掉技能書"] }),
   },
   bulls: {
     tag: "猜出不重複的數字密碼", key: ["🔢 A＝數字與位置都對，B＝只有數字對", "⏱ 在次數內全部猜對就破解", "🍵 多人可選限時或不限時"],

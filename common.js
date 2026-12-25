@@ -236,7 +236,7 @@ const Economy = (() => {
               if (q > 0) give(k, q);
             }
           }
-          if (ps.result === "win" && ev.factor === 1 && Math.random() < th.bookDropChance) give(pickOne(BOOK_IDS), 1); // 贏了有機會掉初階書
+          if (!o.noBook && ps.result === "win" && ev.factor === 1 && Math.random() < th.bookDropChance) give(pickOne(BOOK_IDS), 1); // 贏了有機會掉初階書
         }
         c = Math.min(c, Math.max(0, th.dailyCoins[mode] - d.limits.coinsToday)); // 每日金幣上限
         d.limits.coinsToday += c; d.wallet.coins += c; d.wallet.totalEarned += c;
