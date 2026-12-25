@@ -188,6 +188,7 @@ window.addEventListener("error", function (e) {
 <script src="bingo.js"></script>
 <script src="gomoku.js"></script>
 <script src="reversi.js"></script>
+<script src="liardice.js"></script>
 <script src="ultimate.js"></script>
 <script>
 /* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
@@ -285,7 +286,8 @@ const LOBBY = [
   { id: "bingo", tabs: ["solo", "multi"] },
   { id: "ultimate", tabs: ["solo", "multi"] },
   { id: "gomoku", tabs: ["solo", "multi"] },
-  { id: "reversi", tabs: ["solo", "multi"] }
+  { id: "reversi", tabs: ["solo", "multi"] },
+  { id: "liardice", tabs: ["solo", "multi"] }
 ];
 const LOCKED = []; // 還沒開放的遊戲放這裡：[代號, 表情符號, 名稱]；電腦版下排每 4 張一排，最後一排只剩 1 張會自動置中
 const TAB_NAME = { solo: "🧍 單人", multi: "👥 多人" };
@@ -311,6 +313,14 @@ const GAME_INFO = {
       { title: "單人", head: ["難度", "勝", "敗", "和"], rows: lv(REVERSI.levels, (k, l) => [l.name, ...[0, 1, 2].map((i) => "🪙" + REVERSI.solo[k].coins[i])]) },
       { title: "雙人", head: ["勝", "敗", "和"], rows: [REVERSI.multi.coins.map((c) => "🪙" + c)] },
     ], notes: ["經驗給出戰中的靈獸；敗或和且親自下不到 3 手沒有獎勵", "技能書：單人僅困難以上，雙人獲勝皆有機會", RULE_NOTE] })
+  },
+  liardice: {
+    tag: "喊大話，抓吹牛", key: ["🎲 每人 5 顆暗骰", "📣 加喊或抓", "❤️ 3 條命，活到最後獲勝"],
+    play: ["每手每人擲 5 顆骰，只看得到自己的", "輪流喊「場上至少幾個某點數」，只能加大：數量更多，或同數量點數更大", "1 點是萬用點，可當任何點數；不能直接喊 1", "覺得上一位吹牛就喊「抓」：開骰後數量足夠，抓的人扣 1 命；不夠則喊的人扣 1 命", "3 條命扣完出局，最後存活者獲勝；多人每手 30 秒，逾時或離線 8 秒由系統代出"],
+    reward: () => ({ tables: [
+      { title: "單人", head: ["難度", "勝", "敗"], rows: lv(LIARDICE.levels, (k, l) => [l.name, "🪙" + LIARDICE.solo[k].coins[0], "🪙" + LIARDICE.solo[k].coins[1]]) },
+      { title: "多人", head: ["第 1 名", "第 2 名", "其他"], rows: [LIARDICE.multi.coins.map((c) => "🪙" + c)] },
+    ], notes: ["單人每多 1 位電腦，勝利獎勵 +15%", "第 2 名獎勵限 3 人以上；多人親自出手不到一半沒有獎勵", "技能書：單人僅困難以上，多人獲勝皆有機會", RULE_NOTE] })
   },
   practice: {
     tag: "用你的靈獸 1 對 1 打贏電腦", key: ["🎲 選難度與對手神獸", "⚔️ 輪流出招", "❤️ 把對手生命打到 0"],
@@ -368,6 +378,7 @@ const GAME_INFO = {
 const cfg = {
   gomoku: { ai: GOMOKU.default },
   reversi: { ai: REVERSI.default },
+  liardice: { ai: LIARDICE.default, opp: LIARDICE.soloDefault },
   practice: { ai: PRACTICE.default, foe: "" },
   scales: { ai: "normal" },
   seal: { ai: SEAL.default, opp: SEAL.soloDefault },
@@ -425,6 +436,7 @@ function drawGame() {
       chips("對手神獸", "practice", "foe", [["", "🎲 隨機"]].concat(BEASTS.map((b) => [b.id, b.emoji + " " + b.name])))
     : id === "balance" ? chips("電腦難度", "scales", "ai", Object.entries(DIFFS))
     : id === "ultimate" ? chips("難度", "ultimate", "ai", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) + chips("電腦對手", "ultimate", "opp", ULT.soloOpp.map((n) => [n, n + " 位"]))
+    : id === "liardice" ? chips("電腦難度", "liardice", "ai", Object.entries(LIARDICE.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name])) + chips("電腦對手", "liardice", "opp", LIARDICE.soloOpp.map((n) => [n, n + " 位"]))
     : id === "reversi" ? chips("電腦難度", "reversi", "ai", Object.entries(REVERSI.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name]))
     : id === "gomoku" ? chips("電腦難度", "gomoku", "ai", Object.entries(GOMOKU.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name]))
     : id === "bingo" ? chips("難度", "bingo", "ai", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("難度", "bulls", "ai", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"]))
@@ -433,7 +445,7 @@ function drawGame() {
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
   $("#btnSolo").classList.toggle("disabled", !!why);
-  $("#roomOpts").innerHTML = (id === "gomoku" || id === "reversi" ? "" : id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("模式", "bingoRoom", "mode", [["turn", "🙋 輪流喊號"], ["draw", "🎱 系統抽號"]]) + chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>";
+  $("#roomOpts").innerHTML = (id === "gomoku" || id === "reversi" || id === "liardice" ? "" : id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("模式", "bingoRoom", "mode", [["turn", "🙋 輪流喊號"], ["draw", "🎱 系統抽號"]]) + chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>";
 }
 
 $("#viewGame").addEventListener("click", (e) => {
@@ -455,6 +467,7 @@ $("#btnSolo").onclick = () => {
   }
   if (game.id === "balance") { location.href = "scales.html?solo=1&ai=" + cfg.scales.ai; return; }
   if (game.id === "ultimate") { location.href = "ultimate.html?solo=1&ai=" + cfg.ultimate.ai + "&opp=" + cfg.ultimate.opp; return; }
+  if (game.id === "liardice") { location.href = "liardice.html?solo=1&ai=" + cfg.liardice.ai + "&opp=" + cfg.liardice.opp; return; }
   if (game.id === "reversi") { location.href = "reversi.html?solo=1&ai=" + cfg.reversi.ai; return; }
   if (game.id === "gomoku") { location.href = "gomoku.html?solo=1&ai=" + cfg.gomoku.ai; return; }
   if (game.id === "bingo") { location.href = "bingo.html?solo=1&ai=" + cfg.bingo.ai; return; }
@@ -486,6 +499,7 @@ $("#btnCreate").onclick = () => guard(async () => {
   let meta = { game: "arena", mode: "duel", max: 2 };
   if (game.id === "balance") meta.game = "balance";
   if (game.id === "ultimate") meta = { game: "ultimate", mode: "bomb", diff: cfg.ultRoom.diff, max: ULT.maxPlayers };
+  if (game.id === "liardice") meta = { game: "liardice", mode: "bluff", max: LIARDICE.maxPlayers };
   if (game.id === "reversi") meta = { game: "reversi", mode: "versus", max: REVERSI.maxPlayers };
   if (game.id === "gomoku") meta = { game: "gomoku", mode: "versus", max: GOMOKU.maxPlayers };
   if (game.id === "bingo") meta = { game: "bingo", mode: cfg.bingoRoom.mode, diff: cfg.bingoRoom.diff, max: BINGO.maxPlayers };
@@ -504,7 +518,7 @@ $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.valu
 $("#btnJoin").onclick = () => guard(async () => { await Net.joinRoom($("#joinCode").value); enterRoom(); });
 $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
   /* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
-const MODE_NAME = { versus: "⚫ 黑白對弈", turn: "🙋 輪流喊號", draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
+const MODE_NAME = { bluff: "🎲 吹牛對決", versus: "⚫ 黑白對弈", turn: "🙋 輪流喊號", draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
 const socialOpen = () => location.hash === "#social";
@@ -592,7 +606,7 @@ $("#btnStart").onclick = () => {
   guard(async () => {
     const m = Net.meta(), list = Net.players();
     if (m.game === "arena") await Net.resetDuel();
-    const extra = (m.game === "seal" || m.game === "ultimate" || m.game === "gomoku" || m.game === "reversi") ? { roster: list.filter((p) => p.online).slice(0, 8).map((p) => p.id).join(",") } : {}; // 印章賽、終極密碼：開局時在線的人 = 本局名單（最多 8 人）
+    const extra = (m.game === "seal" || m.game === "ultimate" || m.game === "gomoku" || m.game === "reversi" || m.game === "liardice") ? { roster: list.filter((p) => p.online).slice(0, 8).map((p) => p.id).join(",") } : {}; // 印章賽、終極密碼：開局時在線的人 = 本局名單（最多 8 人）
     await Net.setMeta(Object.assign({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) + 1 }, extra));
   });
 };
