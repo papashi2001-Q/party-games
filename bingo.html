@@ -6,29 +6,38 @@
 <title>賓果連線王</title>
 <link rel="stylesheet" href="common.css?v=23">
 <style>
-  .bg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 440px; margin: 8px auto; }
-  .bg-grid button, .bg-nums button { font: inherit; border: 3px solid #8a5a3b; border-radius: 12px; background: #fffaf0; color: #5a3825; }
-  .bg-grid button { aspect-ratio: 1; font-size: 24px; box-shadow: 0 4px 0 #8a5a3b; }
+  .bg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 420px; margin: 12px auto 16px; }
+  .bg-grid button, .bg-nums button { font: inherit; aspect-ratio: 1; border: 3px solid #8a5a3b; border-radius: 14px; background: #fffaf0; color: #5a3825; box-shadow: 0 4px 0 #8a5a3b; padding: 0; }
+  .bg-grid button { font-size: 26px; }
   .bg-grid button.hit { background: #ffc94d; }
-  .bg-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-  .bg-nums button { min-height: 40px; font-size: 17px; }
+  .bg-grid.my-turn button:not(.hit) { border-color: #e0665a; cursor: pointer; }
+  .bg-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 300px; margin: 0 auto 16px; }
+  .bg-nums button { font-size: 18px; }
   .bg-nums button:disabled { opacity: .3; }
-  .bg-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.7; }
-  .bg-draws { height: 112px; overflow-y: auto; text-align: center; font-size: 20px; line-height: 28px; word-spacing: 10px; }
+  .bg-msg { text-align: center; white-space: pre-line; font-size: 16px; line-height: 1.7; margin: 6px 0; }
+  .bg-draws { height: 184px; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; }
+  .bg-draws span { width: 40px; line-height: 40px; text-align: center; border-radius: 50%; background: #ffe9b0; font-size: 17px; }
+  .bg-draws span:first-child { background: #ffc94d; }
 </style>
 </head>
 <body class="lobby wide">
-<div class="btn-row back-row"><a class="btn" id="bgExit" href="index.html#bingo">回大廳</a></div>
-<div class="cols">
-  <div class="col-main card"><div class="bg-msg" id="bgInfo"></div><div class="bg-grid" id="bgGrid"></div><div class="bg-msg" id="bgMsg"></div></div>
-  <div class="col-side card">
-    <div class="bg-draws" id="bgDraws"></div>
-    <div id="bgFill"><div class="bg-nums" id="bgNums"></div>
-      <div class="btn-row"><button class="btn" id="bgRand">隨機</button><button class="btn" id="bgClear">清空</button><button class="btn coral" id="bgOk">完成</button></div></div>
-    <div id="bgList" class="bg-msg"></div>
-    <div class="btn-row"><button class="btn coral hidden" id="bgAgain">再玩一局</button></div>
+<main class="app">
+  <div id="topbar"></div>
+  <div class="btn-row back-row"><a class="btn" id="bgExit" href="index.html#bingo">回大廳</a></div>
+  <div class="cols">
+    <div class="col-main"><div class="pbox">
+      <h2 style="text-align:center">🎱 賓果連線王</h2>
+      <div class="bg-msg" id="bgInfo"></div><div class="bg-grid" id="bgGrid"></div><div class="bg-msg" id="bgMsg"></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="bgAgain">再玩一局</button></div>
+    </div></div>
+    <div class="col-side">
+      <div class="pbox" id="bgFill"><h3>填號碼（依序點）</h3><div class="bg-nums" id="bgNums"></div>
+        <div class="btn-row" style="justify-content:center"><button class="btn" id="bgRand">隨機</button><button class="btn" id="bgClear">清空</button><button class="btn coral" id="bgOk">完成</button></div></div>
+      <div class="pbox" id="bgRec"><h3>號碼紀錄（最新在前）</h3><div class="bg-draws" id="bgDraws"></div></div>
+      <div class="pbox" id="bgRank"><h3>連線進度</h3><div class="bg-msg" id="bgList"></div></div>
+    </div>
   </div>
-</div>
+</main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -38,9 +47,12 @@
 <script src="account.js"></script>
 <script src="bingo.js"></script>
 <script>
-const $ = (s) => document.querySelector(s);
+const $ = UI.$;
+UI.mountTopbar($("#topbar"));
 const q = new URLSearchParams(location.search), SOLO = q.has("solo"), R = BingoRules;
 let meta = null, round = 0, board = [], locked = false, order = [], startAt = 0, picks = {}, picksReady = SOLO, done = false, pickRef = null;
+let cpu = [], calls = [], mine = "", turnAt = 0, seenSeq = -1;
+const isTurn = () => SOLO || meta.mode === "turn";
 const diff = () => (BINGO.levels[SOLO ? q.get("ai") : meta.diff] ? (SOLO ? q.get("ai") : meta.diff) : BINGO.default);
 const randSeed = () => Math.floor(Math.random() * 2147483646) + 1;
 const randomBoard = (seed) => R.shuffle(seed).slice(0, 25);
@@ -49,7 +61,7 @@ const myId = () => Net.me().id;
 
 function init() {
   Store.get();
-  board = []; locked = done = false;
+  board = []; locked = done = false; calls = []; mine = ""; seenSeq = -1; cpu = randomBoard(randSeed());
   order = R.shuffle(SOLO ? randSeed() : meta.seed);
   startAt = SOLO ? 0 : meta.startedAt + BINGO.fillSec * 1000;
   $("#bgMsg").textContent = "";
@@ -57,10 +69,17 @@ function init() {
 function lock() {
   if (locked || board.filter(Boolean).length !== 25 || !picksReady) return;
   locked = true;
-  if (SOLO) startAt = Date.now(); else pickRef.child(myId()).set(round + ":" + R.encode(board));
+  if (SOLO) startAt = turnAt = Date.now(); else save();
   draw();
 }
-const players = () => Object.entries(picks).map(([id, v]) => { const [r, t] = String(v).split(":"); return { id, b: Number(r) === round && R.decode(t) }; }).filter((p) => p.b);
+const save = () => pickRef.child(myId()).set(round + ":" + R.encode(board) + "|" + mine);
+const players = () => Object.entries(picks).map(([id, v]) => { const [r, t = ""] = String(v).split(":"), [b, c = ""] = t.split("|"); return { id, c, b: Number(r) === round && R.decode(b) }; }).filter((p) => p.b).sort((x, y) => (x.id < y.id ? -1 : 1));
+const nick = (id) => (Net.players().find((n) => n.id === id) || { nick: "已離開" }).nick;
+function call(n) { // 喊一個號碼
+  if (calls.includes(n)) return;
+  if (SOLO) calls.push(n); else { mine += R.abc[calls.length] + R.abc[n]; picks[myId()] = round + ":" + R.encode(board) + "|" + mine; save(); }
+  turnAt = Date.now(); draw();
+}
 
 function reward(win, k, count) {
   const d = diff(), t = SOLO ? BINGO.solo[d] : BINGO.multi[d], i = win ? 0 : 1;
@@ -75,35 +94,56 @@ function reward(win, k, count) {
 
 function draw() {
   if (!SOLO && !meta) return;
-  const need = BINGO.levels[diff()].lines, now = Date.now();
-  let k = locked || (!SOLO && now >= startAt) ? Math.max(0, Math.floor((now - startAt) / BINGO.drawMs)) : 0;
-  if (!SOLO && picksReady && !locked && now >= startAt) { board = randomBoard(uidSeed()); lock(); return; }
-  const list = SOLO ? [] : players().map((p) => ({ ...p, k: R.finish(p.b, order, need) }));
-  const mine = locked ? R.finish(board, order, need) : 99;
-  const end = SOLO ? Math.min(mine, BINGO.solo[diff()].limit) : list.length ? Math.min(...list.map((p) => p.k)) : order.length;
-  const over = locked && k >= end;
-  k = Math.min(k, end);
-  const hit = new Set(order.slice(0, k));
-  $("#bgInfo").textContent = (SOLO ? "單人・限 " + BINGO.solo[diff()].limit + " 號" : "房號 " + Net.code()) + "・" + BINGO.levels[diff()].name + "・連 " + need + " 線獲勝（目前 " + (locked ? R.count(board, hit) : 0) + " 線）";
+  const need = BINGO.levels[diff()].lines, now = Date.now(), started = SOLO ? locked : now >= startAt;
+  if (!SOLO && picksReady && !locked && started && !players().some((p) => p.c)) { board = randomBoard(uidSeed()); lock(); return; }
+  const list = SOLO ? [] : players();
+  const seq0 = !started ? [] : SOLO ? calls : isTurn() ? R.merge(list) : order.slice(0, Math.max(0, Math.floor((now - startAt) / BINGO.drawMs)));
+  const boards = SOLO ? (locked ? [board, cpu] : []) : list.map((p) => p.b);
+  // 有人達標的那一號就結束
+  const ends = boards.length ? Math.min(...boards.map((x) => { const k = R.finish(x, seq0, need); return R.count(x, new Set(seq0.slice(0, k))) >= need ? k : 99; })) : 99;
+  const seq = seq0.slice(0, ends), hit = new Set(seq), over = ends <= seq0.length;
+  if (!SOLO) calls = seq;
+  const meIn = locked && (SOLO || list.some((p) => p.id === myId()));
+  let turn = null;
+  if (isTurn() && started && !over && boards.length) {
+    if (seq.length !== seenSeq) { seenSeq = seq.length; turnAt = now; }
+    if (SOLO) { turn = seq.length % 2 ? "cpu" : "me"; if (turn === "cpu" && now - turnAt > 1200) { call(R.pick(cpu, hit, BINGO.levels[diff()].smart)); return; } }
+    else {
+      turn = list[seq.length % list.length].id;
+      const online = Net.players().filter((p) => p.online).map((p) => p.id);
+      // 離線 5 秒或超過 20 秒沒喊，由第一位在線玩家代喊
+      const proxy = list.find((p) => online.includes(p.id) && p.id !== turn) || list.find((p) => online.includes(p.id));
+      if (proxy && proxy.id === myId() && now - turnAt > (online.includes(turn) ? BINGO.idleSec : 5) * 1000) { call(R.pick(list.find((p) => p.id === turn).b, hit, 0)); return; }
+    }
+  }
+  const myTurn = turn && meIn && (turn === "me" || turn === (SOLO ? "me" : myId()));
+  $("#bgInfo").textContent = (SOLO ? "單人 vs 電腦" : "房號 " + Net.code() + "・" + (isTurn() ? "輪流喊號" : "系統抽號")) + "・" + BINGO.levels[diff()].name + "・連 " + need + " 線獲勝（目前 " + (meIn ? R.count(board, hit) : 0) + " 線）";
+  $("#bgGrid").classList.toggle("my-turn", !!myTurn);
   $("#bgGrid").innerHTML = Array.from({ length: 25 }, (_, i) => '<button data-i="' + i + '" class="' + (hit.has(board[i]) ? "hit" : "") + '">' + (board[i] || "") + "</button>").join("");
   $("#bgFill").classList.toggle("hidden", locked);
+  $("#bgRec").classList.toggle("hidden", !locked);
+  $("#bgRank").classList.toggle("hidden", !locked);
   $("#bgNums").innerHTML = Array.from({ length: BINGO.maxNum }, (_, i) => '<button data-n="' + (i + 1) + '"' + (board.includes(i + 1) ? " disabled" : "") + ">" + (i + 1) + "</button>").join("");
   $("#bgOk").disabled = board.filter(Boolean).length !== 25 || !picksReady;
-  $("#bgDraws").textContent = order.slice(0, k).reverse().join(" ");
-  const names = SOLO ? [] : Net.players();
-  $("#bgList").textContent = list.map((p) => (names.find((n) => n.id === p.id) || { nick: "已離開" }).nick + "：" + R.count(p.b, hit) + " 線" + (over && p.k === end ? " 🏆" : "")).join("\n");
+  $("#bgDraws").innerHTML = seq.slice().reverse().map((n) => "<span>" + n + "</span>").join("");
+  $("#bgList").textContent = SOLO ? "你：" + R.count(board, hit) + " 線\n電腦：" + R.count(cpu, hit) + " 線" : list.map((p) => nick(p.id) + "：" + R.count(p.b, hit) + " 線" + (over && R.count(p.b, hit) >= need ? " 🏆" : p.id === turn ? " ⬅" : "")).join("\n");
   $("#bgAgain").classList.toggle("hidden", !(over && (SOLO || Net.isHost())));
-  if (over && !done) {
+  if (over) {
+    if (done) return;
     done = true;
-    const win = mine === end && (!SOLO || R.count(board, hit) >= need);
-    $("#bgMsg").textContent = (win ? "賓果！你贏了" : SOLO ? "號碼抽完了，沒有達標" : "這局結束，別人先連線了") + "\n" + reward(win, k, SOLO ? 1 : list.length);
-  } else if (!over) {
-    $("#bgMsg").textContent = !SOLO && now < startAt ? "填號倒數 " + Math.ceil((startAt - now) / 1000) + " 秒" + (locked ? "，等待開抽" : "（逾時自動隨機）") : !locked ? "點號碼依序填入，點格子可拿掉" : k ? "最新號碼：" + order[k - 1] : "準備開抽";
+    const win = meIn && R.count(board, hit) >= need;
+    // 輪流模式：自己親自喊不到一半（中途離席）不給獎勵
+    const turns = SOLO || !isTurn() ? 0 : seq.filter((_, i) => list[i % list.length].id === myId()).length;
+    $("#bgMsg").textContent = (win ? "賓果！你贏了" : SOLO ? "電腦先連線了" : "這局結束，別人先連線了") + "\n" + (!meIn ? "本局觀戰，沒有獎勵" : mine.length / 2 < turns * 0.5 ? "中途離席太久，沒有獎勵" : reward(win, seq.length, SOLO ? 1 : list.length));
+  } else {
+    $("#bgMsg").textContent = !SOLO && !started ? "填號倒數 " + Math.ceil((startAt - now) / 1000) + " 秒" + (locked ? "，等待開始" : "（逾時自動隨機）")
+      : !locked ? "點號碼依序填入，點格子可拿掉" : isTurn() ? (myTurn ? "輪到你！點自己盤上的一個號碼" : "等待 " + (SOLO ? "電腦" : nick(turn)) + " 喊號") + (seq.length ? "\n上一號：" + seq[seq.length - 1] : "")
+      : seq.length ? "最新號碼：" + seq[seq.length - 1] : "準備開抽";
   }
 }
 
 $("#bgNums").onclick = (e) => { const n = Number(e.target.dataset.n); if (!n || locked || board.includes(n)) return; for (let i = 0; i < 25; i++) if (!board[i]) { board[i] = n; break; } draw(); };
-$("#bgGrid").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined || locked) return; delete board[i]; draw(); };
+$("#bgGrid").onclick = (e) => { const i = e.target.dataset.i; if (i === undefined) return; if (!locked) { delete board[i]; draw(); } else if ($("#bgGrid").classList.contains("my-turn")) call(board[i]); };
 $("#bgRand").onclick = () => { board = randomBoard(randSeed()); draw(); };
 $("#bgClear").onclick = () => { board = []; draw(); };
 $("#bgOk").onclick = lock;
@@ -121,7 +161,7 @@ async function join() {
       round = m.round; init();
       pickRef.once("value").then((s) => {
         picks = s.val() || {}; picksReady = true;
-        const own = players().find((p) => p.id === myId()); if (own) { board = own.b; locked = true; }
+        const own = players().find((p) => p.id === myId()); if (own) { board = own.b; mine = own.c; locked = true; }
         draw();
       });
     }
