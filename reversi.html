@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>黑白棋</title>
+<link rel="stylesheet" href="common.css?v=23">
+<style>
+  .gm-board { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; max-width: 520px; margin: 10px auto; padding: 6px; background: #8a5a3b; border-radius: 16px; box-shadow: 0 6px 0 #5a3825; }
+  .gm-board button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; background: #9fd58a; }
+  .gm-board button::after { content: ""; position: absolute; inset: 10%; border-radius: 50%; }
+  .gm-board .p1::after { background: #4a342a; box-shadow: inset 0 3px 0 #7a5c4c, 0 2px 0 #2d1d15; }
+  .gm-board .p2::after { background: #fffaf0; border: 2px solid #8a5a3b; box-shadow: 0 2px 0 #8a5a3b; }
+  .gm-board .can::after { inset: 37%; background: #4f8f45; }
+  .gm-board .last::after { outline: 3px solid #e0665a; }
+  .gm-msg { text-align: center; white-space: pre-line; font-size: 18px; line-height: 1.7; margin: 8px 0; }
+</style>
+</head>
+<body class="lobby wide">
+<main class="app">
+  <div id="topbar"></div>
+  <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#reversi">回大廳</a></div>
+  <div class="cols">
+    <div class="col-main"><div class="pbox"><div class="gm-msg" id="info"></div><div class="gm-board" id="board"></div></div></div>
+    <div class="col-side"><div class="pbox"><div class="gm-msg" id="msg"></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn" id="resign">認輸</button><button class="btn coral hidden" id="again">再玩一局</button></div>
+    </div></div>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="account.js"></script>
+<script src="reversi.js"></script>
+<script>
+const $ = UI.$, G = REVERSI, R = ReversiRules;
+UI.mountTopbar($("#topbar"));
+const q = new URLSearchParams(location.search), SOLO = q.has("solo");
+const lv = G.levels[q.get("ai")] ? q.get("ai") : G.default;
+let meta = null, round = 0, picks = {}, ready = SOLO, ids = ["me", "cpu"], moves = [], flag = "", done = false, startAt = 0, seen = "", seenAt = 0, offAt = 0, pickRef = null, game = 0, busy = false;
+const myId = () => (SOLO ? "me" : Net.me().id);
+const nick = (id) => (SOLO ? (id === "me" ? "你" : "電腦") : (Net.players().find((p) => p.id === id) || { nick: "對手" }).nick);
+// pick 格式：回合:我下的棋（每手 2 字）|旗標（r 認輸、w 宣告對手超時或離線）
+const parse = (id) => { const [r, t = ""] = String(picks[id] || "").split(":"), [m = "", f = ""] = t.split("|"); return Number(r) === round ? { m: R.decode(m), f } : { m: [], f: "" }; };
+function reset() { moves = []; flag = ""; done = false; seen = ""; offAt = 0; $("#msg").textContent = ""; }
+function send(list, f) {
+  const text = round + ":" + list.map(R.encode).join("") + (f ? "|" + f : "");
+  picks[myId()] = text; pickRef.child(myId()).set(text);
+}
+function state() {
+  const seats = SOLO && game % 2 ? ["cpu", "me"] : ids;
+  let b = R.start(), t = 0, end = null, passed = "";
+  const own = SOLO ? null : seats.map((id) => parse(id).m), used = [0, 0], order = [];
+  for (let n = 0; ;) {
+    if (!R.moves(b, t + 1).length) {
+      if (!R.moves(b, 2 - t).length) break;
+      passed = seats[t]; t = 1 - t;
+    }
+    const i = SOLO ? moves[n] : own[t][used[t]], f = i >= 0 && i < 64 ? R.flips(b, i, t + 1) : [];
+    if (!f.length) break;
+    b = R.apply(b, { i, f }, t + 1); order.push(i); used[t]++; n++; t = 1 - t; passed = "";
+  }
+  const count = [1, 2].map((c) => b.filter((v) => v === c).length);
+  if (!R.moves(b, 1).length && !R.moves(b, 2).length) end = { win: count[0] === count[1] ? null : seats[count[0] > count[1] ? 0 : 1] };
+  if (!end) seats.forEach((id, k) => { const f = SOLO ? (id === "me" ? flag : "") : parse(id).f; if (f && !end) end = { win: f === "w" ? id : seats[1 - k], why: f === "w" ? "對手超時或離線" : nick(id) + " 認輸" }; });
+  return { seats, b, order, end, turn: seats[t], color: t + 1, used, count, passed };
+}
+function play(i) {
+  const s = state();
+  if (s.end || !R.flips(s.b, i, s.color).length || !ready) return;
+  if (SOLO) moves.push(i); else send(parse(myId()).m.concat(i), "");
+  draw();
+}
+function reward(s) {
+  const k = !s.end.win ? 2 : s.end.win === myId() ? 0 : 1, t = SOLO ? G.solo[lv] : G.multi;
+  const key = SOLO ? "" : "reversi_" + Net.code() + "_" + meta.startedAt;
+  if (key && localStorage.getItem(key)) return localStorage.getItem(key);
+  const mine = s.used[s.seats.indexOf(myId())];
+  if (k && mine < 3) return "親自下不到 3 手，沒有獎勵";
+  const r = grantGameReward({ game: "reversi", noBook: SOLO && lv !== "hard" && lv !== "hell", coins: t.coins[k], exp: t.exp[k],
+    playStats: { steps: s.order.length, seconds: (Date.now() - startAt) / 1000, result: k ? "lose" : "win", roomPlayers: SOLO ? 1 : 2, startedAt: startAt, endedAt: Date.now() } });
+  const text = RewardText.text(r);
+  if (key) localStorage.setItem(key, text);
+  return text;
+}
+function draw() {
+  if (!SOLO && (!meta || !ready)) return;
+  const s = state(), me = myId(), playing = s.seats.includes(me), mine = !s.end && playing && s.turn === me, now = Date.now();
+  if (s.order.length + "/" + round !== seen) { seen = s.order.length + "/" + round; seenAt = now; }
+  if (SOLO && !s.end && s.turn === "cpu" && !busy) {
+    busy = true; const g = game;
+    setTimeout(() => { busy = false; if (g === game && !flag) play(R.ai(state().b, state().color, lv)); }, 600);
+  }
+  let wait = "";
+  if (!SOLO && !s.end && playing) {
+    const other = s.seats.find((id) => id !== me), on = Net.players().some((p) => p.id === other && p.online);
+    offAt = on ? 0 : offAt || now;
+    if ((offAt && now - offAt > G.offlineSec * 1000) || (!mine && now - seenAt > G.idleSec * 1000)) { send(parse(me).m, "w"); return draw(); }
+    wait = offAt ? "\n對手離線，" + Math.ceil(G.offlineSec - (now - offAt) / 1000) + " 秒後判你勝" : "\n思考時間剩 " + Math.max(0, Math.ceil(G.idleSec - (now - seenAt) / 1000)) + " 秒";
+  }
+  const color = (id) => (s.seats[0] === id ? "⚫ " : "⚪ ") + nick(id) + " " + s.count[s.seats.indexOf(id)];
+  $("#info").textContent = (SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "\n" + color(s.seats[0]) + "　" + color(s.seats[1]);
+  const can = mine ? new Set(R.moves(s.b, s.color).map((m) => m.i)) : new Set();
+  $("#board").innerHTML = s.b.map((v, i) => '<button data-i="' + i + '" aria-label="' + ((i >> 3) + 1) + " 列 " + (i % 8 + 1) + ' 行" class="' + (v ? "p" + v : can.has(i) ? "can" : "") + (i === s.order[s.order.length - 1] ? " last" : "") + '"></button>').join("");
+  $("#resign").classList.toggle("hidden", !!s.end || !playing);
+  $("#again").classList.toggle("hidden", !(s.end && (SOLO || Net.isHost())));
+  if (!s.end) { $("#msg").textContent = (!playing ? "觀戰中" : mine ? "輪到你：點綠色圓點落子" : "等待 " + nick(s.turn) + " 下棋") + (s.passed ? "\n" + nick(s.passed) + " 無處可下，跳過一手" : "") + wait; return; }
+  if (done) return;
+  done = true;
+  $("#msg").textContent = (!s.end.win ? "雙方同數，和局" : nick(s.end.win) + " 獲勝！") + (s.end.why ? "（" + s.end.why + "）" : "") + "\n" + (playing ? reward(s) : "本局觀戰，沒有獎勵");
+}
+$("#board").onclick = (e) => {
+  const i = Number(e.target.dataset.i), s = state();
+  if (e.target.dataset.i === undefined || s.end || s.turn !== myId()) return;
+  play(i);
+};
+let armed = 0;
+$("#resign").onclick = () => {
+  if (Date.now() - armed > 3000) { armed = Date.now(); return UI.toast("3 秒內再按一次就認輸"); }
+  if (SOLO) flag = "r"; else send(parse(myId()).m, "r");
+  draw();
+};
+$("#again").onclick = () => {
+  if (SOLO) { game++; reset(); startAt = Date.now(); draw(); }
+  else Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483646) + 1 });
+};
+async function join() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#reversi"; }, 1200); return; }
+  $("#exit").textContent = "離開房間";
+  $("#exit").onclick = async (e) => { e.preventDefault(); await Net.leave(); location.href = "index.html#reversi"; };
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  pickRef.on("value", (v) => { picks = v.val() || {}; ready = true; draw(); });
+  Net.onMeta((m) => {
+    if (!m) return; meta = m;
+    if (m.round && m.round !== round) {
+      round = m.round; reset(); startAt = m.startedAt;
+      const r = String(m.roster || "").split(",");
+      ids = round % 2 ? r : r.slice().reverse(); // 每局交換先手
+      draw();
+    }
+  });
+}
+Store.get();
+if (SOLO) { startAt = Date.now(); draw(); } else join();
+document.addEventListener("visibilitychange", () => { seenAt = Date.now(); offAt = 0; }); // 切回畫面重新計時，避免用舊資料誤判超時
+setInterval(draw, 500);
+</script>
+</body>
+</html>
