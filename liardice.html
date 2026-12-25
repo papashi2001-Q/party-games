@@ -7,12 +7,22 @@
 <link rel="stylesheet" href="common.css?v=23">
 <style>
   .ld-msg { text-align: center; white-space: pre-line; font-size: 18px; line-height: 1.7; margin: 8px 0; }
-  .ld-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-  .ld-die { display: inline-block; width: 46px; line-height: 46px; text-align: center; font-size: 24px; background: #fffaf0; border: 3px solid #8a5a3b; border-radius: 12px; box-shadow: 0 4px 0 #8a5a3b; }
+  .ld-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .ld-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; margin: 14px 0; }
+  .ld-seat { text-align: center; padding: 10px 4px; border: 3px solid #d9c2a0; border-radius: 16px; background: #fffaf0; font-size: 17px; line-height: 1.8; }
+  .ld-seat.turn { border-color: #e0665a; background: #ffe9b0; box-shadow: 0 5px 0 #e0665a; }
+  .ld-seat.out { opacity: .45; }
+  .ld-seat small { display: block; font-size: 14px; min-height: 25px; }
+  .ld-center { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 116px; margin: 18px 0; padding: 10px; border-radius: 20px; background: #e4f3d8; text-align: center; font-size: 18px; line-height: 1.6; white-space: pre-line; }
+  .ld-center b { font-size: 40px; }
+  .ld-die { display: inline-block; width: 40px; line-height: 40px; text-align: center; font-size: 22px; background: #fffaf0; border: 3px solid #8a5a3b; border-radius: 11px; box-shadow: 0 4px 0 #8a5a3b; }
   .ld-die.wild, .ld-die.hit { background: #ffc94d; }
-  .ld-row button { font: inherit; font-size: 20px; min-width: 46px; height: 46px; border: 3px solid #8a5a3b; border-radius: 12px; background: #fffaf0; color: #5a3825; }
-  .ld-row button.on { background: #ffc94d; }
-  .ld-log { height: 116px; overflow-y: auto; text-align: center; line-height: 29px; font-size: 16px; }
+  #mine .ld-die { width: clamp(50px, 13vw, 66px); line-height: clamp(50px, 13vw, 66px); font-size: 32px; border-radius: 16px; }
+  .ld-row button { font: inherit; font-size: 24px; min-width: 52px; height: 52px; border: 3px solid #8a5a3b; border-radius: 14px; background: #fffaf0; color: #5a3825; }
+  .ld-row button.on { background: #ffc94d; box-shadow: 0 4px 0 #8a5a3b; }
+  #qty { font-size: 30px; min-width: 96px; text-align: center; }
+  .ld-log { height: 156px; overflow-y: auto; text-align: center; white-space: pre-line; line-height: 39px; font-size: 21px; }
+  .ld-hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); column-gap: 24px; }
 </style>
 </head>
 <body class="lobby wide">
@@ -20,14 +30,18 @@
   <div id="topbar"></div>
   <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#liardice">回大廳</a></div>
   <div class="cols">
-    <div class="col-main"><div class="pbox"><div class="ld-msg" id="info"></div><div class="ld-msg" id="players"></div><div class="ld-row" id="mine"></div><div class="ld-msg" id="msg"></div></div></div>
-    <div class="col-side"><div class="pbox"><h3>本手喊價（最新在上）</h3><div class="ld-log" id="log"></div>
-      <div id="act"><div class="ld-row"><button id="less">－</button><b id="qty"></b><button id="more">＋</button></div><div class="ld-row" id="faces"></div>
-        <div class="btn-row" style="justify-content:center"><button class="btn coral" id="bid">喊</button><button class="btn" id="call">抓！</button></div></div>
+    <div class="col-main"><div class="pbox">
+      <div class="ld-msg" id="info"></div><div class="ld-seats" id="players"></div><div class="ld-center" id="center"></div>
+      <div class="ld-row" id="mine"></div><div class="ld-msg" id="msg"></div>
       <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="again">再玩一局</button></div>
+    </div></div>
+    <div class="col-side">
+      <div class="pbox"><h3>本手喊價（最新在上）</h3><div class="ld-log" id="log"></div></div>
+      <div class="pbox" id="act"><h3>換你出手</h3><div class="ld-row"><button id="less">－</button><b id="qty"></b><button id="more">＋</button></div><div class="ld-row" id="faces"></div>
+        <div class="btn-row" style="justify-content:center"><button class="btn coral" id="bid">喊</button><button class="btn" id="call">抓！</button></div></div>
     </div>
-      <div class="pbox hidden" id="revealBox"><h3>上一次開骰</h3><div id="reveal"></div></div></div>
   </div>
+  <div class="pbox hidden" id="revealBox"><h3>上一次開骰</h3><div id="reveal"></div></div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -119,14 +133,19 @@ function draw() {
     if (!left && proxy === myId()) { seenAt = now; return act(R.ai(s, "normal")); }
   }
   $("#info").textContent = (SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "・場上 " + R.total(s) + " 顆骰\n1 點是萬用點";
-  $("#players").textContent = roster.map((id, i) => nick(id) + " " + (s.lives[i] ? "❤️".repeat(s.lives[i]) : "出局") + (!s.end && i === s.turn ? " ⬅" : "")).join("\n");
+  $("#players").innerHTML = roster.map((id, i) => {
+    const last = s.log.filter((b) => b.by === i).pop();
+    return '<div class="ld-seat' + (!s.end && i === s.turn ? " turn" : "") + (s.lives[i] ? "" : " out") + '">' + esc(nick(id)) + "<br>" + (s.lives[i] ? "❤️".repeat(s.lives[i]) : "出局") + "<small>" + (last ? "喊 " + last.q + " 個 " + last.f : "") + "</small></div>";
+  }).join("");
+  const p = s.reveal;
+  $("#center").innerHTML = s.bid ? "目前喊價<br><b>" + s.bid.q + " 個 " + s.bid.f + "</b>" + esc(nick(roster[s.bid.by])) + " 喊的"
+    : p ? esc("上一手實際 " + p.found + " 個 " + p.f + "\n" + nick(roster[p.loser]) + " 扣 1 命，新的一手開始") : "新的一手，等第一個喊價";
   $("#mine").innerHTML = !s.end && me >= 0 && s.lives[me] ? R.dice(s.seed, s.hand, me).map((v) => die(v)).join("") : "";
   $("#log").textContent = s.log.slice().reverse().map((b) => nick(roster[b.by]) + "：" + b.q + " 個 " + b.f).join("\n") || "還沒有人喊";
-  $("#log").style.whiteSpace = "pre-line";
   const v = s.reveal;
   $("#revealBox").classList.toggle("hidden", !v);
   if (v) $("#reveal").innerHTML = '<div class="ld-msg">' + esc(nick(roster[v.caller]) + " 抓「" + v.q + " 個 " + v.f + "」\n實際 " + v.found + " 個，" + nick(roster[v.loser]) + " 扣 1 命") + "</div>" +
-    v.hands.map((h) => '<div class="ld-row">' + esc(nick(roster[h.i])) + " " + h.d.map((x) => die(x, v.f)).join("") + "</div>").join("");
+    '<div class="ld-hands">' + v.hands.map((h) => '<div class="ld-row">' + esc(nick(roster[h.i])) + " " + h.d.map((x) => die(x, v.f)).join("") + "</div>").join("") + "</div>";
   $("#act").classList.toggle("hidden", !mine);
   $("#qty").textContent = qty + " 個";
   $("#faces").innerHTML = [2, 3, 4, 5, 6].map((f) => '<button data-f="' + f + '" class="' + (f === face ? "on" : "") + '">' + f + "</button>").join("");
