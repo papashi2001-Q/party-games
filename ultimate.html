@@ -173,7 +173,7 @@ function updateTexts(timerText) {
 
 /* ===== 結算 ===== */
 function grant(rw, roomPlayers, sA, eA) {
-  const r = grantGameReward({ game: "ultimate", coins: rw.coins, exp: rw.exp, item: rw.item,
+  const r = grantGameReward({ game: "ultimate", noBook: levelKey !== "hard" && levelKey !== "hell", coins: rw.coins, exp: rw.exp, item: rw.item,
     playStats: { steps: s.turn, seconds: (Date.now() - myStart) / 1000, result: rw.result, roomPlayers, startedAt: sA, endedAt: eA } });
   return RewardText.text(r);
 }

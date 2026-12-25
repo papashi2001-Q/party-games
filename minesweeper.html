@@ -498,7 +498,7 @@ function buildReward(s, pid) {
 /* 每局結束只會進來一次（render 以 finished 旗標擋住） */
 function onGameEnd(s) {
   const info = buildReward(s, myId());
-  const r = grantGameReward({
+  const r = grantGameReward({ noBook: s.diff !== "hard" && s.diff !== "hell",
     game: "minesweeper", coins: info.coins, exp: info.exp, item: info.item,
     playStats: { steps: info.steps, seconds: info.seconds, result: info.win ? "win" : "lose",
       roomPlayers: SOLO ? 1 : (lastPlayers.length || 1), startedAt: info.startedAt, endedAt: info.endedAt,

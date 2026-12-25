@@ -98,7 +98,7 @@ const describe = (l) => !l ? "挑一個砝碼放上天平。" :
 function finish(forced) {
   const [me, foe] = s.score, result = forced || (me > foe ? "win" : me < foe ? "lose" : "draw");
   const r = grantGameReward({
-    game: "balance", coins: SCALES.levels[SOLO ? level : SCALES.default].reward[result], exp: SCALES.exp[result],
+    game: "balance", noBook: SOLO && level !== "hard" && level !== "hell", coins: SCALES.levels[SOLO ? level : SCALES.default].reward[result], exp: SCALES.exp[result],
     item: result === "win" ? SCALES.winItem : {},
     playStats: { steps: s.round, seconds: (Date.now() - startedAt) / 1000, result, roomPlayers: SOLO ? 1 : 2,
       startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }

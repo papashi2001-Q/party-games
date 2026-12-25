@@ -138,7 +138,7 @@ function practiceEnd() {
   if (!PRACTICE.rewardOn) lines = ["練習賽不給獎勵"];
   else {
     const rw = win ? lv.reward.win : draw ? lv.reward.draw : lv.reward.lose;
-    const r = grantGameReward({ game: "practice", coins: rw.coins, exp: rw.exp, item: rw.item || {},
+    const r = grantGameReward({ game: "practice", noBook: lv !== PRACTICE.levels.hell, coins: rw.coins, exp: rw.exp, item: rw.item || {},
       playStats: { steps: B.turn, seconds, result: win ? "win" : "lose", startedAt: ctx.seed, endedAt: ctx.round } }); // 種子與時間當簽章：重新整理不會重複領獎
     lines = rewardLines(r);
   }

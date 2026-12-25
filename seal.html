@@ -181,7 +181,7 @@ function finish(away) {
   const rw = SealRules.rewardOf(tier, SOLO, level, s.n);
   const rankTxt = "第 " + rk + " 名（" + s.score[mySeat] + " 分）。";
   const r = grantGameReward({
-    game: "seal", coins: rw.coins, exp: rw.exp, item: rw.item,
+    game: "seal", noBook: SOLO && level !== "hard" && level !== "hell", coins: rw.coins, exp: rw.exp, item: rw.item,
     playStats: { steps: SEAL.rounds, seconds: (Date.now() - startedAt) / 1000, result: rw.result, roomPlayers: SOLO ? 1 : s.n,
       startedAt: SOLO ? startedAt : meta.startedAt, endedAt: SOLO ? Date.now() : meta.startedAt + 1 }
   });

@@ -158,7 +158,7 @@ function drawBoard() {
 
 /* ===== 結算獎勵 ===== */
 function grant(rw, steps, roomPlayers, sA, eA) {
-  const r = grantGameReward({ game: "bulls", coins: rw.coins, exp: rw.exp, item: rw.item,
+  const r = grantGameReward({ game: "bulls", noBook: levelKey !== "hard" && levelKey !== "hell", coins: rw.coins, exp: rw.exp, item: rw.item,
     playStats: { steps, seconds: (Date.now() - myStart) / 1000, result: rw.result, roomPlayers, startedAt: sA, endedAt: eA } });
   return RewardText.text(r);
 }
