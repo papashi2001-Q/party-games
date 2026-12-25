@@ -23,6 +23,9 @@
   #qty { font-size: 30px; min-width: 96px; text-align: center; }
   .ld-log { height: 156px; overflow-y: auto; text-align: center; white-space: pre-line; line-height: 39px; font-size: 21px; }
   .ld-hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); column-gap: 24px; }
+  .ld-hands .ld-row { display: grid; grid-template-columns: 4.5em repeat(5, max-content); justify-content: center; gap: 6px; }
+  .ld-hands .ld-name { text-align: right; padding-right: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  @media (max-width: 420px) { .ld-hands .ld-die { width: 36px; line-height: 36px; } }
 </style>
 </head>
 <body class="lobby wide">
@@ -145,7 +148,7 @@ function draw() {
   const v = s.reveal;
   $("#revealBox").classList.toggle("hidden", !v);
   if (v) $("#reveal").innerHTML = '<div class="ld-msg">' + esc(nick(roster[v.caller]) + " 抓「" + v.q + " 個 " + v.f + "」\n實際 " + v.found + " 個，" + nick(roster[v.loser]) + " 扣 1 命") + "</div>" +
-    '<div class="ld-hands">' + v.hands.map((h) => '<div class="ld-row">' + esc(nick(roster[h.i])) + " " + h.d.map((x) => die(x, v.f)).join("") + "</div>").join("") + "</div>";
+    '<div class="ld-hands">' + v.hands.map((h) => '<div class="ld-row">' + '<span class="ld-name">' + esc(nick(roster[h.i])) + "</span>" + h.d.map((x) => die(x, v.f)).join("") + "</div>").join("") + "</div>";
   $("#act").classList.toggle("hidden", !mine);
   $("#qty").textContent = qty + " 個";
   $("#faces").innerHTML = [2, 3, 4, 5, 6].map((f) => '<button data-f="' + f + '" class="' + (f === face ? "on" : "") + '">' + f + "</button>").join("");
