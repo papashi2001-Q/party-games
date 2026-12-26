@@ -159,6 +159,7 @@
     <div class="pbox hidden" id="invitePanel" style="margin-bottom:12px"></div>
     <button id="btnStart" class="btn coral block hidden" style="margin-bottom:12px">▶ 開始遊戲</button>
     <button id="btnBack" class="btn sun block hidden" style="margin-bottom:12px">↩ 回到遊戲</button>
+    <div class="pbox hidden" id="roomGuide" style="margin-bottom:12px"></div>
     <button id="btnLeave" class="btn ghost block">離開房間</button>
   </section>
 </main>
@@ -326,7 +327,7 @@ const GAME_INFO = {
   },
   joker: {
     tag: "抽牌湊對，別抱著鬼牌", key: ["🃏 12 對靈獸牌加 1 張鬼牌", "👆 從下家抽一張", "🏆 最早脫手得第 1 名"],
-    play: ["發完牌先自動丟掉手上的對子", "輪流從下一位還有牌的玩家手上抽一張，湊成對就丟掉", "每次抽牌後，抽牌者的手牌會重新洗過", "手牌清空就安全脫手；最後抱著鬼牌的人輸", "多人每次 30 秒，逾時或離線 8 秒由系統代抽"],
+    play: ["發完牌先自動丟掉手上的對子", "輪流從下一位還有牌的玩家手上抽一張，抽到的牌會放進手牌", "湊成一對時，自己點那張牌把對子丟掉", "每次抽牌後，抽牌者的手牌會重新洗過", "手牌清空就安全脫手；最後抱著鬼牌的人輸", "多人每次 30 秒，逾時或離線 8 秒由系統代抽"],
     reward: () => ({ tables: [
       { title: "單人", head: ["第 1 個脫手", "安全脫手", "抱到鬼牌"], rows: [JOKER.solo.coins.map((c) => "🪙" + c)] },
       { title: "多人", head: ["第 1 個脫手", "安全脫手", "抱到鬼牌"], rows: [JOKER.multi.coins.map((c) => "🪙" + c)] },
@@ -370,7 +371,7 @@ const GAME_INFO = {
   },
   bulls: {
     tag: "猜出不重複的數字密碼", key: ["🔢 A＝數字與位置都對，B＝只有數字對", "⏱ 在次數內全部猜對就破解", "🍵 多人可選限時或不限時"],
-    play: ["電腦（或房間）暗藏一組不重複的數字密碼，簡單 3 碼、普通與困難 4 碼、地獄 5 碼", "每次猜一組數字：A＝數字對、位置也對；B＝數字對、位置不對（密碼 1234 猜 1325 → 1A2B）", "在次數內猜出全部位置就破解；單人沒有時間限制；多人大家猜同一組密碼，可選「限時搶破」（比次數、再比時間）或「不限時」（只比次數，同次數並列，每步最多想 3 分鐘）", "數字鍵盤旁有記事板，可標記排除或確定有的數字"],
+    play: ["電腦（或房間）暗藏一組不重複的數字密碼，簡單 3 碼、普通與困難 4 碼、地獄 5 碼", "每次猜一組數字：A＝數字對、位置也對；B＝數字對、位置不對（密碼 1234 猜 1325 → 1A2B）", "猜出全部位置就破解；單人有次數限制、沒有時間限制；多人限時模式不限次數，不限時模式可選 8 次、13 次或不限次數；多人大家猜同一組密碼，可選「限時搶破」（比次數、再比時間）或「不限時」（只比次數，同次數並列，每步最多想 3 分鐘）", "數字鍵盤旁有記事板，可標記排除或確定有的數字"],
     reward: () => ({ tables: [
       { title: "單人", head: ["難度", "神速", "破解", "失敗"], rows: lv(BULLS.levels, (k, l) => { const r = BULLS.reward.solo[k]; return [l.name + "・" + l.digits + " 碼", "🪙" + r.par + "（≤" + l.par + " 次）", "🪙" + r.solve, "🪙" + r.fail]; }) },
       { title: "多人（限時）", head: ["難度", "第 1 名", "前半", "後半", "沒破解"], rows: lv(BULLS.levels, (k, l) => [l.name, "🪙" + BULLS.reward.multi.first[k], "🪙" + BULLS.reward.multi.upper[k], "🪙" + BULLS.reward.multi.lower[k], "🪙" + BULLS.reward.multi.fail]) }
@@ -398,7 +399,7 @@ const cfg = {
   bingoRoom: { mode: "turn", diff: BINGO.default },
   ultimate: { ai: ULT.default, opp: ULT.soloDefault },
   ultRoom: { diff: "normal" },
-  bullsRoom: { mode: "race", diff: "normal" }, // 1A2B 多人：race = 限時搶破、relax = 不限時
+  bullsRoom: { mode: "race", diff: "normal", tries: 0 }, // 1A2B 多人：race = 限時搶破、relax = 不限時
   solo: { mode: "coop", diff: "easy", timeLimit: 120 },
   room: { mode: "coop", diff: "easy", timeLimit: 120 }
 };
@@ -457,9 +458,10 @@ function drawGame() {
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
   $("#btnSolo").classList.toggle("disabled", !!why);
-  $("#roomOpts").innerHTML = (id === "gomoku" || id === "reversi" || id === "liardice" || id === "joker" ? "" : id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("模式", "bingoRoom", "mode", [["turn", "🙋 輪流喊號"], ["draw", "🎱 系統抽號"]]) + chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>";
+  $("#roomOpts").innerHTML = (id === "gomoku" || id === "reversi" || id === "liardice" || id === "joker" ? "" : id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("模式", "bingoRoom", "mode", [["turn", "🙋 輪流喊號"], ["draw", "🎱 系統抽號"]]) + chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>" + (id === "bulls" && cfg.bullsRoom.mode === "relax" ? chips("猜測次數", "bullsRoom", "tries", [[8, "8 次"], [13, "13 次"], [0, "不限次數"]]) : "");
 }
 
+$("#roomGuide").addEventListener("click", (e) => { const b = e.target.closest("[data-itab]"); if (b) { infoTab = b.dataset.itab; renderRoom(); } });
 $("#viewGame").addEventListener("click", (e) => {
   const it = e.target.closest("[data-itab]");
   if (it) { infoTab = it.dataset.itab; return drawGame(); }
@@ -467,7 +469,7 @@ $("#viewGame").addEventListener("click", (e) => {
   if (t) { tab = t.dataset.tab; return drawGame(); }
   const b = e.target.closest("[data-v]"); if (!b) return;
   const { set, k } = b.parentElement.dataset;
-  cfg[set][k] = k === "timeLimit" || k === "opp" ? Number(b.dataset.v) : b.dataset.v;
+  cfg[set][k] = k === "timeLimit" || k === "opp" || k === "tries" ? Number(b.dataset.v) : b.dataset.v;
   drawGame();
 });
 
@@ -517,7 +519,7 @@ $("#btnCreate").onclick = () => guard(async () => {
   if (game.id === "reversi") meta = { game: "reversi", mode: "versus", max: REVERSI.maxPlayers };
   if (game.id === "gomoku") meta = { game: "gomoku", mode: "versus", max: GOMOKU.maxPlayers };
   if (game.id === "bingo") meta = { game: "bingo", mode: cfg.bingoRoom.mode, diff: cfg.bingoRoom.diff, max: BINGO.maxPlayers };
-  if (game.id === "bulls") meta = { game: "bulls", mode: cfg.bullsRoom.mode, diff: cfg.bullsRoom.diff, max: BULLS.maxPlayers };
+  if (game.id === "bulls") meta = { game: "bulls", mode: cfg.bullsRoom.mode, diff: cfg.bullsRoom.diff, max: BULLS.maxPlayers, timeLimit: cfg.bullsRoom.mode === "relax" ? cfg.bullsRoom.tries : 0 };
   if (game.id === "seal") meta = { game: "seal", mode: "party", max: SEAL.maxPlayers };
   if (game.id === "minesweeper") {
     meta = { game: game.id, mode: c.mode, diff: c.diff };
@@ -565,7 +567,11 @@ function renderRoom() {
   const g = GAMES[m.game] || { name: m.game, emoji: "🎮" }, myCustom = Store.get().profile.customAvatar;
   $("#roomCode").textContent = Net.code();
   $("#roomInfo").innerHTML = esc(g.emoji + " " + g.name) + "・" + esc(MODE_NAME[m.mode] || m.mode) +
-    (m.diff ? "・" + esc(DIFFS[m.diff] || m.diff) : "") + (m.mode === "timed" && m.timeLimit ? "・" + Number(m.timeLimit) + " 秒" : "");
+    (m.diff ? "・" + esc(DIFFS[m.diff] || m.diff) : "") + (m.mode === "timed" && m.timeLimit ? "・" + Number(m.timeLimit) + " 秒" : "") + (m.game === "bulls" && m.mode === "relax" ? "・" + (m.timeLimit ? Number(m.timeLimit) + " 次" : "不限次數") : "");
+  if (infoGame !== m.game) { infoGame = m.game; infoTab = "play"; infoOpen = false; }
+  const guide = infoHtml(m.game);
+  $("#roomGuide").classList.toggle("hidden", !guide);
+  if ($("#roomGuide")._html !== guide) $("#roomGuide").innerHTML = $("#roomGuide")._html = guide;
   const cap = Number(m.max) || (GAMES[m.game] && GAMES[m.game].max) || 0;
   $("#roomRibbon").textContent = "玩家 " + list.length + (cap ? "／" + cap : "") + " 人";
   $("#playerList").innerHTML = list.map((p) => {

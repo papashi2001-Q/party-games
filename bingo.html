@@ -59,7 +59,7 @@ const diff = () => (BINGO.levels[SOLO ? q.get("ai") : meta.diff] ? (SOLO ? q.get
 const randSeed = () => Math.floor(Math.random() * 2147483646) + 1;
 const randomBoard = (seed) => R.shuffle(seed).slice(0, 25);
 const uidSeed = () => [...String(myId())].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, meta.seed);
-const myId = () => Net.me().id;
+const myId = () => Store.get().profile.id;
 
 function init() {
   Store.get();
@@ -96,6 +96,10 @@ function reward(win, k, count) {
 
 function draw() {
   if (!SOLO && !meta) return;
+  if (!SOLO && picksReady && Net.isHost() && Date.now() < startAt - 1500) {
+    const done_ = new Set(players().map((p) => p.id)), on = Net.players().filter((p) => p.online);
+    if (on.length > 1 && on.every((p) => done_.has(p.id))) { startAt = Date.now(); Net.setMeta({ startedAt: startAt - BINGO.fillSec * 1000 }); }
+  }
   const need = BINGO.levels[diff()].lines, now = Date.now(), started = SOLO ? locked : now >= startAt;
   if (!SOLO && picksReady && !locked && started && !players().some((p) => p.c)) { board = randomBoard(uidSeed()); lock(); return; }
   const list = SOLO ? [] : players();
@@ -162,6 +166,7 @@ async function join() {
   pickRef = firebase.database().ref("rooms/" + code + "/pick");
   Net.onMeta((m) => {
     if (!m) return; meta = m;
+    if (m.round === round) startAt = m.startedAt + BINGO.fillSec * 1000;
     if (m.round && m.round !== round) {
       round = m.round; init();
       pickRef.once("value").then((s) => {

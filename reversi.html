@@ -41,7 +41,7 @@ UI.mountTopbar($("#topbar"));
 const q = new URLSearchParams(location.search), SOLO = q.has("solo");
 const lv = G.levels[q.get("ai")] ? q.get("ai") : G.default;
 let meta = null, round = 0, picks = {}, ready = SOLO, ids = ["me", "cpu"], moves = [], flag = "", done = false, startAt = 0, seen = "", seenAt = 0, offAt = 0, pickRef = null, game = 0, busy = false;
-const myId = () => (SOLO ? "me" : Net.me().id);
+const myId = () => (SOLO ? "me" : Store.get().profile.id);
 const nick = (id) => (SOLO ? (id === "me" ? "你" : "電腦") : (Net.players().find((p) => p.id === id) || { nick: "對手" }).nick);
 // pick 格式：回合:我下的棋（每手 2 字）|旗標（r 認輸、w 宣告對手超時或離線）
 const parse = (id) => { const [r, t = ""] = String(picks[id] || "").split(":"), [m = "", f = ""] = t.split("|"); return Number(r) === round ? { m: R.decode(m), f } : { m: [], f: "" }; };

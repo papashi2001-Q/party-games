@@ -26,6 +26,18 @@
   .ld-hands .ld-row { display: grid; grid-template-columns: 4.5em repeat(5, max-content); justify-content: center; gap: 6px; }
   .ld-hands .ld-name { text-align: right; padding-right: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   @media (max-width: 420px) { .ld-hands .ld-die { width: 36px; line-height: 36px; } }
+  @media (max-width: 959px) {
+    body { padding-bottom: 200px; }
+    #act { position: fixed; left: 0; right: 0; bottom: 0; width: auto; box-sizing: border-box; z-index: 20; margin: 0; border-radius: 20px 20px 0 0; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    #act h3 { display: none; }
+    #act .ld-row { margin: 6px 0; }
+    #act .ld-row button { height: 42px; min-width: 46px; font-size: 20px; }
+    .ld-seats { margin: 8px 0; } .ld-seat { padding: 4px 2px; font-size: 15px; line-height: 1.5; } .ld-seat small { min-height: 20px; }
+    .ld-center { min-height: 0; margin: 8px 0; padding: 6px; } .ld-center b { font-size: 30px; }
+    .ld-msg { margin: 4px 0; line-height: 1.5; font-size: 16px; }
+    #mine { margin: 6px 0; } #mine .ld-die { width: 48px; line-height: 48px; font-size: 26px; }
+    .ld-log { height: 117px; line-height: 29px; font-size: 18px; }
+  }
 </style>
 </head>
 <body class="lobby wide">
@@ -62,7 +74,7 @@ const lv = G.levels[q.get("ai")] ? q.get("ai") : G.default;
 const opp = G.soloOpp.includes(Number(q.get("opp"))) ? Number(q.get("opp")) : G.soloDefault;
 let meta = null, round = 0, picks = {}, ready = SOLO, roster = [], acts = [], seed = 1, startAt = 0, done = false, pickRef = null;
 let seen = -1, seenAt = 0, qty = 1, face = 2, busy = false, game = 0;
-const myId = () => (SOLO ? "me" : Net.me().id);
+const myId = () => (SOLO ? "me" : Store.get().profile.id);
 const nick = (id) => (SOLO ? (id === "me" ? "你" : "電腦 " + id.slice(3)) : (Net.players().find((p) => p.id === id) || { nick: "已離開" }).nick);
 const newSeed = () => Math.floor(Math.random() * 2147483646) + 1;
 // pick 格式：回合:紀錄（每筆 4 字 = 第幾步、動作）；代出的紀錄寫在代出者自己的欄位

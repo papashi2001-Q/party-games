@@ -115,6 +115,9 @@ const Account = (() => {
     if (!remoteAt || remoteAt <= (m.syncedAt || 0) || pushing || applying) return;
     const snap = await saveRef().child("data").once("value"), raw = snap.val();
     if (!raw || !Store.verify(raw)) return; // 雲端內容壞掉或被改過：不採用
+    const dev = m.dirty ? (await saveRef().child("dev").once("value")).val() : "";
+    const core = (s) => { try { const o = JSON.parse(fpOf(s)); for (const id in o.beasts) { delete o.beasts[id].hunger; delete o.beasts[id].mood; delete o.beasts[id].dirty; } return JSON.stringify(o); } catch (e) { return s; } };
+    if (m.dirty && (dev === devId || core(raw) === core(Store.exportCloud()))) { setMeta({ uid: user.uid, syncedAt: remoteAt }); schedulePush(); return; } // 多半是切出畫面時上傳到一半
     if (!m.dirty) await applyRemote(remoteAt, raw);
     else if (conflictShownFor !== remoteAt) { conflictShownFor = remoteAt; await conflict(remoteAt, raw); }
   }

@@ -19,23 +19,30 @@ const JokerRules = (() => {
     const deck = shuffle([...Array(JOKER.pairs * 2).keys()].map((i) => i % JOKER.pairs).concat(GHOST), seed);
     const hands = Array.from({ length: n }, () => []);
     deck.forEach((c, i) => hands[i % n].push(c));
-    const s = { seed, hands: hands.map((h) => h.filter((c) => h.filter((x) => x === c).length !== 2)), out: [], log: [], turn: 0, step: 0 };
+    const s = { seed, hands: hands.map((h) => h.filter((c) => h.filter((x) => x === c).length !== 2)), out: [], log: [], turn: 0, step: 0, pending: null, last: [] };
     s.hands.forEach((_, i) => finish(s, i));
     s.turn = s.hands[seed % n].length ? seed % n : next(s, seed % n);
     return s;
   }
-  // 輪到的人從下家抽第 k 張
-  function apply(s, k) {
-    const by = s.turn, from = next(s, by), [card] = s.hands[from].splice(k, 1);
-    const at = s.hands[by].indexOf(card), pair = at >= 0 && card !== GHOST;
-    if (pair) s.hands[by].splice(at, 1); else s.hands[by].push(card);
-    shuffle(s.hands[by], s.seed + ++s.step * 7919); // 重洗，避免記位置
-    finish(s, from); finish(s, by);
-    s.log.push({ by, from, card, pair });
-    if (holders(s) > 1) s.turn = s.hands[from].length ? from : next(s, from);
+  // 動作：0～26 = 從下家抽第幾張；32+牌面 = 丟出對子
+  const legal = (s, a) => (s.pending ? a === 32 + s.pending.card : a >= 0 && a < s.hands[next(s, s.turn)].length);
+  const auto = (s) => (s.pending ? 32 + s.pending.card : Math.floor(Math.random() * s.hands[next(s, s.turn)].length));
+  const pass = (s, from) => { if (holders(s) > 1) s.turn = s.hands[from].length ? from : next(s, from); };
+  function apply(s, a) {
+    const by = s.turn; s.step++;
+    if (s.pending) {
+      const { card, from } = s.pending; s.pending = null;
+      s.hands[by] = s.hands[by].filter((c) => c !== card); finish(s, by);
+      s.log.push({ by, from, card, pair: true }); return pass(s, from);
+    }
+    const from = next(s, by), [card] = s.hands[from].splice(a, 1), pair = card !== GHOST && s.hands[by].includes(card);
+    s.hands[by].push(card);
+    shuffle(s.hands[by], s.seed + s.step * 7919); // 重洗，避免記位置
+    finish(s, from); s.last[by] = card; s.log.push({ by, from, card });
+    if (pair) s.pending = { card, from }; else pass(s, from);
   }
-  const over = (s) => holders(s) < 2 || s.step >= JOKER.maxSteps;
+  const over = (s) => (!s.pending && holders(s) < 2) || s.step >= JOKER.maxSteps;
   const loser = (s) => s.hands.findIndex((h) => h.includes(GHOST));
   const abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
-  return { GHOST, create, apply, next, over, loser, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
+  return { GHOST, create, apply, legal, auto, next, over, loser, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
 })();

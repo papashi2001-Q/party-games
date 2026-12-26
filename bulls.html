@@ -111,7 +111,7 @@ const stateOf = (id) => BullsRules.decode(picks[id], round, L.digits, L.tries, r
 /* ===== 畫面 ===== */
 function draw() {
   const d = L.digits;
-  $("#blInfo").textContent = (SOLO ? "電腦" : "房號 " + Net.code() + "・") + L.name + "・" + d + " 位數字・最多 " + L.tries + " 次・已猜 " + guesses.length + " 次" + (SOLO ? "" : relax ? "・不限時間" : "・" + L.limit + " 秒內");
+  $("#blInfo").textContent = (SOLO ? "電腦" : "房號 " + Net.code() + "・") + L.name + "・" + d + " 位數字・" + (L.tries >= 99 ? "不限次數" : "最多 " + L.tries + " 次") + "・已猜 " + guesses.length + " 次" + (SOLO ? "" : relax ? "・不限時間" : "・" + L.limit + " 秒內");
   /* 猜測紀錄放在獨立的框，最新的排最上面；紀錄變長只會往下加，不會把上面的數字鍵盤推走 */
   $("#blHist").innerHTML = !guesses.length ? '<li class="none">還沒有猜過，輸入 ' + d + ' 個不重複的數字吧！</li>' : guesses.map((x, i) => '<li class="' + (x.a === d ? "win" : "") + '"><span class="no">#' + (i + 1) + '</span><span class="dg">' + x.g.join("") + '</span><span class="ab">' + x.a + "A" + x.b + "B</span></li>").reverse().join("");
   let sl = ""; for (let i = 0; i < d; i++) sl += '<span class="' + (i === cur.length && !over ? "on" : "") + '">' + (cur[i] !== undefined ? cur[i] : "") + "</span>";
@@ -206,6 +206,7 @@ function saveLocal() { try { localStorage.setItem(keyOf(), JSON.stringify({ gues
 function initRound() {
   relax = meta.mode === "relax"; finishedAt = 0; lastActAt = Date.now();
   L = BULLS.levels[meta.diff] || BULLS.levels[BULLS.default]; levelKey = BULLS.levels[meta.diff] ? meta.diff : BULLS.default;
+  L = Object.assign({}, L, { tries: (relax && Number(meta.timeLimit)) || 99 }); // 99 = 不限次數
   secret = BullsRules.secret(meta.seed, L.digits); guesses = []; cur = []; over = solved = done = false; myT = 0; finalRank = null; notes = new Array(10).fill("");
   myStart = Date.now();
   try { const s = JSON.parse(localStorage.getItem(keyOf()) || "null"); if (s && Array.isArray(s.guesses) && s.guesses.every((x) => BullsRules.valid(x.g, L.digits))) { guesses = s.guesses; myStart = s.myStart || myStart; over = !!s.over; solved = !!s.solved; myT = s.myT || 0; } } catch (e) {}
