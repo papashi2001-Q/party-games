@@ -210,6 +210,7 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
+  richman:     { name: "大富翁", emoji: "🏝️", page: "richman.html", solo: true, multi: true, min: 2, max: 6 },
   competition: { name: "記憶翻牌", emoji: "🧠", page: "competition.html", solo: true, multi: true, min: 2, max: 30 },
   joker:       { name: "抽鬼牌", emoji: "🃏", page: "joker.html", solo: true, multi: true, min: 2, max: 6 },
   liardice:    { name: "吹牛骰子", emoji: "🎲", page: "liardice.html", solo: true, multi: true, min: 2, max: 6 },

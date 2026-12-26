@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大富翁</title>
+<link rel="stylesheet" href="common.css?v=23">
+<style>
+  .rm-board.long { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 2px; }
+  .rm-board.long .rm-tile { font-size: clamp(9px, 2vw, 12px); border-radius: 5px; }
+  .rm-board.long .rm-tile i { font-size: clamp(12px, 3.4vw, 22px); }
+  .rm-board.long .rm-dot { width: 10px; height: 10px; }
+  .rm-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.6; margin: 6px 0; }
+  .rm-board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; aspect-ratio: 1; max-width: 640px; margin: 0 auto; }
+  .rm-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font: inherit; font-size: clamp(10px, 2.4vw, 13px); line-height: 1.2; color: #5a3825; border: 2px solid #8a5a3b; border-radius: 8px; background: #fffaf0; overflow: hidden; }
+  .rm-tile i { font-style: normal; font-size: clamp(14px, 4.4vw, 26px); }
+  .rm-tile .tk { position: absolute; left: 1px; right: 1px; top: 1px; display: flex; flex-wrap: wrap; gap: 1px; }
+  .rm-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #5a3825; }
+  .rm-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 4px; border-radius: 14px; background: #e4f3d8; text-align: center; font-size: clamp(13px, 3.6vw, 18px); line-height: 1.4; white-space: pre-line; overflow: hidden; }
+  .rm-center .list { display: flex; flex-direction: column; gap: 4px; width: 100%; overflow-y: auto; min-height: 0; }
+  .rm-center .list button { flex: none; font-size: 14px; }
+  .rm-center .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .rm-center button { font: inherit; font-size: 16px; min-width: 34px; min-height: 36px; padding: 2px 10px; border: 3px solid #8a5a3b; border-radius: 12px; background: #fffaf0; color: #5a3825; }
+  .rm-center button.go { background: #ffc94d; font-size: 19px; box-shadow: 0 4px 0 #8a5a3b; }
+  .rm-p { display: flex; align-items: center; gap: 8px; padding: 6px 10px; margin: 6px 0; border: 3px solid #d9c2a0; border-radius: 14px; font-size: 16px; }
+  .rm-p.turn { border-color: #e0665a; background: #ffe9b0; }
+  .rm-p b { margin-left: auto; }
+  .rm-log { height: 120px; overflow-y: auto; text-align: center; white-space: pre-line; line-height: 30px; font-size: 16px; }
+</style>
+</head>
+<body class="lobby wide">
+<main class="app">
+  <div id="topbar"></div>
+  <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#richman">回大廳</a></div>
+  <div class="cols">
+    <div class="col-main"><div class="pbox" style="padding:8px"><div class="rm-board" id="board"></div></div></div>
+    <div class="col-side"><div class="pbox"><div class="rm-msg" id="info"></div><div id="players"></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="again">再玩一局</button></div></div>
+      <div class="pbox"><h3>行動紀錄（最新在上）</h3><div class="rm-log" id="log"></div></div></div>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="beasts.js"></script>
+<script src="common.js"></script>
+<script src="account.js"></script>
+<script src="richman.js"></script>
+<script>
+const $ = UI.$, G = RICHMAN, R = RichRules;
+UI.mountTopbar($("#topbar"));
+const q = new URLSearchParams(location.search), SOLO = q.has("solo");
+const lv = G.levels[q.get("ai")] ? q.get("ai") : G.default;
+const opp = G.soloOpp.includes(Number(q.get("opp"))) ? Number(q.get("opp")) : G.soloDefault;
+const COLORS = ["#e0665a", "#4a9fd8", "#5cae4c", "#9b72cf", "#f08c2e", "#8a5a3b"];
+const soloSize = q.get("size") === "36" ? 36 : 24;
+const size = () => (SOLO ? soloSize : meta && meta.mode === "tycoonlong" ? 36 : 24);
+let meta = null, round = 0, picks = {}, ready = SOLO, roster = [], acts = [], seed = 1, startAt = 0, done = false, pickRef = null;
+let seen = -1, seenAt = 0, busy = false, game = 0, look = -1, html = {}, result = "";
+const myId = () => (SOLO ? "me" : Store.get().profile.id);
+const nick = (id) => (SOLO ? (id === "me" ? "你" : "電腦 " + id.slice(3)) : (Net.players().find((p) => p.id === id) || { nick: "已離開" }).nick);
+const newSeed = () => Math.floor(Math.random() * 2147483646) + 1;
+const put = (id, v) => { if (html[id] !== v) $("#" + id).innerHTML = html[id] = v; };
+const dot = (i) => '<span class="rm-dot" style="background:' + COLORS[i] + '"></span>';
+// pick 格式：回合:紀錄（每筆 3 字 = 第幾步、動作）；代出的紀錄寫在代出者自己的欄位
+function entry(id, n) {
+  const [r, t = ""] = String(picks[id] || "").split(":");
+  if (Number(r) !== round) return null;
+  for (let j = 0; j + 2 < t.length; j += 3) if (R.dec(t.slice(j, j + 2)) === n) return R.decAct(t[j + 2]);
+  return null;
+}
+function state() {
+  const s = R.create(seed, roster.length, size()), me = roster.indexOf(myId());
+  let turns = 0, self = 0;
+  const end = () => R.over(s) || (SOLO && s.p[0].dead);
+  while (!end()) {
+    const id = roster[s.turn];
+    let a = null, proxy = false;
+    if (SOLO) a = acts[s.step] ?? null;
+    else {
+      // 代出優先：晚到的本人紀錄不能改寫歷史
+      for (const other of roster) if (other !== id && a === null) { a = entry(other, s.step); proxy = a !== null; }
+      if (a === null) a = entry(id, s.step);
+    }
+    if (a === null || !R.legal(s, a)) break;
+    if (id === myId()) { turns++; if (!proxy) self++; }
+    R.apply(s, a);
+  }
+  return Object.assign(s, { me, turns, self, end: end() });
+}
+function act(a) {
+  const s = state();
+  if (!ready || s.end || !R.legal(s, a)) return;
+  look = -1;
+  if (SOLO) acts.push(a);
+  else {
+    const old = String(picks[myId()] || "");
+    const text = (old.startsWith(round + ":") ? old : round + ":") + R.enc(s.step) + R.act(a);
+    picks[myId()] = text; pickRef.child(myId()).set(text);
+  }
+  draw();
+}
+function reward(s, rank) {
+  const key = SOLO ? "" : "richman_" + Net.code() + "_" + meta.startedAt;
+  if (key && localStorage.getItem(key)) return localStorage.getItem(key);
+  if (!SOLO && (!s.turns || s.self / s.turns < G.rejoinMinShare)) return "親自行動不到一半，沒有獎勵";
+  const t = SOLO ? G.solo[lv] : G.multi, i = SOLO ? (rank ? 1 : 0) : rank === 0 ? 0 : rank === 1 && s.n > 2 ? 1 : 2;
+  const m = (SOLO && !rank ? 1 + G.oppBonus * (opp - 1) : 1) * (s.rounds > G.sizes[24] ? G.longBonus : 1);
+  const r = grantGameReward({ game: "richman", noBook: SOLO && lv !== "hard" && lv !== "hell", coins: Math.round(t.coins[i] * m), exp: Math.round(t.exp[i] * m),
+    playStats: { steps: s.step, seconds: (Date.now() - startAt) / 1000, result: rank ? "lose" : "win", roomPlayers: SOLO ? 1 : s.n, startedAt: startAt, endedAt: Date.now() } });
+  const text = RewardText.text(r);
+  if (key) localStorage.setItem(key, text);
+  return text;
+}
+function tileInfo(s, i) {
+  const t = s.map[i], l = s.land[i];
+  if (t.type !== "land") return t.icon + " " + t.name + "\n" + { start: "經過領 " + G.salary, tax: "繳 " + G.tax, jail: "路過探監，沒事", gojail: "直接送進監獄", spa: "泡湯休息，沒事發生", chance: "抽一張機會", fate: "抽一張命運" }[t.type];
+  return t.icon + " " + t.name + "・" + t.price + "\n" + (l ? nick(roster[l.who]) + (t.station ? " 的渡船頭" : " 的地・Lv" + (l.lv + 1)) + (l.mort ? "\n抵押中，不收過路費" : "\n過路費 " + R.rent(s, i)) : (t.station ? "擁有越多過路費越高：" + G.station.join("／") : "還沒有主人"));
+}
+function assetBtn(s, i) {
+  const o = R.asset(s, i);
+  return o ? '<button data-a="' + (16 + i) + '">' + s.map[i].name + " " + o.label + (o.value > 0 ? " +" : " ") + o.value + "</button>" : "";
+}
+function draw() {
+  if (!ready || !roster.length) return;
+  const s = state(), now = Date.now(), turnId = roster[s.turn], mine = !s.end && s.me === s.turn;
+  if (s.step !== seen) { seen = s.step; seenAt = now; }
+  let left = 0;
+  if (!s.end && SOLO && turnId !== "me" && !busy) {
+    busy = true; const g = game;
+    setTimeout(() => { busy = false; if (g === game) act(R.ai(state(), lv)); }, 900);
+  }
+  if (!s.end && !SOLO) {
+    const online = Net.players().filter((p) => p.online).map((p) => p.id), limit = online.includes(turnId) ? G.turnSec : G.offlineSec;
+    left = Math.max(0, Math.ceil(limit - (now - seenAt) / 1000));
+    if (!left && roster.find((id) => id !== turnId && online.includes(id)) === myId()) { seenAt = now; return act(R.ai(s, "normal")); }
+  }
+  if (s.end && !done) {
+    done = true;
+    const order = R.ranking(s), rank = order.indexOf(s.me);
+    result = nick(roster[order[0]]) + " 獲勝！\n" + (s.me < 0 ? "本局觀戰" : "你是第 " + (rank + 1) + " 名\n" + reward(s, rank));
+  }
+  const side = s.map.length / 4, cols = side + 1;
+  const tiles = s.map.map((t, i) => {
+    const row = i <= side ? cols : i <= 2 * side ? cols - (i - side) : i <= 3 * side ? 1 : 1 + i - 3 * side, col = i <= side ? cols - i : i <= 2 * side ? 1 : i <= 3 * side ? 1 + i - 2 * side : cols;
+    const l = s.land[i], here = s.p.map((p, k) => (!p.dead && p.pos === i ? dot(k) : "")).join("");
+    return '<button class="rm-tile" data-i="' + i + '" style="grid-area:' + row + "/" + col + (l ? ";border:3px solid " + COLORS[l.who] + ";background:" + COLORS[l.who] + "33" : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span><i>" + t.icon + "</i>" + (t.type === "land" ? (l ? (l.mort ? "押" : "★".repeat(l.lv + 1)) : t.price) : t.name) + "</button>";
+  }).join("");
+  let center = "";
+  if (look >= 0) center = esc(tileInfo(s, look)) + (mine ? assetBtn(s, look) : "") + '<button data-close="1">關閉</button>';
+  else if (s.end) center = esc(result);
+  else {
+    center = esc(nick(roster[s.log.length ? s.log[s.log.length - 1].who : s.turn]) + "：" + s.note) + "<br>" + (mine ? "<b>輪到你</b>" : "等待 " + esc(nick(turnId))) + (SOLO ? "" : "・" + left + " 秒");
+    if (mine && s.debt) center += "<b>要付 " + s.debt.amount + "，還差 " + (s.debt.amount - s.p[s.me].money) + '</b>拆房或抵押來籌錢<div class="list">' + R.owned(s, s.me).map((i) => assetBtn(s, i)).join("") + (s.p[s.me].cards ? '<button data-a="11">賣出獄卡 +' + G.cardSell + "</button>" : "") + "</div>";
+    else if (mine && s.offer >= 0) center += '<div class="row"><button class="go" data-a="7">' + (s.land[s.offer] ? "升級" : "買下") + " " + R.cost(s, s.offer) + '</button><button data-a="8">不要</button></div>';
+    else if (mine && s.p[s.me].jail) center += '<b>🔒 你在監獄裡</b><button class="go" data-a="0">🎲 擲到 6 出獄</button><div class="row">' + (R.legal(s, 9) ? '<button data-a="9">付 ' + G.bail + " 保釋</button>" : "") + (R.legal(s, 10) ? '<button data-a="10">用出獄卡</button>' : "") + "</div>";
+    else if (mine) center += '<button class="go" data-a="0">🎲 擲骰子</button>' + (s.p[s.me].remote ? "<small>遙控骰 " + s.p[s.me].remote + " 次：指定步數</small>" + '<div class="row">' + [1, 2, 3, 4, 5, 6].map((n) => '<button data-a="' + n + '">' + n + "</button>").join("") + "</div>" : "");
+  }
+  $("#board").classList.toggle("long", side > 6);
+  put("board", tiles + '<div class="rm-center" style="grid-area:2/2/' + cols + "/" + cols + '">' + center + "</div>");
+  put("info", esc((SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "・第 " + Math.min(s.rounds, Math.floor(s.done / s.n) + 1) + "／" + s.rounds + " 回合\n點地圖格子看詳情，自己的地可拆房或抵押"));
+  put("players", s.p.map((p, i) => '<div class="rm-p' + (!s.end && i === s.turn ? " turn" : "") + '">' + dot(i) + esc(nick(roster[i])) + (p.jail ? " 🔒" : "") + (p.cards ? " 🎫" + p.cards : "") + "<b>" + (p.dead ? "破產" : "💰" + p.money + "　總 " + Math.round(R.worth(s, i))) + "</b></div>").join(""));
+  put("log", esc(s.log.slice().reverse().map((e) => nick(roster[e.who]) + "：" + e.text).join("\n")));
+  $("#again").classList.toggle("hidden", !(s.end && (SOLO || Net.isHost())));
+}
+$("#board").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-a]"), t = e.target.closest("[data-i]");
+  if (a) return act(Number(a.dataset.a));
+  if (t) look = Number(t.dataset.i); else if (e.target.closest("[data-close]")) look = -1; else return;
+  draw();
+});
+function reset() { acts = []; done = false; seen = -1; look = -1; html = {}; }
+function soloStart() { game++; reset(); seed = newSeed(); startAt = Date.now(); roster = ["me", ...Array.from({ length: opp }, (_, i) => "cpu" + (i + 1))]; draw(); }
+$("#again").onclick = () => { if (SOLO) soloStart(); else Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: newSeed(), roster: Net.players().filter((p) => p.online).slice(0, G.maxPlayers).map((p) => p.id).join(",") }); };
+async function join() {
+  const code = Net.ready() ? await Net.resume() : null;
+  if (!code) { UI.toast("找不到房間，回大廳"); setTimeout(() => { location.href = "index.html#richman"; }, 1200); return; }
+  $("#exit").textContent = "離開房間";
+  $("#exit").onclick = async (e) => { e.preventDefault(); await Net.leave(); location.href = "index.html#richman"; };
+  pickRef = firebase.database().ref("rooms/" + code + "/pick");
+  pickRef.on("value", (v) => { picks = v.val() || {}; ready = true; draw(); });
+  Net.onMeta((m) => {
+    if (!m) return; meta = m;
+    if (m.round && m.round !== round) { round = m.round; reset(); seed = m.seed; startAt = m.startedAt; roster = String(m.roster || "").split(",").filter(Boolean); draw(); }
+  });
+}
+Store.get();
+if (SOLO) soloStart(); else join();
+document.addEventListener("visibilitychange", () => { seenAt = Date.now(); });
+setInterval(draw, 500);
+</script>
+</body>
+</html>

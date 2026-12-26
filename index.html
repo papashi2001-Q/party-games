@@ -192,6 +192,7 @@ window.addEventListener("error", function (e) {
 <script src="liardice.js"></script>
 <script src="joker.js"></script>
 <script src="competition.js"></script>
+<script src="richman.js"></script>
 <script src="ultimate.js"></script>
 <script>
 /* ↓↓↓ 第 2、3 批的程式碼接在這一行下面 ↓↓↓ */
@@ -292,7 +293,8 @@ const LOBBY = [
   { id: "reversi", tabs: ["solo", "multi"] },
   { id: "liardice", tabs: ["solo", "multi"] },
   { id: "joker", tabs: ["solo", "multi"] },
-  { id: "competition", tabs: ["solo", "multi"] }
+  { id: "competition", tabs: ["solo", "multi"] },
+  { id: "richman", tabs: ["solo", "multi"] }
 ];
 const LOCKED = []; // 還沒開放的遊戲放這裡：[代號, 表情符號, 名稱]；電腦版下排每 4 張一排，最後一排只剩 1 張會自動置中
 const TAB_NAME = { solo: "🧍 單人", multi: "👥 多人" };
@@ -342,6 +344,14 @@ const GAME_INFO = {
       { title: "單人", head: ["難度", "時間", "勝", "敗"], rows: lv(COMPETITION.levels, (k, l) => [l.name, l.pairs + " 對／" + l.sec + " 秒", "🪙" + COMPETITION.solo[k].coins[0], "🪙" + COMPETITION.solo[k].coins[1]]) },
       { title: "多人", head: ["第 1 名", "第 2 名", "其他"], rows: [COMPETITION.multi.coins.map((c) => "🪙" + c)] },
     ], notes: ["第 2 名獎勵限 3 人以上", "技能書：單人僅困難以上，多人獲勝皆有機會", RULE_NOTE] })
+  },
+  richman: {
+    tag: "環島買地，比誰最富有", key: ["🎲 24 格或 36 格環島", "🏡 買地、升級、收過路費", "🏆 總資產最高者勝"],
+    play: ["每人 1000 元起步，輪流擲骰；經過起點領 150", "停在無主地可買下，停在自己的地可升級（最多 3 級）", "停在別人的地付過路費；同一季節的地全部歸同一人，過路費加倍", "遙控骰可指定走 1～6 步：24 格每人 1 次，36 格 2 次", "錢不夠時要自己拆房（半價）或抵押地皮（拿半價）籌錢；全部籌完仍不夠才破產，資產歸債主", "抵押中的地不收過路費，付地價 55% 可贖回", "渡船頭不能蓋房，同一人擁有 1～4 座時過路費 30／60／120／240", "走到「入獄」或抽到被守衛帶走會進監獄：付 100、用出獄卡或擲出 6 可出獄，3 次沒擲到就付保釋金", "出獄卡從機會抽到，缺錢時可賣 50", "24 格玩 15 回合、36 格玩 25 回合，結束時總資產最高者勝；只剩一人時提早結束", "多人每次行動 30 秒，逾時或離線 8 秒由系統代行"],
+    reward: () => ({ tables: [
+      { title: "單人", head: ["難度", "勝", "敗"], rows: lv(RICHMAN.levels, (k, l) => [l.name, "🪙" + RICHMAN.solo[k].coins[0], "🪙" + RICHMAN.solo[k].coins[1]]) },
+      { title: "多人", head: ["第 1 名", "第 2 名", "其他"], rows: [RICHMAN.multi.coins.map((c) => "🪙" + c)] },
+    ], notes: ["單人每多 1 位電腦，勝利獎勵 +10%", "36 格長局獎勵 +30%（仍受單場上限限制）", "第 2 名獎勵限 3 人以上；多人親自行動不到一半沒有獎勵", "技能書：單人僅困難以上，多人獲勝皆有機會", RULE_NOTE] })
   },
   practice: {
     tag: "用你的靈獸 1 對 1 打贏電腦", key: ["🎲 選難度與對手神獸", "⚔️ 輪流出招", "❤️ 把對手生命打到 0"],
@@ -400,6 +410,8 @@ const cfg = {
   gomoku: { ai: GOMOKU.default },
   reversi: { ai: REVERSI.default },
   joker: { opp: JOKER.soloDefault },
+  richman: { ai: RICHMAN.default, opp: RICHMAN.soloDefault, size: 24 },
+  richmanRoom: { mode: "tycoon" },
   competition: { ai: COMPETITION.default },
   competitionRoom: { mode: "turn" },
   liardice: { ai: LIARDICE.default, opp: LIARDICE.soloDefault },
@@ -461,6 +473,7 @@ function drawGame() {
     : id === "balance" ? chips("電腦難度", "scales", "ai", Object.entries(DIFFS))
     : id === "ultimate" ? chips("難度", "ultimate", "ai", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) + chips("電腦對手", "ultimate", "opp", ULT.soloOpp.map((n) => [n, n + " 位"]))
     : id === "competition" ? chips("難度", "competition", "ai", Object.entries(COMPETITION.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name]))
+    : id === "richman" ? chips("電腦難度", "richman", "ai", Object.entries(RICHMAN.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name])) + chips("電腦對手", "richman", "opp", RICHMAN.soloOpp.map((n) => [n, n + " 位"])) + chips("地圖", "richman", "size", [[24, "24 格（15 回合）"], [36, "36 格（25 回合）"]])
     : id === "joker" ? chips("電腦對手", "joker", "opp", JOKER.soloOpp.map((n) => [n, n + " 位"]))
     : id === "liardice" ? chips("電腦難度", "liardice", "ai", Object.entries(LIARDICE.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name])) + chips("電腦對手", "liardice", "opp", LIARDICE.soloOpp.map((n) => [n, n + " 位"]))
     : id === "reversi" ? chips("電腦難度", "reversi", "ai", Object.entries(REVERSI.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name]))
@@ -471,7 +484,7 @@ function drawGame() {
   const why = practice ? fightReason() : "";
   $("#soloNote").textContent = why || (practice ? PRACTICE.levels[cfg.practice.ai].desc : "");
   $("#btnSolo").classList.toggle("disabled", !!why);
-  $("#roomOpts").innerHTML = (id === "gomoku" || id === "reversi" || id === "liardice" || id === "joker" || id === "competition" ? "" : id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("模式", "bingoRoom", "mode", [["turn", "🙋 輪流喊號"], ["draw", "🎱 系統抽號"]]) + chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>" + (id === "competition" ? chips("玩法", "competitionRoom", "mode", [["turn", "輪流翻牌（2～6 人）"], ["race", "限時搶分（2～30 人）"]]) : "") + (id === "bulls" && cfg.bullsRoom.mode === "relax" ? chips("猜測次數", "bullsRoom", "tries", [[8, "8 次"], [13, "13 次"], [0, "不限次數"]]) : "");
+  $("#roomOpts").innerHTML = (id === "gomoku" || id === "reversi" || id === "liardice" || id === "joker" || id === "competition" || id === "richman" ? "" : id === "minesweeper" ? mineOpts("room", roomModes) : id === "ultimate" ? chips("難度", "ultRoom", "diff", Object.entries(ULT.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・1～" + l.max])) : id === "bingo" ? chips("模式", "bingoRoom", "mode", [["turn", "🙋 輪流喊號"], ["draw", "🎱 系統抽號"]]) + chips("難度", "bingoRoom", "diff", Object.entries(BINGO.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.lines + " 線"])) : id === "bulls" ? chips("模式", "bullsRoom", "mode", [["race", "⏱ 限時搶破"], ["relax", "🍵 不限時"]]) + chips("難度", "bullsRoom", "diff", Object.entries(BULLS.levels).map(([k, l]) => [k, LV_ICON[k] + " " + l.name + "・" + l.digits + " 碼"])) : "") + '<p class="note players">👥 房間人數：' + playersText(id) + "</p>" + (id === "richman" ? chips("地圖", "richmanRoom", "mode", [["tycoon", "24 格（15 回合）"], ["tycoonlong", "36 格（25 回合）"]]) : "") + (id === "competition" ? chips("玩法", "competitionRoom", "mode", [["turn", "輪流翻牌（2～6 人）"], ["race", "限時搶分（2～30 人）"]]) : "") + (id === "bulls" && cfg.bullsRoom.mode === "relax" ? chips("猜測次數", "bullsRoom", "tries", [[8, "8 次"], [13, "13 次"], [0, "不限次數"]]) : "");
 }
 
 $("#roomGuide").addEventListener("click", (e) => { const b = e.target.closest("[data-itab]"); if (b) { infoTab = b.dataset.itab; renderRoom(); } });
@@ -482,7 +495,7 @@ $("#viewGame").addEventListener("click", (e) => {
   if (t) { tab = t.dataset.tab; return drawGame(); }
   const b = e.target.closest("[data-v]"); if (!b) return;
   const { set, k } = b.parentElement.dataset;
-  cfg[set][k] = k === "timeLimit" || k === "opp" || k === "tries" ? Number(b.dataset.v) : b.dataset.v;
+  cfg[set][k] = k === "timeLimit" || k === "opp" || k === "tries" || k === "size" ? Number(b.dataset.v) : b.dataset.v;
   drawGame();
 });
 
@@ -495,6 +508,7 @@ $("#btnSolo").onclick = () => {
   if (game.id === "balance") { location.href = "scales.html?solo=1&ai=" + cfg.scales.ai; return; }
   if (game.id === "ultimate") { location.href = "ultimate.html?solo=1&ai=" + cfg.ultimate.ai + "&opp=" + cfg.ultimate.opp; return; }
   if (game.id === "competition") { location.href = "competition.html?solo=1&ai=" + cfg.competition.ai; return; }
+  if (game.id === "richman") { location.href = "richman.html?solo=1&ai=" + cfg.richman.ai + "&opp=" + cfg.richman.opp + "&size=" + cfg.richman.size; return; }
   if (game.id === "joker") { location.href = "joker.html?solo=1&opp=" + cfg.joker.opp; return; }
   if (game.id === "liardice") { location.href = "liardice.html?solo=1&ai=" + cfg.liardice.ai + "&opp=" + cfg.liardice.opp; return; }
   if (game.id === "reversi") { location.href = "reversi.html?solo=1&ai=" + cfg.reversi.ai; return; }
@@ -529,6 +543,7 @@ $("#btnCreate").onclick = () => guard(async () => {
   if (game.id === "balance") meta.game = "balance";
   if (game.id === "ultimate") meta = { game: "ultimate", mode: "bomb", diff: cfg.ultRoom.diff, max: ULT.maxPlayers };
   if (game.id === "competition") meta = { game: "competition", mode: cfg.competitionRoom.mode, max: cfg.competitionRoom.mode === "race" ? COMPETITION.racePlayers : COMPETITION.turnPlayers };
+  if (game.id === "richman") meta = { game: "richman", mode: cfg.richmanRoom.mode, max: RICHMAN.maxPlayers };
   if (game.id === "joker") meta = { game: "joker", mode: "oldmaid", max: JOKER.maxPlayers };
   if (game.id === "liardice") meta = { game: "liardice", mode: "bluff", max: LIARDICE.maxPlayers };
   if (game.id === "reversi") meta = { game: "reversi", mode: "versus", max: REVERSI.maxPlayers };
@@ -549,7 +564,7 @@ $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.valu
 $("#btnJoin").onclick = () => guard(async () => { await Net.joinRoom($("#joinCode").value); enterRoom(); });
 $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
   /* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
-const MODE_NAME = { oldmaid: "🃏 抽鬼牌", bluff: "🎲 吹牛對決", versus: "⚫ 黑白對弈", turn: "🙋 輪流喊號", draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
+const MODE_NAME = { tycoon: "🏝️ 環島 24 格", tycoonlong: "🏝️ 環島 36 格", oldmaid: "🃏 抽鬼牌", bluff: "🎲 吹牛對決", versus: "⚫ 黑白對弈", turn: "🙋 輪流喊號", draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
 const socialOpen = () => location.hash === "#social";
@@ -641,7 +656,7 @@ $("#btnStart").onclick = () => {
   guard(async () => {
     const m = Net.meta(), list = Net.players();
     if (m.game === "arena") await Net.resetDuel();
-    const extra = (m.game === "seal" || m.game === "ultimate" || m.game === "gomoku" || m.game === "reversi" || m.game === "liardice" || m.game === "joker" || m.game === "competition") ? { roster: list.filter((p) => p.online).slice(0, 8).map((p) => p.id).join(",") } : {}; // 印章賽、終極密碼：開局時在線的人 = 本局名單（最多 8 人）
+    const extra = (m.game === "seal" || m.game === "ultimate" || m.game === "gomoku" || m.game === "reversi" || m.game === "liardice" || m.game === "joker" || m.game === "competition" || m.game === "richman") ? { roster: list.filter((p) => p.online).slice(0, 8).map((p) => p.id).join(",") } : {}; // 印章賽、終極密碼：開局時在線的人 = 本局名單（最多 8 人）
     await Net.setMeta(Object.assign({ status: "playing", round: (m.round || 0) + 1, startedAt: Date.now(), seed: Math.floor(Math.random() * 2147483647) + 1 }, extra));
   });
 };
