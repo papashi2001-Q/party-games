@@ -1,7 +1,7 @@
 const COMPETITION = {
-  pairs: 12, turnPlayers: 6, racePlayers: 30, raceSec: 90, readySec: 3, turnSec: 20, offlineSec: 8, rejoinMinShare: 0.5, maxSteps: 300, peekMs: 1400, default: "normal",
+  pairs: 12, turnPlayers: 6, racePlayers: 30, raceSec: 75, readySec: 3, turnSec: 20, offlineSec: 8, rejoinMinShare: 0.5, maxSteps: 300, peekMs: 1400, default: "normal",
   // 單人：時間內全部配完就勝利
-  levels: { easy: { name: "簡單", pairs: 6, sec: 60 }, normal: { name: "普通", pairs: 8, sec: 70 }, hard: { name: "困難", pairs: 10, sec: 80 }, hell: { name: "地獄", pairs: 12, sec: 85 } },
+  levels: { easy: { name: "簡單", pairs: 6, sec: 40 }, normal: { name: "普通", pairs: 8, sec: 50 }, hard: { name: "困難", pairs: 10, sec: 60 }, hell: { name: "地獄", pairs: 12, sec: 70 } },
   // coins/exp：單人 [勝, 敗]；多人 [第 1 名, 第 2 名(3 人以上), 其他]
   solo: { easy: { coins: [10, 3], exp: [12, 4] }, normal: { coins: [18, 4], exp: [20, 6] }, hard: { coins: [28, 5], exp: [30, 8] }, hell: { coins: [40, 6], exp: [42, 10] } },
   multi: { coins: [46, 24, 10], exp: [46, 26, 12] },
