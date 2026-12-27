@@ -1,5 +1,5 @@
 const POKER99 = {
-  maxPlayers: 6, hand: 5, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, maxSteps: 300, tideEvery: 40, soloOpp: [1, 2, 3, 5], soloDefault: 3,
+  maxPlayers: 6, hand: 5, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, maxSteps: 300, tideStart: 80, tideEvery: 40, soloOpp: [1, 2, 3, 5], soloDefault: 3,
   levels: { easy: { name: "簡單" }, normal: { name: "普通" }, hard: { name: "困難" }, hell: { name: "地獄" } }, default: "normal",
   oppBonus: 0.1,
   // coins/exp：[第 1 名, 第 2 名, 其他]
@@ -58,7 +58,7 @@ const Poker99Rules = (() => {
     if (s.deck.length && s.hands[by].length < limit(s)) s.hands[by].push(s.deck.shift());
     settle(s);
   }
-  const limit = (s) => Math.max(1, POKER99.hand - Math.floor(s.step / POKER99.tideEvery)); // 漲潮：手牌上限遞減
+  const limit = (s) => Math.max(1, POKER99.hand - (s.step < POKER99.tideStart ? 0 : 1 + Math.floor((s.step - POKER99.tideStart) / POKER99.tideEvery))); // 漲潮：手牌上限遞減
   const seed2 = (s) => s.seed + s.step * 7919;
   const legal = (s, a) => !over(s) && moves(s).includes(a);
   // 電腦／代打：easy 亂出；normal 一半亂出；hard 留功能牌；hell 會看下家手牌設陷阱
