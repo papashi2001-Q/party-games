@@ -6,10 +6,11 @@
 <title>大富翁</title>
 <link rel="stylesheet" href="common.css?v=23">
 <style>
-  .rm-board.long { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 2px; }
-  .rm-board.long .rm-tile { font-size: clamp(9px, 2vw, 12px); border-radius: 5px; }
+  .rm-board.long { grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(11, minmax(0, 1fr)); gap: 1px; }
+  @media (max-width: 959px) { .pbox:has(> .rm-board.long) { padding: 2px !important; margin-left: -10px; margin-right: -10px; } }
+  .rm-board.long .rm-tile { letter-spacing: -.5px; border-width: 1px; font-size: clamp(9px, 2vw, 12px); border-radius: 5px; }
   .rm-board.long .rm-tile i { font-size: clamp(12px, 3.4vw, 22px); }
-  .rm-board.long .rm-dot { width: 15px; height: 15px; font-size: 9px; }
+  .rm-board.long .rm-dot { width: 13px; height: 13px; font-size: 8px; border-width: 1px; }
   .rm-tile.mine { outline: 4px solid #e0665a; outline-offset: -1px; z-index: 2; }
   .rm-tile.step { background: #ffe9b0 !important; }
   .rm-dot.hop { animation: rm-hop .26s ease-out; transform: scale(1.25); }
@@ -59,8 +60,10 @@ const q = new URLSearchParams(location.search), SOLO = q.has("solo");
 const lv = G.levels[q.get("ai")] ? q.get("ai") : G.default;
 const opp = G.soloOpp.includes(Number(q.get("opp"))) ? Number(q.get("opp")) : G.soloDefault;
 const COLORS = ["#e0665a", "#4a9fd8", "#5cae4c", "#9b72cf", "#f08c2e", "#8a5a3b"];
-const soloSize = q.get("size") === "36" ? 36 : 24;
-const size = () => (SOLO ? soloSize : meta && meta.mode === "tycoonlong" ? 36 : 24);
+const soloSize = q.get("size") === "40" ? 40 : 24;
+const size = () => (SOLO ? soloSize : meta && meta.mode === "tycoonlong" ? 40 : 24);
+const free = () => !SOLO && !!meta && Number(meta.timeLimit) === 1;
+let armed = 0;
 let meta = null, round = 0, picks = {}, ready = SOLO, roster = [], acts = [], seed = 1, startAt = 0, done = false, pickRef = null;
 let shown = null, walkTimer = 0, restUntil = 0, seen = -1, seenAt = 0, busy = false, game = 0, look = -1, html = {}, result = "";
 const myId = () => (SOLO ? "me" : Store.get().profile.id);
@@ -93,7 +96,7 @@ function entry(id, n) {
   return null;
 }
 function state() {
-  const s = R.create(seed, roster.length, size()), me = roster.indexOf(myId());
+  const s = R.create(seed, roster.length, size(), free()), me = roster.indexOf(myId());
   let turns = 0, self = 0;
   const end = () => R.over(s) || (SOLO && s.p[0].dead);
   while (!end()) {
@@ -169,7 +172,7 @@ function draw() {
     const row = i <= side ? cols : i <= 2 * side ? cols - (i - side) : i <= 3 * side ? 1 : 1 + i - 3 * side, col = i <= side ? cols - i : i <= 2 * side ? 1 : i <= 3 * side ? 1 + i - 2 * side : cols;
     const l = s.land[i], here = s.p.map((p, k) => (!p.dead && shown[k] === i ? dot(k, k === walking ? " hop" : "") : "")).join("");
     const meHere = s.me >= 0 && !s.p[s.me].dead && shown[s.me] === i;
-    return '<button class="rm-tile' + (meHere ? " mine" : "") + (walking >= 0 && shown[walking] === i ? " step" : "") + '" data-i="' + i + '" style="grid-area:' + row + "/" + col + (l ? ";border:3px solid " + COLORS[l.who] + ";background:" + COLORS[l.who] + "33" : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span><i>" + t.icon + "</i>" + (t.type === "land" ? (l ? (l.mort ? "押" : "★".repeat(l.lv + 1)) : t.price) : t.name) + "</button>";
+    return '<button class="rm-tile' + (meHere ? " mine" : "") + (walking >= 0 && shown[walking] === i ? " step" : "") + '" data-i="' + i + '" style="grid-area:' + row + "/" + col + (l ? ";border:3px solid " + COLORS[l.who] + ";background:" + COLORS[l.who] + "33" : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span><i>" + t.icon + "</i>" + (t.type === "land" ? (l ? (l.mort ? "押" : "★".repeat(l.lv + 1)) : t.price) : side > 6 ? t.name.slice(-2) : t.name) + "</button>";
   }).join("");
   let center = "";
   if (look >= 0) center = esc(tileInfo(s, look)) + (mine ? assetBtn(s, look) : "") + '<button data-close="1">關閉</button>';
@@ -183,14 +186,16 @@ function draw() {
     else if (mine) center += '<button class="go" data-a="0">🎲 擲骰子</button>' + (s.p[s.me].remote ? "<small>遙控骰 " + s.p[s.me].remote + " 次：指定步數</small>" + '<div class="row">' + [1, 2, 3, 4, 5, 6].map((n) => '<button data-a="' + n + '">' + n + "</button>").join("") + "</div>" : "");
   }
   $("#board").classList.toggle("long", side > 6);
+  if (mine && s.free && Net.isHost() && walking < 0 && look < 0 && !s.debt && s.offer < 0) center += '<button data-a="12">結束遊戲並結算</button>';
   put("board", tiles + '<div class="rm-center" style="grid-area:2/2/' + cols + "/" + cols + '">' + center + "</div>");
-  put("info", esc((SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "・第 " + Math.min(s.rounds, Math.floor(s.done / s.n) + 1) + "／" + s.rounds + " 回合\n點地圖格子看詳情，自己的地可拆房或抵押"));
+  put("info", esc((SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "・第 " + (s.free ? Math.floor(s.done / s.n) + 1 + " 回合（不限）" : Math.min(s.rounds, Math.floor(s.done / s.n) + 1) + "／" + s.rounds + " 回合") + "\n點地圖格子看詳情，自己的地可拆房或抵押"));
   put("players", s.p.map((p, i) => '<div class="rm-p' + (!s.end && i === s.turn ? " turn" : "") + '">' + dot(i) + esc(nick(roster[i])) + "（" + s.map[shown[i]].name + "）" + (p.jail ? " 🌲" : "") + (p.cards ? " 🏮" + p.cards : "") + "<b>" + (p.dead ? "破產" : "💰" + p.money + "　總 " + Math.round(R.worth(s, i))) + "</b></div>").join(""));
   if (walking < 0) put("log", esc(s.log.slice().reverse().map((e) => nick(roster[e.who]) + "：" + e.text).join("\n")));
   $("#again").classList.toggle("hidden", !(s.end && (SOLO || Net.isHost())));
 }
 $("#board").addEventListener("click", (e) => {
   const a = e.target.closest("[data-a]"), t = e.target.closest("[data-i]");
+  if (a && a.dataset.a === "12" && Date.now() - armed > 3000) { armed = Date.now(); return UI.toast("3 秒內再按一次就結束遊戲"); }
   if (a) return act(Number(a.dataset.a));
   if (t) look = Number(t.dataset.i); else if (e.target.closest("[data-close]")) look = -1; else return;
   draw();
