@@ -1,6 +1,6 @@
 const RICHMAN = {
   sizes: { 24: 15, 36: 25 }, longBonus: 1.3, // 格數: 回合數；長局獎勵加成
-  money: 1000, remote: { 24: 1, 36: 2 }, redeemRate: 0.55, bail: 100, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 150, market: 100, tax: 120, maxLevel: 2, rentRate: 0.7, rentMul: [1, 2.5, 5], upRate: 0.6,
+  money: 1500, remote: { 24: 1, 36: 2 }, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
   maxPlayers: 6, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, default: "normal", soloOpp: [1, 2, 3], soloDefault: 2,
   // skip：亂放棄機率；reserve：買地後至少留多少錢；remote：遙控骰划算超過多少才用
   levels: { easy: { name: "簡單", skip: 0.5, reserve: 0, remote: 1e9 }, normal: { name: "普通", skip: 0.1, reserve: 350, remote: 1e9 }, hard: { name: "困難", skip: 0, reserve: 200, remote: 220 }, hell: { name: "地獄", skip: 0, reserve: 120, remote: 120 } },
@@ -16,14 +16,14 @@ const RichRules = (() => {
   const chance = T("chance", "機會", "🎁"), fate = T("fate", "命運", "🔮"), tax = T("tax", "島稅", "🧾");
   const S = (name) => ({ type: "land", name, g: 4, station: true, price: C.stationPrice, icon: "⛵" });
   const MAP = [T("start", "起點", "🚩"), P("櫻花坡", 0, 120), P("蜜蜂花田", 0, 140), S("東渡船頭"), P("竹筍林", 0, 160), tax, T("spa", "溫泉", "♨️"),
-    P("貝殼灣", 1, 180), S("南渡船頭"), P("椰影沙灘", 1, 200), P("螢火溪", 1, 220), chance, T("jail", "監獄", "🔒"),
-    P("楓紅谷", 2, 240), P("稻香村", 2, 260), fate, P("蘑菇森林", 2, 280), S("西渡船頭"), T("gojail", "入獄", "👮"),
-    P("冰晶湖", 3, 300), P("雪松嶺", 3, 320), S("北渡船頭"), P("極光台", 3, 360), tax];
+    P("貝殼灣", 1, 180), S("南渡船頭"), P("椰影沙灘", 1, 200), P("螢火溪", 1, 220), chance, T("jail", "迷霧森林", "🌲"),
+    P("楓紅谷", 2, 240), P("稻香村", 2, 260), fate, P("蘑菇森林", 2, 280), S("西渡船頭"), T("gojail", "迷路", "🌀"),
+    P("冰晶湖", 3, 300), P("雪松嶺", 3, 320), S("北渡船頭"), P("極光台", 3, 360), T("market", "市集", "🏮")];
   // 36 格：每一邊多一塊同季節的地，再加命運、機會
   const more = [P("茶香丘", 0, 180), P("珊瑚礁", 1, 230), P("柿子坂", 2, 290), P("松燈街", 3, 380)];
   const LONG = more.flatMap((land, k) => MAP.slice(k * 6, k * 6 + 6).concat(land, fate, chance));
   const rand = (seed) => { let t = (seed + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), 1 | t); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const create = (seed, n, size = 24) => ({ seed, n, map: size === 36 ? LONG : MAP, rounds: C.sizes[size] || C.sizes[24], step: 0, debt: null, turn: seed % n, done: 0, offer: -1, dice: 0, note: "遊戲開始", log: [], out: [], land: {},
+  const create = (seed, n, size = 24) => ({ seed, n, map: size === 36 ? LONG : MAP, rounds: C.sizes[size] || C.sizes[24], step: 0, debt: null, turn: seed % n, done: 0, offer: -1, dice: 0, note: "遊戲開始", log: [], out: [], land: {}, moved: null,
     p: Array.from({ length: n }, () => ({ money: C.money, pos: 0, remote: C.remote[size] || 1, jail: 0, cards: 0, dead: false })) });
   const fullGroup = (s, i, who) => s.map.every((t, k) => t.g !== s.map[i].g || (s.land[k] && s.land[k].who === who));
   const rent = (s, i) => { const l = s.land[i]; if (s.map[i].station) return C.station[owned(s, l.who).filter((k) => s.map[k].station).length - 1]; return Math.round(s.map[i].price * C.rentRate * C.rentMul[l.lv] * (fullGroup(s, i, l.who) ? 2 : 1)); };
@@ -85,7 +85,7 @@ const RichRules = (() => {
     }
   }
   const jailAt = (s) => s.map.findIndex((t) => t.type === "jail");
-  const toJail = (s, x) => { x.pos = jailAt(s); x.jail = 1; say(s, "被送進監獄"); };
+  const toJail = (s, x) => { x.pos = jailAt(s); x.jail = 1; say(s, "走進了迷霧森林"); };
   // 籌到夠了就自動付款並換下一位
   function raised(s) {
     const d = s.debt;
@@ -99,9 +99,9 @@ const RichRules = (() => {
       say(s, o.label + " " + s.map[i].name);
       return raised(s);
     }
-    if (a === 9) { x.money -= C.bail; x.jail = 0; return say(s, "付保釋金出獄"); }
-    if (a === 10) { x.cards--; x.jail = 0; return say(s, "使用出獄卡"); }
-    if (a === 11) { x.cards--; x.money += C.cardSell; say(s, "賣掉出獄卡"); return raised(s); }
+    if (a === 9) { x.money -= C.bail; x.jail = 0; return say(s, "請人帶路，離開森林"); }
+    if (a === 10) { x.cards--; x.jail = 0; return say(s, "用指路燈走出森林"); }
+    if (a === 11) { x.cards--; x.money += C.cardSell; say(s, "賣掉指路燈"); return raised(s); }
     if (s.offer >= 0) {
       const i = s.offer;
       if (a === 7) { x.money -= cost(s, i); if (s.land[i]) s.land[i].lv++; else s.land[i] = { who, lv: 0 }; say(s, (s.land[i].lv ? "升級了" : "買下了") + s.map[i].name); }
@@ -111,10 +111,10 @@ const RichRules = (() => {
     s.dice = a || 1 + Math.floor(r * 6);
     if (a) x.remote--;
     if (x.jail) {
-      if (s.dice === 6) { x.jail = 0; say(s, "擲出 6，出獄"); }
+      if (s.dice === 6) { x.jail = 0; say(s, "擲出 6，走出森林"); }
       else {
-        say(s, "擲出 " + s.dice + "，沒能出獄");
-        if (++x.jail > 3) { x.jail = 0; say(s, "關滿 3 次，付保釋金出獄"); pay(s, who, C.bail); }
+        say(s, "擲出 " + s.dice + "，還在迷霧裡");
+        if (++x.jail > C.jailTries) { x.jail = 0; say(s, "付帶路費離開森林"); pay(s, who, C.bail); }
         if (!s.debt) next(s);
         return;
       }
@@ -122,6 +122,7 @@ const RichRules = (() => {
     if (x.pos + s.dice >= s.map.length) x.money += C.salary;
     x.pos = (x.pos + s.dice) % s.map.length;
     const i = x.pos, t = s.map[i];
+    s.moved = { who, to: i }; // 畫面走路用
     say(s, (a ? "用遙控骰走 " : "擲出 ") + s.dice + "，到" + t.name);
     if (t.type === "land") {
       const l = s.land[i];
@@ -129,7 +130,7 @@ const RichRules = (() => {
       else if (l && l.who !== who) { const fee = rent(s, i); say(s, "要付過路費 " + fee); pay(s, who, fee, l.who); }
       else if ((!l || (!t.station && !l.mort && l.lv < C.maxLevel)) && x.money >= cost(s, i)) { s.offer = i; return; }
     } else if (t.type === "chance" || t.type === "fate") {
-      const list = t.type === "chance" ? [["撿到寶箱", 150], ["幫村民送貨", 100], ["拿到遙控骰", 0], ["拿到出獄卡", 0, "card"], ["中了摸彩", 220], ["請大家吃點心", -60]] : [["靈獸打翻攤子", -120], ["豐收分紅", 160], ["屋頂漏水", -90], ["被守衛帶走", 0, "jail"], ["撿到錢包", 80]];
+      const list = t.type === "chance" ? [["撿到寶箱", 150], ["幫村民送貨", 100], ["拿到遙控骰", 0], ["撿到指路燈", 0, "card"], ["中了摸彩", 220], ["請大家吃點心", -60]] : [["靈獸打翻攤子", -120], ["豐收分紅", 160], ["屋頂漏水", -90], ["幫忙找回走失的靈獸", 100], ["撿到錢包", 80]];
       const [text, v, extra] = list[Math.floor(rand(s.seed ^ (s.step * 104729)) * list.length)];
       say(s, text + (v ? (v > 0 ? " +" : " ") + v : ""));
       if (v > 0) x.money += v; else if (v < 0) pay(s, who, -v); else if (extra === "card") x.cards++; else if (extra === "jail") toJail(s, x); else x.remote++;
@@ -154,7 +155,7 @@ const RichRules = (() => {
       if (t.type === "land") {
         if (l && l.who !== who) v -= l.mort ? 0 : rent(s, i);
         else if (x.money - cost(s, i) >= L.reserve && (!l || l.lv < C.maxLevel)) v += t.price * (l ? 0.9 : 0.6) * (s.map.every((u, k) => u.g !== t.g || k === i || (s.land[k] && s.land[k].who === who)) ? 2.5 : 1);
-      } else v += { tax: -C.tax, gojail: -100, chance: 80 }[t.type] || 0;
+      } else v += { tax: -C.tax, gojail: -60, chance: 80 }[t.type] || 0;
       return v;
     };
     const all = [1, 2, 3, 4, 5, 6].map(value), best = Math.max(...all);
