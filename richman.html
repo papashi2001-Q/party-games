@@ -149,7 +149,7 @@ function reward(s, rank) {
 }
 function tileInfo(s, i) {
   const t = s.map[i], l = s.land[i];
-  if (t.type !== "land") return t.icon + " " + t.name + "\n" + { start: "經過領 " + G.salary, tax: "繳 " + G.tax, jail: "路過沒事；迷路的人會停在這裡", gojail: "迷路了，走進迷霧森林", spa: "泡湯休息，沒事發生", chance: "抽一張機會", fate: "抽一張命運" }[t.type];
+  if (t.type !== "land") return t.icon + " " + t.name + "\n" + { start: "經過領 " + G.salary, tax: "繳 " + G.tax, market: "停在這裡領 " + G.market, spa: "泡湯領 " + G.spa, jail: "路過沒事；迷路的人會停在這裡", gojail: "迷路了，走進迷霧森林", chance: "抽一張機會", fate: "抽一張命運" }[t.type];
   const g = t.g, groupLine = g < 4 ? "\n" + GROUP[g][0] + "季共 " + inGroup(s, g).length + " 塊" + (full(s, i) ? "・已湊齊，過路費 ×2" : "・同一人全拿過路費 ×2") : "";
   return t.icon + " " + t.name + "・" + t.price + groupLine + "\n" + (l ? nick(roster[l.who]) + (t.station ? " 的渡船頭" : " 的地・Lv" + (l.lv + 1)) + (l.mort ? "\n抵押中，不收過路費" : "\n過路費 " + R.rent(s, i)) : (t.station ? "擁有越多過路費越高：" + G.station.join("／") : "還沒有主人"));
 }

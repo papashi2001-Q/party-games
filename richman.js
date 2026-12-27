@@ -1,6 +1,6 @@
 const RICHMAN = {
   sizes: { 24: 15, 40: 45 }, roundChoices: [15, 45], longBonus: 1.3, // 格數: 回合數；長局獎勵加成
-  money: 1500, remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
+  money: 1500, remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, spa: 50, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
   maxPlayers: 6, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, default: "normal", soloOpp: [1, 2, 3], soloDefault: 2,
   // skip：亂放棄機率；reserve：買地後至少留多少錢；remote：遙控骰划算超過多少才用
   levels: { easy: { name: "簡單", skip: 0.5, reserve: 0, remote: 1e9 }, normal: { name: "普通", skip: 0.1, reserve: 350, remote: 1e9 }, hard: { name: "困難", skip: 0, reserve: 200, remote: 220 }, hell: { name: "地獄", skip: 0, reserve: 120, remote: 120 } },
@@ -139,6 +139,7 @@ const RichRules = (() => {
       if (v > 0) x.money += v; else if (v < 0) pay(s, who, -v); else if (extra === "card") x.cards++; else if (extra === "jail") toJail(s, x); else x.remote++;
     } else if (t.type === "tax") pay(s, who, C.tax);
     else if (t.type === "gojail") toJail(s, x);
+    else if (t.type === "market" || t.type === "spa") { x.money += C[t.type]; say(s, t.name + "獎勵 +" + C[t.type]); }
     if (!s.debt) next(s);
   }
   const ranking = (s) => alive(s).sort((a, b) => worth(s, b) - worth(s, a)).concat(s.out.slice().reverse());
@@ -158,7 +159,7 @@ const RichRules = (() => {
       if (t.type === "land") {
         if (l && l.who !== who) v -= l.mort ? 0 : rent(s, i);
         else if (x.money - cost(s, i) >= L.reserve && (!l || l.lv < C.maxLevel)) v += t.price * (l ? 0.9 : 0.6) * (s.map.every((u, k) => u.g !== t.g || k === i || (s.land[k] && s.land[k].who === who)) ? 2.5 : 1);
-      } else v += { tax: -C.tax, gojail: -60, chance: 80 }[t.type] || 0;
+      } else v += { spa: C.spa, market: C.market, tax: -C.tax, gojail: -60, chance: 80 }[t.type] || 0;
       return v;
     };
     const all = [1, 2, 3, 4, 5, 6].map(value), best = Math.max(...all);
