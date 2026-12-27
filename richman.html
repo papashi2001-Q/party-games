@@ -16,6 +16,14 @@
   .rm-dot.hop { animation: rm-hop .26s ease-out; transform: scale(1.25); }
   @keyframes rm-hop { 50% { transform: translateY(-6px) scale(1.4); } }
   .rm-die { font-size: 40px; font-weight: bold; }
+  .rm-g { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 4px 0; }
+  .rm-g i { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #8a5a3b; }
+  .rm-g span { margin-left: auto; display: flex; align-items: center; gap: 3px; }
+  .rm-tile .x2 { position: absolute; right: 0; bottom: 0; font-size: 9px; line-height: 1; padding: 1px 2px; border-radius: 5px 0 0 0; background: #e0665a; color: #fff; }
+  .rm-tile em { display: none; font-style: normal; white-space: nowrap; }
+  @media (min-width: 960px) { .rm-tile em { display: block; font-size: 10px; } .rm-board .rm-tile i { font-size: 18px; } .rm-board .rm-tile { line-height: 1.15; } }
+  @media (max-width: 959px) { .rm-p { font-size: 14px; gap: 5px; } }
+  .rm-p b { white-space: nowrap; }
   .rm-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.6; margin: 6px 0; }
   .rm-board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; aspect-ratio: 1; max-width: 640px; margin: 0 auto; }
   .rm-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font: inherit; font-size: clamp(10px, 2.4vw, 13px); line-height: 1.2; color: #5a3825; border: 2px solid #8a5a3b; border-radius: 8px; background: #fffaf0; overflow: hidden; }
@@ -40,7 +48,7 @@
   <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#richman">回大廳</a></div>
   <div class="cols">
     <div class="col-main"><div class="pbox" style="padding:8px"><div class="rm-board" id="board"></div></div></div>
-    <div class="col-side"><div class="pbox"><div class="rm-msg" id="info"></div><div id="players"></div>
+    <div class="col-side"><div class="pbox"><div class="rm-msg" id="info"></div><div id="players"></div><div id="legend"></div>
       <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="again">再玩一局</button></div></div>
       <div class="pbox"><h3>行動紀錄（最新在上）</h3><div class="rm-log" id="log"></div></div></div>
   </div>
@@ -63,6 +71,7 @@ const COLORS = ["#e0665a", "#4a9fd8", "#5cae4c", "#9b72cf", "#f08c2e", "#8a5a3b"
 const soloSize = q.get("size") === "40" ? 40 : 24;
 const size = () => (SOLO ? soloSize : meta && meta.mode === "tycoonlong" ? 40 : 24);
 const free = () => !SOLO && !!meta && Number(meta.timeLimit) === 1;
+const rounds = () => Number(SOLO ? q.get("rounds") : meta && meta.timeLimit) || 0;
 let armed = 0;
 let meta = null, round = 0, picks = {}, ready = SOLO, roster = [], acts = [], seed = 1, startAt = 0, done = false, pickRef = null;
 let shown = null, walkTimer = 0, restUntil = 0, seen = -1, seenAt = 0, busy = false, game = 0, look = -1, html = {}, result = "";
@@ -96,7 +105,7 @@ function entry(id, n) {
   return null;
 }
 function state() {
-  const s = R.create(seed, roster.length, size(), free()), me = roster.indexOf(myId());
+  const s = R.create(seed, roster.length, size(), free(), rounds()), me = roster.indexOf(myId());
   let turns = 0, self = 0;
   const end = () => R.over(s) || (SOLO && s.p[0].dead);
   while (!end()) {
@@ -131,7 +140,7 @@ function reward(s, rank) {
   if (key && localStorage.getItem(key)) return localStorage.getItem(key);
   if (!SOLO && (!s.turns || s.self / s.turns < G.rejoinMinShare)) return "親自行動不到一半，沒有獎勵";
   const t = SOLO ? G.solo[lv] : G.multi, i = SOLO ? (rank ? 1 : 0) : rank === 0 ? 0 : rank === 1 && s.n > 2 ? 1 : 2;
-  const m = (SOLO && !rank ? 1 + G.oppBonus * (opp - 1) : 1) * (s.rounds > G.sizes[24] ? G.longBonus : 1);
+  const m = (SOLO && !rank ? 1 + G.oppBonus * (opp - 1) : 1) * (s.done > G.roundChoices[0] * s.n ? G.longBonus : 1);
   const r = grantGameReward({ game: "richman", noBook: SOLO && lv !== "hard" && lv !== "hell", coins: Math.round(t.coins[i] * m), exp: Math.round(t.exp[i] * m),
     playStats: { steps: s.step, seconds: (Date.now() - startAt) / 1000, result: rank ? "lose" : "win", roomPlayers: SOLO ? 1 : s.n, startedAt: startAt, endedAt: Date.now() } });
   const text = RewardText.text(r);
@@ -141,7 +150,26 @@ function reward(s, rank) {
 function tileInfo(s, i) {
   const t = s.map[i], l = s.land[i];
   if (t.type !== "land") return t.icon + " " + t.name + "\n" + { start: "經過領 " + G.salary, tax: "繳 " + G.tax, jail: "路過沒事；迷路的人會停在這裡", gojail: "迷路了，走進迷霧森林", spa: "泡湯休息，沒事發生", chance: "抽一張機會", fate: "抽一張命運" }[t.type];
-  return t.icon + " " + t.name + "・" + t.price + "\n" + (l ? nick(roster[l.who]) + (t.station ? " 的渡船頭" : " 的地・Lv" + (l.lv + 1)) + (l.mort ? "\n抵押中，不收過路費" : "\n過路費 " + R.rent(s, i)) : (t.station ? "擁有越多過路費越高：" + G.station.join("／") : "還沒有主人"));
+  const g = t.g, groupLine = g < 4 ? "\n" + GROUP[g][0] + "季共 " + inGroup(s, g).length + " 塊" + (full(s, i) ? "・已湊齊，過路費 ×2" : "・同一人全拿過路費 ×2") : "";
+  return t.icon + " " + t.name + "・" + t.price + groupLine + "\n" + (l ? nick(roster[l.who]) + (t.station ? " 的渡船頭" : " 的地・Lv" + (l.lv + 1)) + (l.mort ? "\n抵押中，不收過路費" : "\n過路費 " + R.rent(s, i)) : (t.station ? "擁有越多過路費越高：" + G.station.join("／") : "還沒有主人"));
+}
+const GROUP = [["春", "#f48fb1"], ["夏", "#f6c32c"], ["秋", "#d9662b"], ["冬", "#55bfe0"], ["渡船頭", "#9a9a9a"]];
+const inGroup = (s, g) => s.map.map((t, i) => (t.g === g ? i : -1)).filter((i) => i >= 0);
+const have = (s, g, who) => inGroup(s, g).filter((i) => s.land[i] && s.land[i].who === who).length;
+const full = (s, i) => s.map[i].g < 4 && !!s.land[i] && R.fullGroup(s, i, s.land[i].who);
+// 買地前提示：這一區已經有幾塊
+function hint(s, i) {
+  const g = s.map[i].g, n = inGroup(s, g).length, mineN = have(s, g, s.me);
+  if (s.land[i]) return "";
+  if (g === 4) return "<small>渡船頭 " + mineN + "／" + n + "，越多過路費越高</small>";
+  return "<small>" + GROUP[g][0] + "季 " + mineN + "／" + n + (mineN === n - 1 ? "，<b>買下就湊齊，過路費加倍！</b>" : "，全湊齊過路費加倍") + "</small>";
+}
+// 各區目前誰有幾塊
+function legend(s) {
+  return GROUP.map(([name, color], g) => {
+    const n = inGroup(s, g).length, who = s.p.map((_, k) => [k, have(s, g, k)]).filter((x) => x[1]);
+    return '<div class="rm-g"><i style="background:' + color + '"></i>' + name + "<span>" + (who.map(([k, c]) => dot(k) + c + "／" + n + (c === n && g < 4 ? " ×2" : "")).join("　") || "無人持有") + "</span></div>";
+  }).join("");
 }
 function assetBtn(s, i) {
   const o = R.asset(s, i);
@@ -172,7 +200,8 @@ function draw() {
     const row = i <= side ? cols : i <= 2 * side ? cols - (i - side) : i <= 3 * side ? 1 : 1 + i - 3 * side, col = i <= side ? cols - i : i <= 2 * side ? 1 : i <= 3 * side ? 1 + i - 2 * side : cols;
     const l = s.land[i], here = s.p.map((p, k) => (!p.dead && shown[k] === i ? dot(k, k === walking ? " hop" : "") : "")).join("");
     const meHere = s.me >= 0 && !s.p[s.me].dead && shown[s.me] === i;
-    return '<button class="rm-tile' + (meHere ? " mine" : "") + (walking >= 0 && shown[walking] === i ? " step" : "") + '" data-i="' + i + '" style="grid-area:' + row + "/" + col + (l ? ";border:3px solid " + COLORS[l.who] + ";background:" + COLORS[l.who] + "33" : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span><i>" + t.icon + "</i>" + (t.type === "land" ? (l ? (l.mort ? "押" : "★".repeat(l.lv + 1)) : t.price) : side > 6 ? t.name.slice(-2) : t.name) + "</button>";
+    const band = t.type === "land" ? ";box-shadow:inset " + (i <= side ? "0 6px" : i <= 2 * side ? "-6px 0" : i <= 3 * side ? "0 -6px" : "6px 0") + " 0 " + GROUP[t.g][1] : "";
+    return '<button class="rm-tile' + (meHere ? " mine" : "") + (walking >= 0 && shown[walking] === i ? " step" : "") + '" data-i="' + i + '" style="grid-area:' + row + "/" + col + band + (l ? ";border:3px solid " + COLORS[l.who] + ";background:" + COLORS[l.who] + "33" : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span>" + (full(s, i) ? '<b class="x2">×2</b>' : "") + "<i>" + t.icon + "</i>" + (t.type === "land" ? "<em>" + (t.station ? t.name.slice(0, 1) + "渡口" : t.name) + "</em>" : "") + (t.type === "land" ? (l ? (l.mort ? "押" : "★".repeat(l.lv + 1)) : t.price) : side > 6 ? t.name.slice(-2) : t.name) + "</button>";
   }).join("");
   let center = "";
   if (look >= 0) center = esc(tileInfo(s, look)) + (mine ? assetBtn(s, look) : "") + '<button data-close="1">關閉</button>';
@@ -181,12 +210,15 @@ function draw() {
   else {
     center = esc(nick(roster[s.log.length ? s.log[s.log.length - 1].who : s.turn]) + "：" + s.note) + "<br>" + (mine ? "<b>輪到你</b>" : "等待 " + esc(nick(turnId))) + (SOLO ? "" : "・" + left + " 秒");
     if (mine && s.debt) center += "<b>要付 " + s.debt.amount + "，還差 " + (s.debt.amount - s.p[s.me].money) + '</b>拆房或抵押來籌錢<div class="list">' + R.owned(s, s.me).map((i) => assetBtn(s, i)).join("") + (s.p[s.me].cards ? '<button data-a="11">賣指路燈 +' + G.cardSell + "</button>" : "") + "</div>";
-    else if (mine && s.offer >= 0) center += '<div class="row"><button class="go" data-a="7">' + (s.land[s.offer] ? "升級" : "買下") + " " + R.cost(s, s.offer) + '</button><button data-a="8">不要</button></div>';
+    else if (mine && s.offer >= 0) center += hint(s, s.offer) + '<div class="row"><button class="go" data-a="7">' + (s.land[s.offer] ? "升級" : "買下") + " " + R.cost(s, s.offer) + '</button><button data-a="8">不要</button></div>';
     else if (mine && s.p[s.me].jail) center += '<b>🌲 你在迷霧森林裡</b><button class="go" data-a="0">🎲 擲到 6 走出去</button><div class="row">' + (R.legal(s, 9) ? '<button data-a="9">付 ' + G.bail + " 請人帶路</button>" : "") + (R.legal(s, 10) ? '<button data-a="10">用指路燈</button>' : "") + "</div>";
     else if (mine) center += '<button class="go" data-a="0">🎲 擲骰子</button>' + (s.p[s.me].remote ? "<small>遙控骰 " + s.p[s.me].remote + " 次：指定步數</small>" + '<div class="row">' + [1, 2, 3, 4, 5, 6].map((n) => '<button data-a="' + n + '">' + n + "</button>").join("") + "</div>" : "");
   }
   $("#board").classList.toggle("long", side > 6);
   if (mine && s.free && Net.isHost() && walking < 0 && look < 0 && !s.debt && s.offer < 0) center += '<button data-a="12">結束遊戲並結算</button>';
+  const track = "1.45fr repeat(" + (cols - 2) + ", minmax(0, 1fr)) 1.45fr";
+  $("#board").style.gridTemplateColumns = track; $("#board").style.gridTemplateRows = track;
+  put("legend", legend(s));
   put("board", tiles + '<div class="rm-center" style="grid-area:2/2/' + cols + "/" + cols + '">' + center + "</div>");
   put("info", esc((SOLO ? "單人・" + G.levels[lv].name : "房號 " + Net.code()) + "・第 " + (s.free ? Math.floor(s.done / s.n) + 1 + " 回合（不限）" : Math.min(s.rounds, Math.floor(s.done / s.n) + 1) + "／" + s.rounds + " 回合") + "\n點地圖格子看詳情，自己的地可拆房或抵押"));
   put("players", s.p.map((p, i) => '<div class="rm-p' + (!s.end && i === s.turn ? " turn" : "") + '">' + dot(i) + esc(nick(roster[i])) + "（" + s.map[shown[i]].name + "）" + (p.jail ? " 🌲" : "") + (p.cards ? " 🏮" + p.cards : "") + "<b>" + (p.dead ? "破產" : "💰" + p.money + "　總 " + Math.round(R.worth(s, i))) + "</b></div>").join(""));

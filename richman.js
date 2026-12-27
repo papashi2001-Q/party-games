@@ -1,5 +1,5 @@
 const RICHMAN = {
-  sizes: { 24: 15, 40: 25 }, longBonus: 1.3, // 格數: 回合數；長局獎勵加成
+  sizes: { 24: 15, 40: 45 }, roundChoices: [15, 45], longBonus: 1.3, // 格數: 回合數；長局獎勵加成
   money: 1500, remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
   maxPlayers: 6, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, default: "normal", soloOpp: [1, 2, 3], soloDefault: 2,
   // skip：亂放棄機率；reserve：買地後至少留多少錢；remote：遙控骰划算超過多少才用
@@ -23,7 +23,7 @@ const RichRules = (() => {
   const more = [P("茶香丘", 0, 180), P("珊瑚礁", 1, 230), P("柿子坂", 2, 290), P("松燈街", 3, 380)];
   const LONG = more.flatMap((land, k) => MAP.slice(k * 6, k * 6 + 6).concat(land, fate, chance, [chance, T("market", "市集", "🏮"), fate, chance][k]));
   const rand = (seed) => { let t = (seed + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), 1 | t); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const create = (seed, n, size = 24, free = false) => ({ seed, n, free, map: size === 40 ? LONG : MAP, rounds: free ? Infinity : C.sizes[size] || C.sizes[24], step: 0, debt: null, turn: seed % n, done: 0, offer: -1, dice: 0, note: "遊戲開始", log: [], out: [], land: {}, moved: null,
+  const create = (seed, n, size = 24, free = false, rounds = 0) => ({ seed, n, free, map: size === 40 ? LONG : MAP, rounds: free ? Infinity : C.roundChoices.includes(rounds) ? rounds : C.sizes[size] || C.sizes[24], step: 0, debt: null, turn: seed % n, done: 0, offer: -1, dice: 0, note: "遊戲開始", log: [], out: [], land: {}, moved: null,
     p: Array.from({ length: n }, () => ({ money: C.money, pos: 0, remote: C.remote[size] || 1, jail: 0, cards: 0, dead: false })) });
   const fullGroup = (s, i, who) => s.map.every((t, k) => t.g !== s.map[i].g || (s.land[k] && s.land[k].who === who));
   const rent = (s, i) => { const l = s.land[i]; if (s.map[i].station) return C.station[owned(s, l.who).filter((k) => s.map[k].station).length - 1]; return Math.round(s.map[i].price * C.rentRate * C.rentMul[l.lv] * (fullGroup(s, i, l.who) ? 2 : 1)); };
@@ -107,7 +107,7 @@ const RichRules = (() => {
     if (a === 11) { x.cards--; x.money += C.cardSell; say(s, "賣掉指路燈"); return raised(s); }
     if (s.offer >= 0) {
       const i = s.offer;
-      if (a === 7) { x.money -= cost(s, i); if (s.land[i]) s.land[i].lv++; else s.land[i] = { who, lv: 0 }; say(s, (s.land[i].lv ? "升級了" : "買下了") + s.map[i].name); }
+      if (a === 7) { x.money -= cost(s, i); if (s.land[i]) s.land[i].lv++; else s.land[i] = { who, lv: 0 }; say(s, (s.land[i].lv ? "升級了" : "買下了") + s.map[i].name); const g = s.map[i].g; if (g < 4 && !s.land[i].lv && fullGroup(s, i, who)) say(s, "湊齊" + "春夏秋冬"[g] + "季！這區過路費加倍"); }
       return next(s);
     }
     const r = rand(s.seed + s.step * 7919);
@@ -165,5 +165,5 @@ const RichRules = (() => {
     return best - all.reduce((a, b) => a + b) / 6 > L.remote ? all.indexOf(best) + 1 : 0;
   }
   const abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
-  return { create, apply, legal, over, asset, liquid, owned, alive, rent, cost, worth, ranking, ai, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
+  return { fullGroup, create, apply, legal, over, asset, liquid, owned, alive, rent, cost, worth, ranking, ai, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
 })();
