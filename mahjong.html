@@ -11,7 +11,7 @@
   .col-main .pbox { padding-left: 4px; padding-right: 4px; }
   .mj-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.6; margin: 6px 0; }
   .mj-table { container-type: inline-size; width: 100%; max-width: max(520px, calc(100vh - 230px)); margin: 0 auto; }
-  .mj-felt { --u: 1cqw; display: grid; grid-template-columns: calc(15 * var(--u)) minmax(0, 1fr) calc(15 * var(--u)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "left top right" "left mid right" "left me right";
+  .mj-felt { --u: 1cqw; display: grid; grid-template-columns: calc(15 * var(--u) * var(--k, 1)) minmax(0, 1fr) calc(15 * var(--u) * var(--k, 1)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "left top right" "left mid right" "left me right";
     aspect-ratio: 1; padding: calc(1 * var(--u)); gap: calc(1 * var(--u)); border: calc(2 * var(--u)) solid #8a5a3b; border-radius: calc(4 * var(--u)); background: radial-gradient(#3f9a6c, #2c7350); box-sizing: border-box; color: #fff; font-size: max(11px, calc(2.1 * var(--u))); line-height: 1.4; text-align: center; }
   .mj-z { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(.6 * var(--u)); min-width: 0; }
   #z2 { grid-area: top; justify-content: flex-start; } #z3 { grid-area: left; } #z1 { grid-area: right; } #z0 { grid-area: me; }
@@ -19,16 +19,16 @@
   .mj-z.turn .mj-name { background: #ffc94d; color: #4a2c17; }
   .mj-row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(.8 * var(--u)); }
   .mj-g { display: inline-flex; }
-  .mj-t { display: inline-block; width: calc(3.5 * var(--u)); aspect-ratio: 3 / 4; padding: 0; box-sizing: border-box; border: 1px solid #a9987c; border-radius: 15%; background: #fffdf3; box-shadow: 0 2px 0 #c9b690; vertical-align: top; }
+  .mj-t { display: inline-block; width: calc(3.5 * var(--u) * var(--k, 1)); aspect-ratio: 3 / 4; padding: 0; box-sizing: border-box; border: 1px solid #a9987c; border-radius: 15%; background: #fffdf3; box-shadow: 0 2px 0 #c9b690; vertical-align: top; }
   .mj-t svg { display: block; width: 100%; height: 100%; }
   .mj-t.back { background: #f2a93b; border-color: #b9761d; box-shadow: 0 2px 0 #fff3d6; }
   .mj-side { display: flex; flex-direction: column; gap: calc(.3 * var(--u)); }
   .mj-side i { width: calc(4.6 * var(--u)); height: calc(1.9 * var(--u)); border-radius: 2px; background: #f2a93b; border-bottom: 2px solid #fff3d6; }
   .mj-mid { grid-area: mid; display: grid; grid-template-columns: 1fr calc(16 * var(--u)) 1fr; grid-template-rows: 1fr calc(22 * var(--u)) 1fr; gap: calc(1 * var(--u)); min-height: 0; }
-  .mj-r { display: grid; grid-template-columns: repeat(6, calc(3.4 * var(--u))); gap: calc(.7 * var(--u)) calc(.2 * var(--u)); align-content: flex-start; justify-content: center; }
-  .mj-r .mj-t { width: calc(3.4 * var(--u)); }
-  #r2 { grid-area: 1 / 1 / 2 / 4; grid-template-columns: repeat(10, calc(3.4 * var(--u))); align-content: flex-end; }
-  #r0 { grid-area: 3 / 1 / 4 / 4; grid-template-columns: repeat(10, calc(3.4 * var(--u))); }
+  .mj-r { display: grid; grid-template-columns: repeat(var(--rc, 6), calc(3.4 * var(--u) * var(--k, 1))); gap: calc(.7 * var(--u)) calc(.2 * var(--u)); align-content: flex-start; justify-content: center; }
+  .mj-r .mj-t { width: calc(3.4 * var(--u) * var(--k, 1)); }
+  #r2 { grid-area: 1 / 1 / 2 / 4; grid-template-columns: repeat(10, calc(3.4 * var(--u) * var(--k, 1))); align-content: flex-end; }
+  #r0 { grid-area: 3 / 1 / 4 / 4; grid-template-columns: repeat(10, calc(3.4 * var(--u) * var(--k, 1))); }
   #r3 { grid-area: 2 / 1; align-content: center; } #r1 { grid-area: 2 / 3; align-content: center; }
   .mj-r .mj-t.last { outline: 3px solid #ff5a4a; }
   .mj-compass { grid-area: 2 / 2; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: calc(3 * var(--u)); background: #173f2d; font-size: max(12px, calc(2.6 * var(--u))); }
@@ -59,8 +59,8 @@
     #z1, #z3 { flex-flow: column wrap; align-content: center; }
     .mj-mid { grid-template-columns: 1fr calc(22 * var(--u)) 1fr; grid-template-rows: 1fr calc(17 * var(--u)) 1fr; }
     .mj-compass b { font-size: calc(5 * var(--u)); }
-    #r2, #r0 { grid-template-columns: repeat(14, calc(3.4 * var(--u))); }
-    #r1, #r3 { grid-template-columns: repeat(6, calc(3.4 * var(--u))); }
+    #r2, #r0 { grid-template-columns: repeat(14, calc(3.4 * var(--u) * var(--k, 1))); }
+    #r1, #r3 { grid-template-columns: repeat(6, calc(3.4 * var(--u) * var(--k, 1))); }
     .mj-dock { position: relative; flex: none; padding: 0; }
     .mj-float { position: absolute; bottom: 100%; left: 0; right: 0; display: flex; flex-flow: row wrap; justify-content: center; align-items: flex-end; pointer-events: none; }
     .mj-float > * { pointer-events: auto; margin: 2px; }
@@ -72,10 +72,11 @@
   }
   /* 電腦／平板橫放：牌桌＋手牌＋右側欄整組置中，按鈕緊貼手牌上方 */
   @media (min-width: 800px) and (min-height: 541px) and (min-aspect-ratio: 1/1) {
-    :root { --s: min(calc(100vh - 248px), calc(100vw - 310px)); --left: calc(50% - (var(--s) + 282px) / 2); }
+    :root { --s: min(calc(100vh - 256px), calc(100vw - 360px)); --left: calc(50% - (var(--s) + 282px) / 2); }
     html, body { overflow: hidden; }
+    .mj-name { white-space: nowrap; }
     .col-main .pbox { position: fixed; inset: 0; z-index: 50; margin: 0; max-width: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; overflow: hidden; background: linear-gradient(#cdeaff, #fff6e3);
-      display: grid; grid-template-columns: var(--s) 270px; grid-template-rows: 40px var(--s) 30px 56px max-content; column-gap: 12px; justify-content: center; align-content: start; }
+      display: grid; grid-template-columns: var(--s) 270px; grid-template-rows: 48px var(--s) 30px 56px max-content; column-gap: 12px; justify-content: center; align-content: start; }
     .mj-dock, .mj-float { display: contents; }
     #info { grid-area: 1 / 1; align-self: center; margin: 0; }
     .mj-table { grid-area: 2 / 1; max-width: none; }
@@ -84,14 +85,16 @@
     #choose .btn { flex: 0 0 auto; min-width: 112px; }
     .mj-float .btn-row:last-child { grid-area: 4 / 1; margin: 0; align-self: center; pointer-events: none; }
     #again { min-width: 200px; pointer-events: auto; }
-    .mj-hand { grid-area: 5 / 1; margin: 4px 0 0; padding: 14px 6px 10px; grid-auto-columns: minmax(0, 54px); border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; box-shadow: 0 5px 0 #8a5a3b; min-height: 44px; }
+    .mj-hand { grid-area: 5 / 1; justify-self: center; width: calc(var(--s) + 48px); box-sizing: border-box; margin: 4px 0 0; padding: 14px 6px 10px; grid-auto-columns: minmax(0, 58px); border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; box-shadow: 0 5px 0 #8a5a3b; min-height: 44px; }
     #own, .col-main .pbox.over #msg { grid-area: 2 / 2; align-self: start; margin: 215px 0 0; padding: 10px; border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; font-size: 15px; }
     #own:empty { display: none; }
-    .back-row { position: fixed; top: 6px; left: var(--left); z-index: 60; margin: 0; }
-    .back-row .btn { padding: 2px 14px; font-size: 14px; }
-    .col-side { position: fixed; top: 40px; left: calc(var(--left) + var(--s) + 12px); width: 270px; max-width: none; margin: 0; z-index: 55; }
+    .back-row { position: fixed; top: 3px; left: var(--left); z-index: 60; margin: 0; }
+    .back-row .btn { padding: 0 14px; min-height: 32px; font-size: 13px; }
+    .col-main .pbox:has(#choose:empty) #msg { grid-row: 4; align-self: end; margin-bottom: 4px; }
+    .col-side { position: fixed; top: 48px; left: calc(var(--left) + var(--s) + 12px); width: 270px; max-width: none; margin: 0; z-index: 55; }
     .col-side .pbox { margin: 0; padding: 8px; }
   }
+  #z2 .mj-t.back { width: calc(2.9 * var(--u)); }
 </style>
 </head>
 <body class="lobby wide">
@@ -250,6 +253,26 @@ function hint(s, discarding) {
   return tenpai(s).size ? "🔔 有「聽」記號的牌打出後可聽牌，點一下看台數" : "";
 }
 const tenpai = (s) => new Set([...new Set(s.hands[s.me])].filter((t) => R.waits(s, s.me, R.without(s.hands[s.me], t)).length));
+let fitted = "";
+function fit() {
+  const felt = $(".mj-felt"), big = matchMedia("(min-width: 800px) and (min-height: 541px) and (min-aspect-ratio: 1/1)").matches;
+  const key = big + " " + felt.clientWidth + felt.innerHTML.length + felt.textContent;
+  if (key === fitted) return;
+  fitted = key;
+  const set = (k, rc) => { felt.style.setProperty("--k", k); felt.style.setProperty("--rc", rc); };
+  if (!big) { felt.style.removeProperty("--k"); felt.style.removeProperty("--rc"); return; }
+  for (const k of [1.4, 1.3, 1.2, 1.1, 1]) {
+    set(k, k === 1 ? 6 : Math.max(3, Math.floor((96 - 30 * k - 20) / 2 / (3.4 * k + 0.2))));
+    if (!crowded(felt)) break;
+  }
+}
+// 不同區域的牌互相重疊、或超出桌面
+function crowded(felt) {
+  const f = felt.getBoundingClientRect(), list = [...felt.querySelectorAll(".mj-t, .mj-side i, .mj-name, .mj-compass")].map((e) => [e.closest(".mj-z, .mj-r, .mj-compass"), e.getBoundingClientRect()]);
+  return list.some(([a, x], i) => x.left < f.left || x.right > f.right || x.top < f.top || x.bottom > f.bottom ||
+    list.slice(i + 1).some(([b, y]) => a !== b && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1));
+}
+addEventListener("resize", () => { fitted = ""; fit(); });
 function draw() {
   if (!ready || !roster.length) return;
   const s = state(), now = Date.now(), p = R.actor(s);
@@ -280,6 +303,7 @@ function draw() {
   }
   put("compass", "<div>東風局" + (s.streak ? "・連" + s.streak : "") + "</div><b>" + Math.max(0, s.wall.length - G.wall) + "</b><div>張可摸</div>");
   const hand = s.me >= 0 ? s.hands[s.me] : [];
+  fit();
   // 剛摸的牌放最右邊，和手牌隔開
   const order = hand.map((t, i) => i);
   let fresh = -1;
