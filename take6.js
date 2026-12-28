@@ -19,7 +19,7 @@ const Take6Rules = (() => {
   // 要接的列：尾端比這張小、而且最接近；沒有就回傳 -1（得自己挑一列收走）
   const target = (rows, c) => rows.reduce((best, r, i) => { const e = r[r.length - 1]; return e < c && (best < 0 || e > rows[best][rows[best].length - 1]) ? i : best; }, -1);
   const cheapest = (rows) => rows.reduce((b, r, i) => (sum(r) < sum(rows[b]) ? i : b), 0);
-  // 放一張牌，回傳收走的牛頭數
+  // 放一張牌，回傳收走的鬼頭數
   function place(rows, c, row) {
     let i = target(rows, c);
     const low = i < 0;

@@ -360,8 +360,8 @@ const GAME_INFO = {
     ], notes: ["胡牌每 1 台再加 🪙" + MAHJONG.perTai + "，單場最多 " + MAHJONG.maxCoins, "技能書：單人僅困難以上，多人胡牌皆有機會", RULE_NOTE] })
   },
   take6: {
-    tag: "蓋牌接龍，牛頭越少越贏", key: ["🃏 每人 10 張，同時蓋牌", "💥 接到第 6 張就收走整列", "🏆 牛頭最少者勝"],
-    play: ["牌是 1～104，桌上先開 4 列；每輪大家同時蓋 1 張，翻開後由小到大接牌", "接在尾端比你小、而且最接近的那一列", "你的牌是第 6 張：收走前 5 張的牛頭，你的牌當新起點", "比 4 列尾端都小：自己挑一列收走", "牛頭：55 有 7 個；11 的倍數 5 個；10 的倍數 3 個；5 的倍數 2 個；其他 1 個", "出完 10 張結算，多人每次 30 秒，逾時或離線 8 秒由系統代出"],
+    tag: "蓋牌接龍，鬼頭越少越贏", key: ["🃏 每人 10 張，同時蓋牌", "💥 接到第 6 張就收走整列", "🏆 鬼頭最少者勝"],
+    play: ["牌是 1～104，桌上先開 4 列；每輪大家同時蓋 1 張，翻開後由小到大接牌", "接在尾端比你小、而且最接近的那一列", "你的牌是第 6 張：收走前 5 張的鬼頭，你的牌當新起點", "比 4 列尾端都小：自己挑一列收走", "鬼頭：55 有 7 個；11 的倍數 5 個；10 的倍數 3 個；5 的倍數 2 個；其他 1 個", "出完 10 張結算，多人每次 30 秒，逾時或離線 8 秒由系統代出"],
     reward: () => ({ tables: [
       { title: "單人", head: ["難度", "第 1 名", "前半段", "其他"], rows: Object.entries(TAKE6.levels).map(([k, l]) => [l.name, ...TAKE6.solo[k].coins.map((c) => "🪙" + c)]) },
       { title: "多人", head: ["第 1 名", "前半段", "其他"], rows: [TAKE6.multi.coins.map((c) => "🪙" + c)] },
@@ -606,7 +606,7 @@ $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.valu
 $("#btnJoin").onclick = () => guard(async () => { await Net.joinRoom($("#joinCode").value); enterRoom(); });
 $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
   /* ===== index.html (3/3) 等候室 / 開始 / 離開 / 自動回房 ===== */
-const MODE_NAME = { tycoon: "🏝️ 環島 24 格", tycoonlong: "🏝️ 環島 40 格", oldmaid: "🃏 抽鬼牌", ninety: "💯 撲克牌 99", sixteen: "🀄 台灣 16 張", bullking: "🐮 誰是牛頭王", bluff: "🎲 吹牛對決", versus: "⚫ 黑白對弈", turn: "🙋 輪流喊號", draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
+const MODE_NAME = { tycoon: "🏝️ 環島 24 格", tycoonlong: "🏝️ 環島 40 格", oldmaid: "🃏 抽鬼牌", ninety: "💯 撲克牌 99", sixteen: "🀄 台灣 16 張", bullking: "👻 第6倒楣鬼", bluff: "🎲 吹牛對決", versus: "⚫ 黑白對弈", turn: "🙋 輪流喊號", draw: "🎱 系統抽號", bomb: "🧨 終極密碼", race: "🔐 限時搶破", relax: "🍵 不限時破解", party: "🎴 印章對決", coop: "🤝 合作", turn: "🔄 輪流對戰", timed: "⏱ 限時對戰", duel: "⚔️ 1v1 切磋" };
 let inRoom = false, wired = false, seen = null, lastReady = null;
 
 const socialOpen = () => location.hash === "#social";

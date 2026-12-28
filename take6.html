@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>誰是牛頭王</title>
+<title>第6倒楣鬼</title>
 <link rel="stylesheet" href="common.css?v=23">
 <style>
   .t6-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.6; margin: 6px 0; }
@@ -128,7 +128,7 @@ function reward(s) {
   if (key) localStorage.setItem(key, text);
   return text;
 }
-const card = (c, cls = "", attr = "", tag = "div") => "<" + tag + ' class="t6-c b' + R.bulls(c) + " " + cls + '" ' + attr + ">" + c + "<small>" + (R.bulls(c) > 3 ? "🐮×" + R.bulls(c) : "🐮".repeat(R.bulls(c))) + "</small></" + tag + ">";
+const card = (c, cls = "", attr = "", tag = "div") => "<" + tag + ' class="t6-c b' + R.bulls(c) + " " + cls + '" ' + attr + ">" + c + "<small>" + (R.bulls(c) > 3 ? "👻×" + R.bulls(c) : "👻".repeat(R.bulls(c))) + "</small></" + tag + ">";
 function draw() {
   if (!ready || roster.length < 2) return;
   if (shown < 0) { shown = 1e9; shown = state().events; }
@@ -151,14 +151,14 @@ function draw() {
     }
   }
   const mine = s.me >= 0 && !s.end && !s.wait && !s.queue.length && s.picked[s.me] === null;
-  put("info", esc((SOLO ? "單人・" + G.levels[level].name : "房號 " + Net.code()) + "・第 " + Math.min(G.hand, s.turn + 1) + " / " + G.hand + " 輪・牛頭越少越好"));
-  put("players", roster.map((id, p) => '<div class="t6-seat' + (p === s.me ? " me" : "") + '">' + esc(nick(id)) + "<br>🐮 " + s.score[p] + (!s.end && !s.queue.length && s.picked[p] !== null ? " ✅" : "") + "</div>").join(""));
+  put("info", esc((SOLO ? "單人・" + G.levels[level].name : "房號 " + Net.code()) + "・第 " + Math.min(G.hand, s.turn + 1) + " / " + G.hand + " 輪・鬼頭越少越好"));
+  put("players", roster.map((id, p) => '<div class="t6-seat' + (p === s.me ? " me" : "") + '">' + esc(nick(id)) + "<br>👻 " + s.score[p] + (!s.end && !s.queue.length && s.picked[p] !== null ? " ✅" : "") + "</div>").join(""));
   put("reveal", s.last.map((x, i) => '<div class="' + (i < s.last.length - s.queue.length ? "done" : "") + '">' + card(x.c) + esc(nick(roster[x.p])) + "</div>").join(""));
   put("table", s.rows.map((row, i) => '<div class="t6-row">' + Array.from({ length: 6 }, (_, k) => (row[k] ? card(row[k]) : '<div class="t6-slot' + (k === 5 ? " boom" : "") + '">' + (k === 5 ? "💥" : "") + "</div>")).join("") +
-    (chooser === s.me && chooser >= 0 ? '<button class="take" data-r="' + i + '">收 ' + R.sum(row) + "</button>" : "<b>🐮" + R.sum(row) + "</b>") + "</div>").join(""));
+    (chooser === s.me && chooser >= 0 ? '<button class="take" data-r="' + i + '">收 ' + R.sum(row) + "</button>" : "<b>👻" + R.sum(row) + "</b>") + "</div>").join(""));
   const hand = s.me >= 0 ? s.hands[s.me] : [];
   put("mine", hand.map((c) => card(c, c === chosen ? "pick" : "", 'data-c="' + c + '"' + (mine ? "" : " disabled"), "button")).join(""));
-  put("log", esc(s.log.slice().reverse().map((e) => nick(roster[e.p]) + " 放 " + e.c + " → 第 " + (e.row + 1) + " 列" + (e.got ? "，吃 " + e.got + " 牛頭" : "")).join("\n") || "還沒有人出牌"));
+  put("log", esc(s.log.slice().reverse().map((e) => nick(roster[e.p]) + " 放 " + e.c + " → 第 " + (e.row + 1) + " 列" + (e.got ? "，吃 " + e.got + " 鬼頭" : "")).join("\n") || "還沒有人出牌"));
   $("#again").classList.toggle("hidden", !(s.end && (SOLO || Net.isHost())));
   if (!s.end) {
     const text = s.wait ? "翻牌接牌中…" : chooser >= 0 ? (chooser === s.me ? "你的牌比每一列都小，選一列收走" : "等待 " + nick(roster[chooser]) + " 選一列收走")
@@ -168,7 +168,7 @@ function draw() {
   }
   if (done) return;
   done = true;
-  const list = roster.map((id, p) => [s.score[p], nick(id), R.rank(s, p)]).sort((a, b) => a[0] - b[0]).map((x) => "第 " + (x[2] + 1) + " 名　" + x[1] + "　🐮" + x[0]).join("\n");
+  const list = roster.map((id, p) => [s.score[p], nick(id), R.rank(s, p)]).sort((a, b) => a[0] - b[0]).map((x) => "第 " + (x[2] + 1) + " 名　" + x[1] + "　👻" + x[0]).join("\n");
   put("msg", esc(list + "\n" + (s.me < 0 ? "本局觀戰，沒有獎勵" : reward(s))));
 }
 $("#mine").onclick = (e) => {
