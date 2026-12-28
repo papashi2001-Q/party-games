@@ -6,20 +6,69 @@
 <title>台灣麻將</title>
 <link rel="stylesheet" href="common.css?v=23">
 <style>
+  .cols { display: block !important; }
+  .cols > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+  .col-main .pbox { padding-left: 4px; padding-right: 4px; }
   .mj-msg { text-align: center; white-space: pre-line; font-size: 17px; line-height: 1.6; margin: 6px 0; }
-  .mj-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .mj-seat { padding: 4px 8px; border: 3px solid #d9c2a0; border-radius: 14px; background: #fffaf0; font-size: 14px; line-height: 1.5; min-height: 52px; }
-  .mj-seat.turn { border-color: #e0665a; background: #ffe9b0; }
-  .mj-river { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; height: 112px; overflow-y: auto; padding: 6px; margin-top: 8px; border-radius: 14px; background: #4f8f6b; }
-  .mj-t { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 24px; height: 34px; border: 2px solid #8a5a3b; border-radius: 6px; background: #fffdf5; color: #333; font: inherit; font-size: 13px; line-height: 1.05; padding: 0; }
-  .mj-t.w { color: #a33327; } .mj-t.p { color: #1f5fa8; } .mj-t.s { color: #2e7a35; }
-  .mj-river .mj-t:last-child { outline: 3px solid #ffc94d; }
-  .mj-hand { display: grid; grid-template-columns: repeat(9, minmax(0, 40px)); justify-content: center; gap: 8px 3px; margin: 8px 0; }
-  .mj-hand .mj-t { width: 100%; height: 52px; font-size: 18px; box-shadow: 0 4px 0 #8a5a3b; cursor: pointer; }
-  .mj-hand .mj-t.new { background: #e3f6d5; }
-  .mj-hand .mj-t.pick { background: #ffe08a; transform: translateY(-6px); }
+  .mj-table { container-type: inline-size; width: 100%; max-width: max(520px, calc(100vh - 230px)); margin: 0 auto; }
+  .mj-felt { --u: 1cqw; display: grid; grid-template-columns: calc(12 * var(--u)) minmax(0, 1fr) calc(12 * var(--u)); grid-template-rows: auto 1fr auto; grid-template-areas: "top top top" "left mid right" "me me me";
+    aspect-ratio: 1; padding: calc(1 * var(--u)); gap: calc(1 * var(--u)); border: calc(2 * var(--u)) solid #8a5a3b; border-radius: calc(4 * var(--u)); background: radial-gradient(#3f9a6c, #2c7350); box-sizing: border-box; color: #fff; font-size: max(11px, calc(2.1 * var(--u))); line-height: 1.4; text-align: center; }
+  .mj-z { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(.6 * var(--u)); min-width: 0; }
+  #z2 { grid-area: top; justify-content: flex-start; } #z3 { grid-area: left; } #z1 { grid-area: right; } #z0 { grid-area: me; }
+  .mj-name { border-radius: 9px; padding: 0 calc(1 * var(--u)); background: rgba(0,0,0,.25); }
+  .mj-z.turn .mj-name { background: #ffc94d; color: #4a2c17; }
+  .mj-row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(.8 * var(--u)); }
+  .mj-g { display: inline-flex; }
+  .mj-t { display: inline-block; width: calc(3.5 * var(--u)); aspect-ratio: 3 / 4; padding: 0; box-sizing: border-box; border: 1px solid #a9987c; border-radius: 15%; background: #fffdf3; box-shadow: 0 2px 0 #c9b690; vertical-align: top; }
+  .mj-t svg { display: block; width: 100%; height: 100%; }
+  .mj-t.back { background: #f2a93b; border-color: #b9761d; box-shadow: 0 2px 0 #fff3d6; }
+  .mj-side { display: flex; flex-direction: column; gap: calc(.3 * var(--u)); }
+  .mj-side i { width: calc(4.6 * var(--u)); height: calc(1.9 * var(--u)); border-radius: 2px; background: #f2a93b; border-bottom: 2px solid #fff3d6; }
+  .mj-mid { grid-area: mid; display: grid; grid-template-columns: 1fr calc(20 * var(--u)) 1fr; grid-template-rows: 1fr calc(20 * var(--u)) 1fr; gap: calc(1 * var(--u)); min-height: 0; }
+  .mj-r { display: grid; grid-template-columns: repeat(6, calc(4.1 * var(--u))); gap: calc(.7 * var(--u)) calc(.2 * var(--u)); align-content: flex-start; justify-content: center; }
+  .mj-r .mj-t { width: calc(4.1 * var(--u)); }
+  #r2 { grid-area: 1 / 1 / 2 / 4; grid-template-columns: repeat(10, calc(4.1 * var(--u))); align-content: flex-end; }
+  #r0 { grid-area: 3 / 1 / 4 / 4; grid-template-columns: repeat(10, calc(4.1 * var(--u))); }
+  #r3 { grid-area: 2 / 1; align-content: center; } #r1 { grid-area: 2 / 3; align-content: center; }
+  .mj-r .mj-t.last { outline: 3px solid #ff5a4a; }
+  .mj-compass { grid-area: 2 / 2; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: calc(3 * var(--u)); background: #173f2d; font-size: max(12px, calc(2.6 * var(--u))); }
+  .mj-compass b { font-size: calc(6 * var(--u)); color: #ffd75e; line-height: 1.2; }
+  .mj-hand { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 46px); justify-content: center; gap: 1px; margin: 12px 0 8px; }
+  .mj-hand .mj-t { width: 100%; box-shadow: 0 4px 0 #c9b690; cursor: pointer; }
+  .mj-hand .mj-t.new { background: #e3f6d5; margin-left: 6px; }
+  .mj-hand .mj-t.pick { background: #ffe08a; transform: translateY(-10px); }
   .mj-acts { min-height: 52px; justify-content: center; flex-wrap: wrap; }
   .mj-log { height: 156px; overflow-y: auto; text-align: center; white-space: pre-line; line-height: 39px; font-size: 17px; }
+  .mj-dock { position: sticky; bottom: 0; z-index: 5; background: #fffdf7; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .mj-wait { display: inline-flex; flex-direction: column; align-items: center; margin: 0 4px; font-size: 12px; line-height: 1.3; }
+  .mj-wait .mj-t { width: 26px; }
+  .mj-wait b { color: #c8322b; }
+  .mj-hand .mj-t.can { position: relative; }
+  .mj-hand .mj-t.can::after { content: "聽"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 3px; border-radius: 6px; background: #1f7a9c; color: #fff; font-size: 10px; line-height: 1.4; }
+  #own { margin: 0; }
+  /* 手機橫放：整桌＋手牌塞進一個畫面 */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .col-main .pbox { position: fixed; inset: 0; z-index: 50; margin: 0; max-width: none; border-radius: 0; border: 0; display: flex; flex-direction: column;
+      padding: 2px max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); }
+    .back-row { position: fixed; top: 4px; left: max(8px, env(safe-area-inset-left, 0px)); z-index: 60; margin: 0; }
+    .back-row .btn { padding: 2px 10px; font-size: 13px; }
+    #info { display: none; }
+    .mj-table { container-type: size; flex: 1; min-height: 0; max-width: none; }
+    .mj-felt { --u: 1.4cqh; padding-bottom: 32px; width: 100%; height: 100%; aspect-ratio: auto; border-width: 4px; border-radius: 12px;
+      grid-template-columns: calc(30 * var(--u)) minmax(0, 1fr) calc(30 * var(--u)); grid-template-areas: "left top right" "left mid right" "left me right"; }
+    #z1, #z3 { flex-flow: column wrap; align-content: center; }
+    .mj-mid { grid-template-columns: 1fr calc(22 * var(--u)) 1fr; grid-template-rows: 1fr calc(17 * var(--u)) 1fr; }
+    .mj-compass b { font-size: calc(5 * var(--u)); }
+    #r2, #r0 { grid-template-columns: repeat(14, calc(4.1 * var(--u))); }
+    .mj-dock { position: relative; flex: none; padding: 0; }
+    .mj-float { position: absolute; bottom: 100%; left: 0; right: 0; display: flex; flex-flow: row wrap; justify-content: center; align-items: flex-end; pointer-events: none; }
+    .mj-float > * { pointer-events: auto; margin: 2px; }
+    .mj-float #msg, .mj-float #own:not(:empty) { max-width: 70%; max-height: 45vh; overflow-y: auto; padding: 2px 10px; border-radius: 10px; background: rgba(255,253,247,.93); font-size: 13px; }
+    .mj-float #msg.min { max-height: 1.6em; overflow: hidden; }
+    .mj-acts { min-height: 0; }
+    .mj-hand { margin: 12px 0 4px; }
+    .col-side { display: none; }
+  }
 </style>
 </head>
 <body class="lobby wide">
@@ -28,11 +77,13 @@
   <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#mahjong">回大廳</a></div>
   <div class="cols">
     <div class="col-main"><div class="pbox">
-      <div class="mj-msg" id="info"></div><div class="mj-seats" id="players"></div>
-      <div class="mj-river" id="river" aria-label="海底（打出的牌）"></div>
-      <div class="mj-msg" id="msg"></div><div class="btn-row mj-acts" id="choose"></div>
-      <div class="mj-hand" id="mine"></div><div class="mj-msg" id="own"></div>
-      <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="again">再玩一局</button></div>
+      <div class="mj-msg" id="info"></div><div class="mj-table"><div class="mj-felt">
+        <div class="mj-z" id="z2"></div><div class="mj-z" id="z3"></div>
+        <div class="mj-mid"><div class="mj-r" id="r2"></div><div class="mj-r" id="r3"></div><div class="mj-compass" id="compass"></div><div class="mj-r" id="r1"></div><div class="mj-r" id="r0"></div></div>
+        <div class="mj-z" id="z1"></div><div class="mj-z" id="z0"></div>
+      </div></div>
+      <div class="mj-dock"><div class="mj-float"><div class="mj-msg" id="msg"></div><div class="mj-msg" id="own"></div><div class="btn-row mj-acts" id="choose"></div>
+      <div class="btn-row" style="justify-content:center"><button class="btn coral hidden" id="again">再玩一局</button></div></div><div class="mj-hand" id="mine"></div></div>
     </div></div>
     <div class="col-side"><div class="pbox"><h3>出牌紀錄（最新在上）</h3><div class="mj-log" id="log"></div></div></div>
   </div>
@@ -51,7 +102,7 @@ UI.mountTopbar($("#topbar"));
 const q = new URLSearchParams(location.search), SOLO = q.has("solo");
 const level = SOLO && G.levels[q.get("ai")] ? q.get("ai") : G.default;
 let meta = null, round = 0, picks = {}, ready = SOLO, roster = [], acts = [], seed = 1, startAt = 0, done = false, pickRef = null;
-let table = { dealer: 0, streak: 0 }, shown = null, seen = -1, seenAt = 0, busy = false, game = 0, chosen = -1, html = {};
+let arming = false, table = { dealer: 0, streak: 0 }, shown = null, seen = -1, seenAt = 0, busy = false, game = 0, chosen = -1, html = {};
 const myId = () => (SOLO ? "me" : Store.get().profile.id);
 const isBot = (id) => /^cpu/.test(id);
 const nick = (id) => (isBot(id) ? "電腦 " + id.slice(3) : SOLO ? "你" : (Net.players().find((p) => p.id === id) || { nick: "已離開" }).nick);
@@ -82,7 +133,9 @@ function state() {
   while (!s.end) {
     const id = ids[R.actor(s)];
     let a = null, proxy = false;
-    if (isBot(id)) a = R.auto(s, SOLO ? level : G.botLevel);
+    const fixed = R.forced(s);
+    if (fixed !== null) a = fixed;
+    else if (isBot(id)) a = R.auto(s, SOLO ? level : G.botLevel);
     else if (SOLO) a = acts[s.step] ?? null;
     else {
       for (const other of roster) if (other !== id && a === null) { a = entry(other, s.step); proxy = a !== null; }
@@ -90,7 +143,7 @@ function state() {
     }
     if (a === null || !R.legal(s).includes(a)) break;
     if (shown !== null && s.step >= shown) { wait = true; break; } // 一步一步播給人看
-    if (id === myId()) { turns++; if (!proxy) self++; }
+    if (fixed === null && id === myId()) { turns++; if (!proxy) self++; }
     R.apply(s, a);
   }
   if (shown === null) shown = s.step;
@@ -121,9 +174,33 @@ function reward(s) {
 }
 // 內容沒變就不重畫，避免點擊時按鈕剛好被換掉
 const put = (id, v) => { if (html[id] !== v) $("#" + id).innerHTML = html[id] = v; };
-const tile = (t, cls = "", attr = "", tag = "span") => { const n = R.name(t), suit = t < 9 ? "w" : t < 18 ? "p" : t < 27 ? "s" : t === 31 ? "w" : t === 32 ? "s" : "";
-  return "<" + tag + ' class="mj-t ' + suit + " " + cls + '" ' + attr + ' aria-label="' + n + '">' + [...n].join("<br>") + "</" + tag + ">"; };
-const meld = (m, hide) => (m.dark && hide ? "暗槓" : m.k === "c" ? "吃" + [0, 1, 2].map((i) => R.name(m.t + i)[0]).join("") + R.name(m.t)[1] : (m.k === "g" ? "槓" : "碰") + R.name(m.t));
+// 牌面用 SVG 畫：筒、條照實體麻將的排列
+const INK = { b: "#1f5fa8", g: "#1f8a46", r: "#c8322b", k: "#222" };
+const PIPS = { 2: "30,20,g 30,60,b", 3: "15,17,b 30,40,r 45,63,g", 4: "18,21,b 42,21,g 18,59,g 42,59,b", 5: "17,18,b 43,18,g 30,40,r 17,62,g 43,62,b",
+  6: "19,17,g 41,17,g 19,43,r 41,43,r 19,65,r 41,65,r", 7: "13,12,g 30,20,g 47,28,g 19,47,r 41,47,r 19,66,r 41,66,r", 8: "19,13,b 41,13,b 19,31,b 41,31,b 19,49,b 41,49,b 19,67,b 41,67,b",
+  9: "14,16,b 30,16,b 46,16,b 14,40,r 30,40,r 46,40,r 14,64,g 30,64,g 46,64,g" };
+const STICKS = { 2: "30,21,b 30,59,g", 3: "30,21,b 19,59,g 41,59,g", 4: "19,21,b 41,21,g 19,59,g 41,59,b", 5: "14,21,g 46,21,b 30,40,r 14,59,b 46,59,g",
+  6: "14,21,g 30,21,g 46,21,g 14,59,b 30,59,b 46,59,b", 7: "30,14,r 14,40,g 30,40,g 46,40,g 14,64,g 30,64,g 46,64,g", 8: "10,21,g 23,21,g 37,21,g 50,21,g 10,59,b 23,59,b 37,59,b 50,59,b",
+  9: "14,16,g 30,16,r 46,16,g 14,40,g 30,40,r 46,40,g 14,64,g 30,64,r 46,64,g" };
+const word = (x, y, size, c, s) => '<text x="' + x + '" y="' + y + '" font-size="' + size + '" font-weight="900" text-anchor="middle" fill="' + INK[c] + '" font-family="serif">' + s + "</text>";
+const items = (list, f) => list.split(" ").map((v) => { const [x, y, c] = v.split(","); return f(Number(x), Number(y), INK[c]); }).join("");
+function face(t) {
+  const n = (t % 9) + 1;
+  if (t < 9) return word(30, 35, 34, "k", "一二三四伍六七八九"[t]) + word(30, 72, 34, "r", "萬");
+  if (t < 18) { const r = n === 1 ? 23 : n < 4 ? 12 : n < 7 ? 10 : 7.5;
+    return items(n === 1 ? "30,40,g" : PIPS[n], (x, y, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="' + r * 0.55 + '" fill="#fff"/><circle cx="' + x + '" cy="' + y + '" r="' + r * 0.28 + '" fill="' + (n === 1 ? INK.r : c) + '"/>'); }
+  if (t < 27) {
+    if (n === 1) return '<path d="M26 48L6 74 22 66 24 76 34 54Z" fill="#1f5fa8"/><ellipse cx="31" cy="44" rx="13" ry="18" fill="#1f8a46"/><circle cx="36" cy="22" r="11" fill="#1f8a46"/><path d="M45 19l12 5-12 4Z" fill="#c8322b"/><circle cx="38" cy="20" r="2.5" fill="#fff"/><path d="M33 10l-4-8 9 5 2-7 3 10Z" fill="#c8322b"/><path d="M24 40q14 4 14 18-12-2-14-18Z" fill="#c8322b"/>';
+    const len = n === 7 || n === 9 ? 20 : 30;
+    return items(STICKS[n], (x, y, c) => '<rect x="' + (x - 4.5) + '" y="' + (y - len / 2) + '" width="9" height="' + len + '" rx="4" fill="' + c + '"/><path d="M' + (x - 4.5) + " " + y + "h9M" + x + " " + (y - len / 2 + 3) + "v" + (len - 6) + '" stroke="#fff" stroke-width="1.6"/>');
+  }
+  if (t === 33) return '<rect x="10" y="10" width="40" height="60" rx="5" fill="none" stroke="#1f5fa8" stroke-width="5"/>';
+  if (t < 33) return word(30, 57, 46, t === 31 ? "r" : t === 32 ? "g" : "k", R.name(t));
+  return word(30, 56, 44, t < 38 ? "r" : "g", R.name(t)) + word(11, 18, 16, "b", ((t - 34) % 4) + 1);
+}
+const tile = (t, cls = "", attr = "", tag = "span") => "<" + tag + ' class="mj-t ' + cls + '" ' + attr + ' aria-label="' + R.name(t) + '"><svg viewBox="0 0 60 80" aria-hidden="true">' + face(t) + "</svg></" + tag + ">";
+const BACK = '<span class="mj-t back"></span>';
+const meld = (m, hide) => '<span class="mj-g">' + (m.dark && hide ? BACK.repeat(4) : (m.k === "c" ? [m.t, m.t + 1, m.t + 2] : Array(m.k === "g" ? 4 : 3).fill(m.t)).map((t) => tile(t)).join("")) + "</span>";
 const wind = (s, i) => "東南西北"[(i - s.dealer + 4) % 4];
 function label(s, a) {
   if (a === R.PASS) return "過";
@@ -134,21 +211,26 @@ function label(s, a) {
   const lo = s.last.t - 2 + (a - R.CHI);
   return "吃 " + [0, 1, 2].map((i) => R.name(lo + i)[0]).join("") + R.name(lo)[1];
 }
-// 聽牌提示
+function tingButtons(s) {
+  if (!R.legal(s).includes(R.TING)) return "";
+  if (!arming) return '<button class="btn sun" data-t="arm">聽</button>';
+  return (chosen >= 0 ? '<button class="btn coral" data-t="ok">確認聽（打 ' + R.name(s.hands[s.me][chosen]) + "）</button>" : "") + '<button class="btn ghost" data-t="no">取消</button>';
+}
+// 聽牌提示：每張列出放槍胡台數、自摸台數、還沒看到幾張
 function hint(s, discarding) {
   if (s.end) return "";
-  const h = s.hands[s.me], fmt = (w) => w.map(([t, n]) => R.name(t) + "（剩 " + n + "）").join("、");
-  if (h.length % 3 === 1) { const w = R.waits(s, s.me, h); return w.length ? "🔔 聽：" + fmt(w) + "\n" : ""; }
+  const hand = s.hands[s.me];
+  const cards = (h) => R.waits(s, s.me, h).map(([t, n]) => '<span class="mj-wait"><b>' + R.preview(s, s.me, h, t, false) + "台</b>" + tile(t) + "<span>摸" + R.preview(s, s.me, h, t, true) + "台・剩" + n + "</span></span>").join("");
+  if (hand.length % 3 === 1) { const w = cards(hand); return w ? "🔔 聽牌<br>" + w : ""; }
   if (!discarding) return "";
-  const after = (t) => R.waits(s, s.me, R.without(h, t));
-  if (chosen >= 0) { const w = after(h[chosen]); return w.length ? "🔔 打 " + R.name(h[chosen]) + " 後聽：" + fmt(w) + "\n" : ""; }
-  const list = [...new Set(h)].filter((t) => after(t).length);
-  return list.length ? "🔔 打 " + list.map(R.name).join("、") + " 可聽牌（先點一下看聽什麼）\n" : "";
+  if (chosen >= 0) { const w = cards(R.without(hand, hand[chosen])); return w ? "🔔 打出後聽<br>" + w : ""; }
+  return tenpai(s).size ? "🔔 有「聽」記號的牌打出後可聽牌，點一下看台數" : "";
 }
+const tenpai = (s) => new Set([...new Set(s.hands[s.me])].filter((t) => R.waits(s, s.me, R.without(s.hands[s.me], t)).length));
 function draw() {
   if (!ready || !roster.length) return;
   const s = state(), now = Date.now(), p = R.actor(s), turnId = s.ids[p], mine = !s.end && !s.wait && s.me === p, claim = s.queue.length > 0;
-  if (s.step !== seen) { seen = s.step; seenAt = now; chosen = -1; }
+  if (s.step !== seen) { seen = s.step; seenAt = now; chosen = -1; arming = false; }
   if (s.wait && !busy) { busy = true; const g = game; setTimeout(() => { busy = false; if (g === game) { shown++; draw(); } }, 600); }
   let left = 0;
   if (!s.end && !s.wait && !SOLO && !isBot(turnId)) {
@@ -156,32 +238,57 @@ function draw() {
     left = Math.max(0, Math.ceil(limit - (now - seenAt) / 1000));
     if (!left && roster.find((id) => id !== turnId && online.includes(id)) === myId()) { seenAt = now; return act(R.auto(s, "hard"), true); }
   }
-  put("info", esc((SOLO ? "單人・" + G.levels[level].name : "房號 " + Net.code()) + "・" + (s.streak ? "連 " + s.streak : "台灣 16 張") + "・剩 " + Math.max(0, s.wall.length - G.wall) + " 張可摸"));
-  put("players", s.ids.map((id, i) => '<div class="mj-seat' + (!s.end && i === p ? " turn" : "") + '">' + wind(s, i) + (i === s.dealer ? "（莊）" : "") + " " + esc(nick(id)) + "　花 " + s.flowers[i].length + "<br>" + (s.sets[i].map((m) => meld(m, i !== s.me && !s.end)).join(" ") || "門清") + "</div>").join(""));
-  put("river", (s.end && s.end.winner >= 0 ? s.hands[s.end.winner] : s.river).map((t) => tile(t)).join(""));
+  put("info", esc((SOLO ? "單人・" + G.levels[level].name : "房號 " + Net.code()) + "・台灣 16 張"));
+  // 自己在下方，下家在右、對家在上、上家在左
+  const base = Math.max(0, s.me);
+  for (let pos = 0; pos < 4; pos++) {
+    const i = (base + pos) % 4, z = $("#z" + pos), side = pos % 2 === 1;
+    const name = '<div class="mj-name">' + wind(s, i) + (i === s.dealer ? "・莊" : "") + " " + esc(nick(s.ids[i])) + (s.ting[i] ? " 🔔聽" : "") + "</div>";
+    const open = s.sets[i].map((m) => meld(m, i !== s.me && !s.end)).join("") + s.flowers[i].map((t) => tile(t)).join("");
+    let concealed = "";
+    if (pos) concealed = s.end ? '<div class="mj-row"><span class="mj-g" style="flex-wrap:wrap;justify-content:center">' + s.hands[i].map((t) => tile(t)).join("") + "</span></div>"
+      : side ? '<div class="mj-side">' + "<i></i>".repeat(s.hands[i].length) + "</div>" : "<div>" + BACK.repeat(s.hands[i].length) + "</div>";
+    const row = open ? '<div class="mj-row">' + open + "</div>" : "";
+    put("z" + pos, pos === 2 ? name + concealed + row : pos ? name + row + concealed : row + name);
+    z.classList.toggle("turn", !s.end && i === p);
+    put("r" + pos, s.river.map((t, k) => (s.riverBy[k] === i ? tile(t, k === s.river.length - 1 ? "last" : "") : "")).join(""));
+  }
+  put("compass", "<div>東風局" + (s.streak ? "・連" + s.streak : "") + "</div><b>" + Math.max(0, s.wall.length - G.wall) + "</b><div>張可摸</div>");
   const hand = s.me >= 0 ? s.hands[s.me] : [];
-  let marked = false;
-  put("mine", hand.map((t, i) => { const fresh = !marked && mine && !claim && t === s.drawn; marked = marked || fresh; return tile(t, i === chosen ? "pick" : fresh ? "new" : "", 'data-i="' + i + '"', "button"); }).join(""));
-  put("choose", mine ? R.legal(s).filter((a) => a >= R.PASS).map((a) => '<button class="btn ' + (a === R.HU ? "coral" : a === R.PASS ? "ghost" : "sun") + '" data-a="' + a + '">' + label(s, a) + "</button>").join("") : "");
-  put("own", s.me < 0 ? "觀戰中" : esc(hint(s, mine && !claim) + "花牌：" + (s.flowers[s.me].map((t) => R.name(t)).join(" ") || "無")));
-  put("log", esc(s.log.slice().reverse().map((e) => nick(s.ids[e.p]) + (e.a === "d" ? " 打出 " + R.name(e.t) : e.a === R.HU ? " 胡牌" : e.a === R.PONG ? " 碰 " + R.name(e.t) : e.a === R.KONG || e.a >= R.SELF ? " 槓牌" : " 吃 " + R.name(e.t))).join("\n") || "莊家先出牌"));
+  // 剛摸的牌放最右邊，和手牌隔開
+  const order = hand.map((t, i) => i);
+  let fresh = -1;
+  if (mine && !claim && s.drawn !== null) { fresh = hand.lastIndexOf(s.drawn); order.splice(fresh, 1); order.push(fresh); }
+  const can = mine && !claim ? tenpai(s) : new Set();
+  put("mine", order.map((i) => tile(hand[i], (i === chosen ? "pick" : i === fresh ? "new" : "") + (can.has(hand[i]) ? " can" : ""), 'data-i="' + i + '"', "button")).join(""));
+  put("choose", mine ? R.legal(s).filter((a) => a >= R.PASS && a !== R.TING).map((a) => '<button class="btn ' + (a === R.HU ? "coral" : a === R.PASS ? "ghost" : "sun") + '" data-a="' + a + '">' + label(s, a) + "</button>").join("") + tingButtons(s) : "");
+  put("own", s.me < 0 ? "觀戰中" : hint(s, mine && !claim));
+  put("log", esc(s.log.slice().reverse().map((e) => nick(s.ids[e.p]) + (e.a === R.TING ? " 喊聽" : e.a === "d" ? " 打出 " + R.name(e.t) : e.a === R.HU ? " 胡牌" : e.a === R.PONG ? " 碰 " + R.name(e.t) : e.a === R.KONG || e.a >= R.SELF ? " 槓牌" : " 吃 " + R.name(e.t))).join("\n") || "莊家先出牌"));
   $("#again").classList.toggle("hidden", !(s.end && (SOLO || Net.isHost())));
   if (!s.end) {
-    put("msg", esc((s.wait ? "出牌中…" : mine ? (claim ? "要 " + R.name(s.last.t) + " 嗎？（" + nick(s.ids[s.last.p]) + (s.rob ? " 加槓，可搶）" : " 打的）") : "輪到你：點一張牌，再點一次打出") : "等待 " + nick(turnId)) + (left ? "・剩 " + left + " 秒" : "")));
+    put("msg", esc((s.wait ? "出牌中…" : mine ? (arming ? "喊聽後不能取消：點有「聽」的牌，再按確認（多 1 台）" : s.declaring ? "點有「聽」的牌打出" : claim ? "要 " + R.name(s.last.t) + " 嗎？（" + nick(s.ids[s.last.p]) + (s.rob ? " 加槓，可搶）" : " 打的）") : "輪到你：點一張牌，再點一次打出") : "等待 " + nick(turnId)) + (left ? "・剩 " + left + " 秒" : "")));
     return;
   }
   const w = s.end.winner;
   const title = w < 0 ? "流局，沒有人胡牌" : "🏆 " + nick(s.ids[w]) + (s.end.from < 0 ? " 自摸！" : " 胡牌！（" + nick(s.ids[s.end.from]) + " 放槍）") + "\n" + (s.end.tai.list.map((x) => x[0] + " " + x[1]).join("、") || "無台") + "　共 " + s.end.tai.total + " 台";
   if (!done) { done = true; html.result = s.me < 0 ? "本局觀戰，沒有獎勵" : reward(s); }
-  put("msg", esc(title + "\n" + html.result + (w >= 0 ? "\n（上方綠框是胡牌者的手牌）" : "")));
+  put("msg", esc(title + "\n" + html.result));
 }
 $("#mine").onclick = (e) => {
   const b = e.target.closest("[data-i]"), s = state();
   if (!b || s.end || s.wait || s.queue.length || s.ids[s.turn] !== myId()) return;
   const i = Number(b.dataset.i);
+  if (arming) { if (tenpai(s).has(s.hands[s.turn][i])) { chosen = i; draw(); } return; }
   if (i === chosen) act(s.hands[s.turn][i]); else { chosen = i; draw(); }
 };
-$("#choose").onclick = (e) => { const b = e.target.closest("[data-a]"); if (b) act(Number(b.dataset.a)); };
+$("#msg").onclick = () => $("#msg").classList.toggle("min"); // 橫向時點一下可收合訊息
+$("#choose").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.a !== undefined) return act(Number(b.dataset.a));
+  if (b.dataset.t === "ok") { const s = state(), t = s.hands[s.turn][chosen]; arming = false; act(R.TING); act(t); return; }
+  arming = b.dataset.t === "arm"; chosen = -1; draw();
+};
 function reset() { acts = []; done = false; shown = null; seen = -1; chosen = -1; html = {}; }
 function soloStart() { const last = done ? state() : null; game++; seed = newSeed(); table = last ? nextTable(last) : readTable(0, seed); reset(); shown = 0; startAt = Date.now(); roster = ["me"]; draw(); }
 $("#again").onclick = () => { if (SOLO) soloStart(); else Net.setMeta({ status: "playing", round: round + 1, startedAt: Date.now(), seed: newSeed(), roster: nextRoster(), timeLimit: nextTable(state()).dealer + 4 * nextTable(state()).streak + 1 }); };
