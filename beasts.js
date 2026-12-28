@@ -213,6 +213,7 @@ const GAMES = {
   richman:     { name: "大富翁", emoji: "🏝️", page: "richman.html", solo: true, multi: true, min: 2, max: 6 },
   poker99:     { name: "撲克牌 99", emoji: "💯", page: "poker99.html", solo: true, multi: true, min: 2, max: 6 },
   mahjong:     { name: "台灣麻將", emoji: "🀄", page: "mahjong.html", solo: true, multi: true, min: 2, max: 4 },
+  take6:       { name: "誰是牛頭王", emoji: "🐮", page: "take6.html", solo: true, multi: true, min: 2, max: 10 },
   competition: { name: "記憶翻牌", emoji: "🧠", page: "competition.html", solo: true, multi: true, min: 2, max: 30 },
   joker:       { name: "抽鬼牌", emoji: "🃏", page: "joker.html", solo: true, multi: true, min: 2, max: 6 },
   liardice:    { name: "吹牛骰子", emoji: "🎲", page: "liardice.html", solo: true, multi: true, min: 2, max: 6 },
