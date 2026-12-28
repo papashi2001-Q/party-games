@@ -47,29 +47,19 @@
   .mj-hand .mj-t.can::after { content: "聽"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 3px; border-radius: 6px; background: #1f7a9c; color: #fff; font-size: 10px; line-height: 1.4; }
   #own { margin: 0; }
   /* 手機橫放：整桌＋手牌塞進一個畫面 */
-  @media (orientation: landscape) and (max-height: 540px) {
-    .col-main .pbox { position: fixed; inset: 0; z-index: 50; margin: 0; max-width: none; border-radius: 0; border: 0; display: flex; flex-direction: column;
-      padding: 2px max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); }
-    .back-row { position: fixed; top: 4px; left: max(8px, env(safe-area-inset-left, 0px)); z-index: 60; margin: 0; }
-    .back-row .btn { padding: 2px 10px; font-size: 13px; }
-    #info { display: none; }
-    .mj-table { container-type: size; flex: 1; min-height: 0; max-width: none; }
-    .mj-felt { --u: 1.14cqh; padding-bottom: 28px; width: 100%; height: 100%; aspect-ratio: auto; border-width: 4px; border-radius: 12px;
-      grid-template-columns: calc(30 * var(--u)) minmax(0, 1fr) calc(30 * var(--u)); grid-template-areas: "left top right" "left mid right" "left me right"; }
-    #z1, #z3 { flex-flow: column wrap; align-content: center; }
-    .mj-mid { grid-template-columns: 1fr calc(22 * var(--u)) 1fr; grid-template-rows: 1fr calc(17 * var(--u)) 1fr; }
-    .mj-compass b { font-size: calc(5 * var(--u)); }
-    #r2, #r0 { grid-template-columns: repeat(14, calc(3.4 * var(--u) * var(--k, 1))); }
-    #r1, #r3 { grid-template-columns: repeat(6, calc(3.4 * var(--u) * var(--k, 1))); }
-    .mj-dock { position: relative; flex: none; padding: 0; }
-    .mj-float { position: absolute; bottom: 100%; left: 0; right: 0; display: flex; flex-flow: row wrap; justify-content: center; align-items: flex-end; pointer-events: none; }
-    .mj-float > * { pointer-events: auto; margin: 2px; }
-    .mj-float #msg, .mj-float #own:not(:empty) { max-width: 70%; max-height: 45vh; overflow-y: auto; padding: 2px 10px; border-radius: 10px; background: rgba(255,253,247,.93); font-size: 13px; }
-    .mj-float #msg.min { max-height: 1.6em; overflow: hidden; }
-    .mj-acts { min-height: 0; }
-    .mj-hand { margin: 12px 0 4px; }
-    .col-side { display: none; }
-  }
+  /* 橫向版面（真的橫放，或按「橫向顯示」） */
+  html.land .col-main .pbox { position: fixed; inset: 0; z-index: 50; margin: 0; max-width: none; border-radius: 0; border: 0; display: flex; flex-direction: column;
+      padding: 2px max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); }  html.land .back-row { position: fixed; top: 4px; left: max(8px, env(safe-area-inset-left, 0px)); z-index: 60; margin: 0; }  html.land .back-row .btn { padding: 2px 10px; font-size: 13px; }  html.land #info { display: none; }  html.land .mj-table { container-type: size; flex: 1; min-height: 0; max-width: none; }  html.land .mj-felt { --u: 1.14cqh; padding-bottom: 28px; width: 100%; height: 100%; aspect-ratio: auto; border-width: 4px; border-radius: 12px;
+      grid-template-columns: calc(30 * var(--u)) minmax(0, 1fr) calc(30 * var(--u)); grid-template-areas: "left top right" "left mid right" "left me right"; }  html.land #z1, html.land #z3 { flex-flow: column wrap; align-content: center; }  html.land .mj-mid { grid-template-columns: 1fr calc(22 * var(--u)) 1fr; grid-template-rows: 1fr calc(17 * var(--u)) 1fr; }  html.land .mj-compass b { font-size: calc(5 * var(--u)); }  html.land #r2, html.land #r0 { grid-template-columns: repeat(14, calc(3.4 * var(--u) * var(--k, 1))); }  html.land #r1, html.land #r3 { grid-template-columns: repeat(6, calc(3.4 * var(--u) * var(--k, 1))); }  html.land .mj-dock { position: relative; flex: none; padding: 0; }  html.land .mj-float { position: absolute; bottom: 100%; left: 0; right: 0; display: flex; flex-flow: row wrap; justify-content: center; align-items: flex-end; pointer-events: none; }  html.land .mj-float > * { pointer-events: auto; margin: 2px; }  html.land .mj-float #msg, html.land .mj-float #own:not(:empty) { max-width: 70%; max-height: 45vh; overflow-y: auto; padding: 2px 10px; border-radius: 10px; background: rgba(255,253,247,.93); font-size: 13px; }  html.land .mj-float #msg.min { max-height: 1.6em; overflow: hidden; }  html.land .mj-acts { min-height: 0; }  html.land .mj-hand { margin: 12px 0 4px; }  html.land .col-side { display: none; }
+  
+  #rotate { display: none; }
+  @media (orientation: portrait) and (max-width: 799px) { #rotate { display: inline-block; margin-left: 8px; } }
+  /* 手機直拿時把整個畫面轉 90 度 */
+  html.rot, html.rot body { overflow: hidden; }
+  html.rot .col-main .pbox { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; box-sizing: border-box; transform-origin: top left; transform: rotate(90deg);
+    padding: 2px max(4px, env(safe-area-inset-bottom, 0px)) 2px max(4px, env(safe-area-inset-top, 0px)); }
+  html.rot .back-row { top: max(8px, env(safe-area-inset-top, 0px)); left: calc(100vw - 4px); transform-origin: top left; transform: rotate(90deg); white-space: nowrap; }
+
   /* 電腦／平板橫放：牌桌＋手牌＋右側欄整組置中，按鈕緊貼手牌上方 */
   @media (min-width: 800px) and (min-height: 541px) and (min-aspect-ratio: 1/1) {
     :root { --s: min(calc(100vh - 256px), calc(100vw - 360px)); --left: calc(50% - (var(--s) + 282px) / 2); }
@@ -95,12 +85,15 @@
     .col-side .pbox { margin: 0; padding: 8px; }
   }
   #z2 .mj-t.back { width: calc(2.9 * var(--u)); }
+  html.land .back-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  html.land .back-row .btn { flex: 0 0 auto; width: auto; min-height: 0; margin: 0; padding: 1px 8px; font-size: 11px; line-height: 1.8; }
+  html.land #z3 { padding-top: 58px; }
 </style>
 </head>
 <body class="lobby wide">
 <main class="app">
   <div id="topbar"></div>
-  <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#mahjong">回大廳</a></div>
+  <div class="btn-row back-row"><a class="btn" id="exit" href="index.html#mahjong">回大廳</a><button class="btn sun" id="rotate" type="button">⟳ 橫向顯示</button></div>
   <div class="cols">
     <div class="col-main"><div class="pbox">
       <div class="mj-msg" id="info"></div><div class="mj-table"><div class="mj-felt">
@@ -253,6 +246,22 @@ function hint(s, discarding) {
   return tenpai(s).size ? "🔔 有「聽」記號的牌打出後可聽牌，點一下看台數" : "";
 }
 const tenpai = (s) => new Set([...new Set(s.hands[s.me])].filter((t) => R.waits(s, s.me, R.without(s.hands[s.me], t)).length));
+const flat = matchMedia("(orientation: landscape) and (max-height: 540px)"), upright = matchMedia("(orientation: portrait) and (max-width: 799px)");
+let rotated = false;
+try { rotated = localStorage.getItem("mj_rotate") === "1"; } catch (e) {}
+function layout() {
+  const rot = rotated && upright.matches;
+  document.documentElement.classList.toggle("rot", rot);
+  document.documentElement.classList.toggle("land", rot || flat.matches);
+  $("#rotate").textContent = rot ? "直向顯示" : "⟳ 橫向顯示";
+}
+$("#rotate").onclick = () => {
+  rotated = !rotated;
+  try { localStorage.setItem("mj_rotate", rotated ? "1" : "0"); } catch (e) {}
+  scrollTo(0, 0); layout();
+};
+addEventListener("resize", layout);
+layout();
 let fitted = "";
 function fit() {
   const felt = $(".mj-felt"), big = matchMedia("(min-width: 800px) and (min-height: 541px) and (min-aspect-ratio: 1/1)").matches;
