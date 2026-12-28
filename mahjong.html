@@ -33,7 +33,7 @@
   .mj-r .mj-t.last { outline: 3px solid #ff5a4a; }
   .mj-compass { grid-area: 2 / 2; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: calc(3 * var(--u)); background: #173f2d; font-size: max(12px, calc(2.6 * var(--u))); }
   .mj-compass b { font-size: calc(6 * var(--u)); color: #ffd75e; line-height: 1.2; }
-  .mj-hand { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 46px); justify-content: center; gap: 1px; margin: 12px 0 8px; }
+  .mj-hand { display: grid; grid-auto-flow: column; grid-auto-columns: min(46px, calc((100% - 24px) / 17)); justify-content: center; gap: 1px; margin: 12px 0 8px; }
   .mj-hand .mj-t { width: 100%; box-shadow: 0 4px 0 #c9b690; cursor: pointer; }
   .mj-hand .mj-t.new { background: #e3f6d5; margin-left: 6px; }
   .mj-hand .mj-t.pick { background: #ffe08a; transform: translateY(-10px); }
@@ -85,7 +85,7 @@
     #choose .btn { flex: 0 0 auto; min-width: 112px; }
     .mj-float .btn-row:last-child { grid-area: 4 / 1; margin: 0; align-self: center; pointer-events: none; }
     #again { min-width: 200px; pointer-events: auto; }
-    .mj-hand { grid-area: 5 / 1; justify-self: center; width: calc(var(--s) + 48px); box-sizing: border-box; margin: 4px 0 0; padding: 14px 6px 10px; grid-auto-columns: minmax(0, 58px); border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; box-shadow: 0 5px 0 #8a5a3b; min-height: 44px; }
+    .mj-hand { grid-area: 5 / 1; justify-self: center; width: calc(var(--s) + 48px); box-sizing: border-box; margin: 4px 0 0; padding: 14px 6px 10px; grid-auto-columns: min(58px, calc((100% - 24px) / 17)); border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; box-shadow: 0 5px 0 #8a5a3b; min-height: 44px; }
     #own, .col-main .pbox.over #msg { grid-area: 2 / 2; align-self: start; margin: 215px 0 0; padding: 10px; border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; font-size: 15px; }
     #own:empty { display: none; }
     .back-row { position: fixed; top: 3px; left: var(--left); z-index: 60; margin: 0; }
