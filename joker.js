@@ -1,6 +1,6 @@
 const JOKER = {
   pairs: 12, maxPlayers: 6, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, maxSteps: 300, soloOpp: [1, 2, 3], soloDefault: 3,
-  // coins/exp：[第 1 個脫手, 安全脫手, 抱到鬼牌]；抽鬼牌靠運氣，單人獎勵較低，每多 1 位電腦 +15%
+  // coins/exp：[第 1 個脫手, 安全脫手, 抱到鬼牌]；調皮鬼牌躲貓貓靠運氣，單人獎勵較低，每多 1 位電腦 +15%
   oppBonus: 0.15,
   solo: { coins: [18, 11, 3], exp: [20, 12, 4] },
   multi: { coins: [40, 26, 10], exp: [40, 28, 12] },

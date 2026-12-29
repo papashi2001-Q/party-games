@@ -1,4 +1,4 @@
-/* ===== practice.js (1/3) 擂台單人練習賽：建立電腦對手 / AI 出招（純函式，不碰畫面，可在 Node 測試）=====
+/* ===== practice.js (1/3) 擂台單人派對前夜祭：建立電腦對手 / AI 出招（純函式，不碰畫面，可在 Node 測試）=====
    載入順序：beasts.js → common.js → battle.js → practice.js（Node 模擬只需要 beasts.js → battle.js → practice.js）
    難度與獎勵數值全部在 beasts.js 的 PRACTICE，這個檔案不放任何數值 */
 
@@ -59,7 +59,7 @@ function prChoose(B, seat, lv, rnd) {
   return bag[Math.floor(rnd() * bag.length)];
 }
 
-/* ===== practice.js (2/3) 單人練習賽：開局 / 連線替身 / 電腦出招 =====
+/* ===== practice.js (2/3) 單人派對前夜祭：開局 / 連線替身 / 電腦出招 =====
    arena.html 的 init() 偵測到網址有 solo=1 就呼叫 startPractice()。
    做法：不改動 arena.html 的回合流程，只把 Net.pickMove / Net.commitTurn 換成「寫進本機 duel 物件」的版本，
    所以出招、定案、演出、倒數逾時、重播全部沿用原本的程式 */
@@ -70,12 +70,12 @@ function startPractice() {
   PRACTICE_ON = true;
   prKey = PRACTICE.levels[qs.get("ai")] ? qs.get("ai") : PRACTICE.default;
   prFoePref = qs.get("foe") || "";
-  Object.assign(Net, { pickMove: prPick, commitTurn: prCommit }); // 這個頁面只有練習賽，不會連線，直接替換
-  document.querySelector("h1").textContent = "⚔️ 神獸擂台・練習賽";
+  Object.assign(Net, { pickMove: prPick, commitTurn: prCommit }); // 這個頁面只有派對前夜祭，不會連線，直接替換
+  document.querySelector("h1").textContent = "⚔️ 萌獸互毆嘉年華・派對前夜祭";
   $("#btnAgain").onclick = () => prNewMatch();
   $("#btnLobby").onclick = () => { location.href = "index.html"; };
   $("#btnExit").onclick = async () => {
-    if (started && !over && !(await UI.confirmBox("離開練習賽", "戰鬥還沒結束，離開不會有獎勵，也沒有任何損失。確定要離開嗎？"))) return;
+    if (started && !over && !(await UI.confirmBox("離開派對前夜祭", "戰鬥還沒結束，離開不會有獎勵，也沒有任何損失。確定要離開嗎？"))) return;
     location.href = "index.html";
   };
   refreshAgain = () => { const b = $("#btnAgain"); b.textContent = "🔁 再練一場"; b.classList.remove("disabled"); }; // 蓋掉連線版的「等房主」
@@ -97,7 +97,7 @@ function prNewMatch() {
   $("#roomTag").textContent = lv.emoji + " 練習・" + lv.name; $("#roomTag").classList.remove("hidden");
   $("#stageNote").textContent = "電腦難度「" + lv.name + "」：" + lv.desc;
   $("#stageNote").classList.remove("hidden");
-  setInfo("練習賽開始！⚔️");
+  setInfo("派對前夜祭開始！⚔️");
   renderField(); beginTurn();
 }
 
@@ -128,14 +128,14 @@ function prCommit(turn, a, b) {
 }
 
 /* ===== practice.js (3/3) 結算 / 獎勵 ===== */
-/* arena.html 的 endMatch() 第一行會呼叫這裡（練習賽不寫戰績，不影響擂台勝負紀錄） */
+/* arena.html 的 endMatch() 第一行會呼叫這裡（派對前夜祭不寫戰績，不影響擂台勝負紀錄） */
 function practiceEnd() {
   if (!ctx || ctx.settled) return;
   ctx.settled = true; over = true; stopTurnTimers();
   const w = B.winner, draw = w === "", win = w === seat, lv = prLevel(prKey);
   const seconds = Math.max(0, Math.round((Date.now() - (ctx.t0 || Date.now())) / 1000));
   let lines;
-  if (!PRACTICE.rewardOn) lines = ["練習賽不給獎勵"];
+  if (!PRACTICE.rewardOn) lines = ["派對前夜祭不給獎勵"];
   else {
     const rw = win ? lv.reward.win : draw ? lv.reward.draw : lv.reward.lose;
     const r = grantGameReward({ game: "practice", noBook: lv !== PRACTICE.levels.hell, coins: rw.coins, exp: rw.exp, item: rw.item || {},

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#bfe6ff">
-<title>神獸擂台・四季靈島派對大廳</title>
+<title>萌獸互毆嘉年華・四季靈島派對大廳</title>
 <link rel="stylesheet" href="common.css?v=23">
 </head>
 <body class="lobby wide">
@@ -16,7 +16,7 @@
     <button id="btnExit" class="btn ghost">↩ 離開</button>
     <span id="roomTag" class="room-code hidden" style="font-size:14px;letter-spacing:4px"></span>
   </div>
-  <h1 class="center">⚔️ 神獸擂台</h1>
+  <h1 class="center">⚔️ 萌獸互毆嘉年華</h1>
 
   <div class="cols">
   <div class="col-main">
@@ -118,7 +118,7 @@ function resetField() {
 
 async function init() {
   UI.boot(); UI.mountTopbar($("#topbar"));
-  if (new URLSearchParams(location.search).get("solo") === "1") { // 單人練習賽：不連線，邏輯在 practice.js
+  if (new URLSearchParams(location.search).get("solo") === "1") { // 單人派對前夜祭：不連線，邏輯在 practice.js
     if (typeof startPractice !== "function") return toLobby("找不到 practice.js，請確認檔案已上傳", 2500);
     return startPractice();
   }
@@ -408,7 +408,7 @@ function rewardLines(r) {
 
 /* 一場結束（分出勝負、時間到、認輸）只會進來一次：發獎、記戰績、顯示結算、房主把房間改回等候 */
 function endMatch() {
-  if (typeof PRACTICE_ON !== "undefined" && PRACTICE_ON) return practiceEnd(); // 練習賽有自己的結算
+  if (typeof PRACTICE_ON !== "undefined" && PRACTICE_ON) return practiceEnd(); // 派對前夜祭有自己的結算
   if (!ctx || ctx.settled) return;
   ctx.settled = true; over = true; stopTurnTimers();
   const w = B.winner, draw = w === "", win = w === seat;

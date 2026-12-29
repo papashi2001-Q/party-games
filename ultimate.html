@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>終極密碼</title>
+<title>爆爆氣球終極碼</title>
 <link rel="stylesheet" href="common.css?v=23">
 <style>
   .ul-info { margin: 0 0 8px; font-size: 15px; text-align: center; }
@@ -56,7 +56,7 @@
   <div class="col-main">
     <div class="pbox ul-side" id="ulPlayersBox" style="margin-bottom:16px"><h3>👥 輪流順序</h3><ul class="ul-players" id="ulPlayers"></ul></div>
     <div class="pbox">
-      <h2 style="text-align:center">🧨 終極密碼</h2>
+      <h2 style="text-align:center">🧨 爆爆氣球終極碼</h2>
       <p class="dim ul-info" id="ulInfo"></p>
       <div class="ul-range" id="ulRange"></div>
       <div class="ul-bar"><i id="ulBar"></i></div>
@@ -179,7 +179,7 @@ function grant(rw, roomPlayers, sA, eA) {
 }
 function summary() {
   const how = s.killer >= 0 ? "　🎯 絕殺：" + nameOf(s.killer) : s.reason === "fuse" ? "　🧨 導火線燒完了" : "";
-  return "💥 " + nameOf(s.burster) + (s.reason === "fuse" ? " 被導火線炸到了！" : " 踩中了終極密碼 " + s.secret + "！") + how + "　答案是 " + s.secret + "。";
+  return "💥 " + nameOf(s.burster) + (s.reason === "fuse" ? " 被導火線炸到了！" : " 踩中了爆爆氣球終極碼 " + s.secret + "！") + how + "　答案是 " + s.secret + "。";
 }
 function finish() {
   done = true;

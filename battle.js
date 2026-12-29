@@ -268,7 +268,7 @@ function playTurn(B0, moveA, moveB) {
    { k:"weather" }                      天氣加劇
    { k:"down", s } / { k:"end", winner, reason }   倒下、戰鬥結束（winner 為 "a"、"b" 或 ""＝平手）*/
 
-/* 示範 AI：給每個招式打分數，選最高的。只用於平衡模擬，也可以拿來做「練習賽／離線對手」 */
+/* 示範 AI：給每個招式打分數，選最高的。只用於平衡模擬，也可以拿來做「派對前夜祭／離線對手」 */
 function aiMove(B, seat) {
   const f = B[seat], foe = foeOf(B, f), low = hpPct(f) < 40;
   let best = { id: autoMove(f), s: low ? 60 : 100 };

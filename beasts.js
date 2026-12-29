@@ -210,23 +210,23 @@ const AVATARS = [
 
 /* 遊戲設定：solo / multi 決定能不能單人或多人玩；之後新增遊戲只要加一行 */
 const GAMES = {
-  richman:     { name: "大富翁", emoji: "🏝️", page: "richman.html", solo: true, multi: true, min: 2, max: 6 },
-  poker99:     { name: "撲克牌 99", emoji: "💯", page: "poker99.html", solo: true, multi: true, min: 2, max: 6 },
-  mahjong:     { name: "台灣麻將", emoji: "🀄", page: "mahjong.html", solo: true, multi: true, min: 2, max: 4 },
+  richman:     { name: "島主請留步", emoji: "🏝️", page: "richman.html", solo: true, multi: true, min: 2, max: 6 },
+  poker99:     { name: "壓線 99 撲克局", emoji: "💯", page: "poker99.html", solo: true, multi: true, min: 2, max: 6 },
+  mahjong:     { name: "靈島開胡搓八圈", emoji: "🀄", page: "mahjong.html", solo: true, multi: true, min: 2, max: 4 },
   take6:       { name: "第6倒楣鬼", emoji: "👻", page: "take6.html", solo: true, multi: true, min: 2, max: 10 },
-  competition: { name: "記憶翻牌", emoji: "🧠", page: "competition.html", solo: true, multi: true, min: 2, max: 30 },
-  joker:       { name: "抽鬼牌", emoji: "🃏", page: "joker.html", solo: true, multi: true, min: 2, max: 6 },
-  liardice:    { name: "吹牛骰子", emoji: "🎲", page: "liardice.html", solo: true, multi: true, min: 2, max: 6 },
-  reversi:     { name: "黑白棋", emoji: "☯️", page: "reversi.html", solo: true, multi: true, min: 2, max: 2 },
-  gomoku:      { name: "五子棋", emoji: "⚫", page: "gomoku.html", solo: true, multi: true, min: 2, max: 2 },
-  bingo:       { name: "賓果連線王", emoji: "🎱", page: "bingo.html", solo: true, multi: true, min: 2, max: 30 },
-  arena:       { name: "神獸擂台", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人練習賽（對電腦）
-  minesweeper: { name: "踩地雷", emoji: "💣", page: "minesweeper.html", solo: true, multi: true },
-  balance:     { name: "天平砝碼賽", emoji: "⚖️", page: "scales.html", solo: true, multi: true, min: 2, max: 2 },
-  seal:        { name: "雙面印章賽", emoji: "🎴", page: "seal.html", solo: true, multi: true, min: 2, max: 8 },
-  bulls:       { name: "1A2B 猜密碼", emoji: "🔐", page: "bulls.html", solo: true, multi: true, min: 2, max: 30 },
-  ultimate:    { name: "終極密碼", emoji: "🧨", page: "ultimate.html", solo: true, multi: true, min: 2, max: 8 },
-  practice:    { name: "擂台練習賽", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
+  competition: { name: "失憶森林翻牌樂", emoji: "🧠", page: "competition.html", solo: true, multi: true, min: 2, max: 30 },
+  joker:       { name: "調皮鬼牌躲貓貓", emoji: "🃏", page: "joker.html", solo: true, multi: true, min: 2, max: 6 },
+  liardice:    { name: "骰來騙去", emoji: "🎲", page: "liardice.html", solo: true, multi: true, min: 2, max: 6 },
+  reversi:     { name: "夾心翻翻棋", emoji: "☯️", page: "reversi.html", solo: true, multi: true, min: 2, max: 2 },
+  gomoku:      { name: "五連靈石棋", emoji: "⚫", page: "gomoku.html", solo: true, multi: true, min: 2, max: 2 },
+  bingo:       { name: "花語連線大賓果", emoji: "🎱", page: "bingo.html", solo: true, multi: true, min: 2, max: 30 },
+  arena:       { name: "萌獸互毆嘉年華", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人派對前夜祭（對電腦）
+  minesweeper: { name: "別踩！毒菇叢林", emoji: "🍄", page: "minesweeper.html", solo: true, multi: true },
+  balance:     { name: "偷放砝碼心機秤", emoji: "⚖️", page: "scales.html", solo: true, multi: true, min: 2, max: 2 },
+  seal:        { name: "魔印翻轉大對決", emoji: "🎴", page: "seal.html", solo: true, multi: true, min: 2, max: 8 },
+  bulls:       { name: "1A2B 符文破譯", emoji: "🔐", page: "bulls.html", solo: true, multi: true, min: 2, max: 30 },
+  ultimate:    { name: "爆爆氣球終極碼", emoji: "🧨", page: "ultimate.html", solo: true, multi: true, min: 2, max: 8 },
+  practice:    { name: "派對前夜祭", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）
 };
 
 /* 防刷分：perGame 可覆寫個別遊戲的門檻（擂台一場本來就只有幾回合，所以步數門檻較低） */
@@ -240,7 +240,7 @@ const BATTLE = { turnMs: 15000, critRate: 10, critMult: 1.5, variance: 8, dodgeB
   burnPct: 4, burnTurns: 3, shieldCap: 40, buffCap: 40, toughTurns: 2, defendRedPct: 35,
   suddenFrom: 16, suddenPct: 4, maxTurns: 25, dmgMul: 1.3 };
 
-/* 擂台單人練習賽（practice.js 讀取）。想調 AI 強度、獎勵，只改這裡
+/* 擂台單人派對前夜祭（practice.js 讀取）。想調 AI 強度、獎勵，只改這裡
    statMul  對手的 HP／攻／防／速倍率（1 = 與你同階段的標準值）
    train    對手特訓值占該階段上限的比例（0～1）
    native   對手是否帶自己的本命技
