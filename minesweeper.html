@@ -30,7 +30,27 @@
   .isle .cell.mine::after, .isle .cell.flag::after { content: none; }
   .isle .dock { background: #fdf0d5; border: 3px solid #8a5a3b; border-radius: 26px; box-shadow: 0 5px 0 #8a5a3b; padding: 10px; gap: 12px; }
   .isle .dock .btn { min-height: 56px; font-size: 19px; border-radius: 999px; }
-  @media (max-width: 959px) { .isle .isle-title { margin: -54px 0 10px auto; font-size: 17px; padding: 4px 14px; } .isle .isle-hud p { margin: 4px 0 0 !important; } .isle #statusBox { margin-bottom: 10px; } }
+  /* 手機：整盤不用捲動。收起金幣列與說明、狀態列壓成兩行、結算改成浮層 */
+  @media (max-width: 959px) {
+    .isle #topbar, .isle #helpText, .isle #playersBox h2 { display: none; }
+    .isle .app { padding-top: max(6px, env(safe-area-inset-top, 0px)); padding-bottom: 0; }
+    .isle .back-row { margin: 0 0 6px; }
+    .isle .back-row .btn { min-height: 36px; padding-block: 2px; }
+    .isle .isle-title { margin: -42px 0 8px auto; font-size: 16px; padding: 3px 12px; }
+    .isle .cols.ms { display: flex; flex-direction: column; gap: 6px; }
+    .isle .cols.ms > * { margin-top: 0; margin-bottom: 0; }
+    .isle #statusBox { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; padding: 6px; font-size: 14px; }
+    .isle #statusBox > * { margin: 0 !important; }
+    .isle #statusBox { order: 1; } .isle #playersBox { order: 2; padding: 4px; } .isle #board { order: 3; }
+    .isle .app:has(#roomTag:not(.hidden)) .isle-title { display: none; }
+    .isle #roomTag { margin-left: auto; padding: 0 10px; }
+    .isle #playersBox li { padding: 1px 8px; font-size: 13px; }
+    .isle .board { padding: 6px 4px 8px; gap: 4px 2px; box-shadow: 0 6px 0 #6b4429; }
+    .isle .dock { padding: 6px; }
+    .isle .dock .btn { min-height: 44px; font-size: 17px; }
+    .isle #resultBox { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 1000; max-height: 62vh; overflow-y: auto; }
+    .isle #resultBox.min > :not(h2) { display: none; }
+  }
 </style>
 </head>
 <body class="lobby wide isle">
@@ -98,10 +118,10 @@
 /* ===== minesweeper.html (2/5) 棋盤核心：種子 / 編碼 / 展開 / 繪製 ===== */
 const $ = UI.$;
 const DIFF_CFG = {
-  easy:   { cols: 9,  rows: 9,  mines: 10 },
-  normal: { cols: 10, rows: 12, mines: 20 },
-  hard:   { cols: 12, rows: 14, mines: 36 },
-  hell:   { cols: 12, rows: 16, mines: 48 } // 192 格（房間資料上限 200 格）；欄數和困難一樣，手機不會左右溢出
+  easy:   { cols: 9,  rows: 9,  mines: 8 },
+  normal: { cols: 10, rows: 12, mines: 16 },
+  hard:   { cols: 12, rows: 14, mines: 28 },
+  hell:   { cols: 12, rows: 16, mines: 38 } // 192 格（房間資料上限 200 格）；欄數和困難一樣，手機不會左右溢出
 };
 const boardEl = $("#board");
 let CFG = DIFF_CFG.easy, tapMode = "open"; // tapMode: "open" 翻開 / "flag" 立警示牌
@@ -161,9 +181,13 @@ function fitBoard(cfg = CFG) {
   CFG = cfg;
   const wide = window.innerWidth >= 960; // 電腦版：格子可以更大，但不超過螢幕高度
   const avail = Math.min(window.innerWidth, wide ? 640 : 480) - 28 - 12 - (cfg.cols - 1) * 2;
-  const byH = wide ? Math.floor((window.innerHeight - 330) / cfg.rows) - 3 : Math.max(24, Math.floor((window.innerHeight - 390) / cfg.rows) - 3); // 整個棋盤盡量不用捲動
+  let byH = Math.floor((window.innerHeight - 330) / cfg.rows) - 3;
+  if (!wide) { // 手機：用棋盤頂端到底部按鈕列之間的實際高度來算
+    const room = $("#dock").getBoundingClientRect().top - (boardEl.getBoundingClientRect().top + window.scrollY);
+    byH = Math.max(16, Math.floor((room - 36) / cfg.rows) - 4);
+  }
   boardEl.style.setProperty("--cols", cfg.cols);
-  boardEl.style.setProperty("--cell", Math.max(20, Math.min(wide ? 44 : 40, Math.floor(avail / cfg.cols), byH)) + "px");
+  boardEl.style.setProperty("--cell", Math.max(wide ? 20 : 16, Math.min(wide ? 44 : 40, Math.floor(avail / cfg.cols), byH)) + "px");
 }
 function buildBoard(cfg) {
   fitBoard(cfg);
@@ -308,6 +332,7 @@ function render() {
   $("#helpText").textContent = "用「翻開」「立警示牌」按鈕切換點格子的動作，第一下一定安全。";
   drawTimer();
   if (!SOLO) renderPlayers(lastPlayers);
+  fitBoard();
   if (G.status !== "play" && !finished) { // 結算交給第 5 批的 onGameEnd
     finished = true;
     if (typeof onGameEnd === "function") onGameEnd(G);
@@ -329,6 +354,7 @@ function renderPlayers(list) {
     '<li class="' + (p.me ? "me " : "") + (p.online ? "" : "offline ") + (p.host ? "host" : "") + '">' +
         "<span>" + esc(p.petId && BEAST_MAP[p.petId] ? Beasts.emojiOf(p.petId, Number(p.petStage) || 1) : "🥚") + " " + esc(p.nick || "???") + "</span>" +
     '<span class="score">' + esc(G && R.tag ? R.tag(G, p.id) : "") + "</span></li>").join("");
+  if (G) fitBoard();
 }
 
 /* ===== 開局與同步 ===== */
@@ -536,6 +562,7 @@ function rewardLines(r) {
   return out;
 }
 
+$("#resultTitle").onclick = () => $("#resultBox").classList.toggle("min"); // 手機：點標題收合，看毒菇位置
 function showResult(s, info, r) {
   const pid = myId(), versus = s.mode !== "coop";
   $("#resultTitle").textContent = SOLO && s.status === "over" ? "⏱ 時間到！"
@@ -549,7 +576,7 @@ function showResult(s, info, r) {
     '<ul class="players">' + rows.map((p, i) => '<li class="' + (p.me ? "me" : "") + '"><span>' + (medal[i] || "　") + " " +
       esc(p.nick || "???") + '</span><span class="score">' + p.val + "</span></li>").join("") + "</ul>" +
     "<h3>🎁 獎勵</h3>" + rewardLines(r).map((t) => "<p>" + esc(t) + "</p>").join("");
-  $("#resultBox").classList.remove("hidden");
+  $("#resultBox").classList.remove("hidden", "min");
   refreshAgain();
   $("#resultBox").scrollIntoView({ behavior: "smooth", block: "center" });
 }
