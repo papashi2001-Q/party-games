@@ -1,6 +1,6 @@
 const RICHMAN = {
   sizes: { 24: 15, 40: 45 }, roundChoices: [15, 45], longBonus: 1.3, // 格數: 回合數；長局獎勵加成
-  money: { 24: 1500, 40: 2500 }, utilPrice: 150, util: [6, 15], remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, spa: 50, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
+  money: 1500, longMoney: 3000, /* 起始金跟著回合數：15 回合用 money，45 回合與不限用 longMoney */ utilPrice: 150, util: [6, 15], remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, spa: 50, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
   maxPlayers: 6, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, default: "normal", soloOpp: [1, 2, 3], soloDefault: 2,
   // skip：亂放棄機率；reserve：買地後至少留多少錢；remote：遙控骰划算超過多少才用
   levels: { easy: { name: "簡單", skip: 0.5, reserve: 0, remote: 1e9 }, normal: { name: "普通", skip: 0.1, reserve: 350, remote: 1e9 }, hard: { name: "困難", skip: 0, reserve: 200, remote: 220 }, hell: { name: "地獄", skip: 0, reserve: 120, remote: 120 } },
@@ -29,8 +29,9 @@ const RichRules = (() => {
     T("spa", "溫泉", "♨️"), Q("楓紅谷", 9, 260), chance, Q("稻香村", 9, 270), Q("柿子坂", 9, 280), S("西渡船頭"), Q("蘑菇森林", 10, 290), Q("月見坡", 10, 300), U("螢火燈坊", "🏮"), Q("栗子林", 10, 310),
     T("gojail", "迷路", "🌀"), Q("冰晶湖", 11, 320), Q("雪松嶺", 11, 330), fate, Q("松燈街", 11, 350), S("北渡船頭"), chance, Q("暖爐村", 12, 380), tax, Q("極光台", 12, 400)];
   const rand = (seed) => { let t = (seed + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), 1 | t); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const startMoney = (free, rounds) => (!free && rounds === 15 ? C.money : C.longMoney);
   const create = (seed, n, size = 24, free = false, rounds = 0) => ({ seed, n, free, map: size === 40 ? LONG : MAP, rounds: free ? Infinity : C.roundChoices.includes(rounds) ? rounds : C.sizes[size] || C.sizes[24], step: 0, debt: null, turn: seed % n, done: 0, offer: -1, dice: 0, note: "遊戲開始", log: [], out: [], land: {}, moved: null,
-    p: Array.from({ length: n }, () => ({ money: C.money[size] || C.money[24], pos: 0, remote: C.remote[size] || 1, jail: 0, cards: 0, dead: false })) });
+    p: Array.from({ length: n }, () => ({ money: startMoney(free, rounds || C.sizes[size]), pos: 0, remote: C.remote[size] || 1, jail: 0, cards: 0, dead: false })) });
   const fullGroup = (s, i, who) => s.map.every((t, k) => t.g !== s.map[i].g || (s.land[k] && s.land[k].who === who));
   const rent = (s, i, dice = s.dice) => { const l = s.land[i], t = s.map[i]; if (t.station) { const same = owned(s, l.who).filter((k) => s.map[k].g === t.g).length; return t.util ? dice * C.util[same - 1] : C.station[same - 1]; } return Math.round(s.map[i].price * C.rentRate * C.rentMul[l.lv] * (fullGroup(s, i, l.who) ? 2 : 1)); };
   const cost = (s, i) => (s.land[i] ? Math.round(s.map[i].price * C.upRate) : s.map[i].price);
@@ -172,5 +173,5 @@ const RichRules = (() => {
     return best - all.reduce((a, b) => a + b) / 6 > L.remote ? all.indexOf(best) + 1 : 0;
   }
   const abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
-  return { GNAME, fullGroup, create, apply, legal, over, asset, liquid, owned, alive, rent, cost, worth, ranking, ai, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
+  return { startMoney, GNAME, fullGroup, create, apply, legal, over, asset, liquid, owned, alive, rent, cost, worth, ranking, ai, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
 })();
