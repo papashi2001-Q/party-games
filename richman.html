@@ -22,7 +22,7 @@
   .rm-p small { display: block; white-space: nowrap; }
   .rm-stage { grid-area: stage; container-type: size; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .rm-board { --u: min(1cqw, 1cqh); width: calc(var(--u) * 96); height: calc(var(--u) * 94); display: grid; gap: calc(var(--u) * .9); padding: calc(var(--u) * 1.2); box-sizing: border-box;
-    background: #7cbd4c; border: 3px solid #8a5a3b; border-radius: 18px; box-shadow: 0 8px 0 #6b4429; transform: perspective(1100px) rotateX(9deg); font-size: calc(var(--u) * 2.7); }
+    background: #7cbd4c; border: 3px solid #8a5a3b; border-radius: 18px; box-shadow: 0 8px 0 #6b4429; font-size: calc(var(--u) * 2.7); }
   .rm-board.long { font-size: calc(var(--u) * 1.9); gap: calc(var(--u) * .5); padding: calc(var(--u) * .6); }
   .rm-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 0; padding: 0 0 1px; font: inherit; line-height: 1.1; color: #5a3825; border: 0; border-radius: 7px; background: #fffaf0; box-shadow: 0 4px 0 #b99a74; white-space: nowrap; }
   .rm-tile i { font-style: normal; font-size: 1.7em; line-height: 1.1; }
@@ -38,7 +38,16 @@
   @keyframes rm-hop { 50% { transform: translateY(-8px) scale(1.4); } }
   .rm-center { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px; margin: calc(var(--u) * .8); overflow: hidden; border-radius: 16px; border: 3px solid #e8d3a2; text-align: center; white-space: pre-line; font-size: max(13px, calc(var(--u) * 3.2)); line-height: 1.4;
     background: repeating-conic-gradient(#f2eee2 0 25%, #e6e1d2 0 50%) 0 0 / 28px 28px; }
-  .rm-center::before { content: "🌳　　　🌳\A\A⛲\A\A🌳　　　🌳"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 8); line-height: 1; opacity: .28; }
+  .rm-logo { padding: 2px 16px; border: 3px solid #fff; border-radius: 12px; background: #d9462f; color: #fff; box-shadow: 0 4px 0 #8a2d1d; font-size: max(15px, calc(var(--u) * 4.6)); white-space: nowrap; transform: rotate(-4deg); }
+  .deck { font-style: normal; padding: calc(var(--u) * 1.6) calc(var(--u) * 3); border: 2px dashed #b99a74; border-radius: 9px; background: #fffaf0; font-size: max(11px, calc(var(--u) * 2.6)); opacity: .85; transform: rotate(-12deg); }
+  .deck.a { align-self: flex-start; } .deck.b { align-self: flex-end; }
+  .rm-center { justify-content: space-between !important; }
+  .rm-say { flex: 0 1 auto; min-height: 0; }
+  .rm-board { --bd: calc(var(--u) * 1.5); }
+  .rm-board.long .rm-tile { justify-content: center; overflow: visible; }
+  .rm-board.long .rm-tile i { font-size: 1.5em; }
+  .rm-tile .nm { display: none; font-style: normal; font-size: .85em; }
+  @media (min-width: 960px) { .rm-tile .nm { display: block; } }
   .rm-center > * { position: relative; }
   .rm-say { position: relative; max-width: 100%; max-height: 100%; overflow-y: auto; padding: 6px 10px; border-radius: 12px; background: rgba(255,250,240,.92); }
   .rm-say button, .rm-dock button { font: inherit; font-size: 15px; min-height: 38px; padding: 2px 12px; border: 3px solid #8a5a3b; border-radius: 999px; background: #fffaf0; color: #5a3825; }
@@ -47,7 +56,7 @@
   .rm-log { height: 76px; overflow-y: auto; text-align: center; white-space: pre-line; line-height: 19px; font-size: 13px; border-radius: 12px; background: rgba(255,250,240,.92); }
   #legend { display: none; }
   #legend.show { display: block; position: fixed; left: 10px; right: 10px; top: 56px; z-index: 30; padding: 8px 12px; border: 3px solid #8a5a3b; border-radius: 16px; background: #fffaf0; }
-  .rm-g { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 4px 0; }
+  .rm-g { display: flex; white-space: nowrap; align-items: center; gap: 6px; font-size: 14px; margin: 4px 0; }
   .rm-g i { width: 16px; height: 16px; border-radius: 5px; border: 2px solid #8a5a3b; }
   .rm-g span { margin-left: auto; display: flex; align-items: center; gap: 3px; }
   .rm-dock { grid-area: dock; min-height: 78px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px; border: 3px solid #8a5a3b; border-radius: 22px; background: #fdf0d5; box-shadow: 0 4px 0 #8a5a3b; margin-bottom: 8px; }
@@ -177,25 +186,31 @@ function reward(s, rank) {
 function tileInfo(s, i) {
   const t = s.map[i], l = s.land[i];
   if (t.type !== "land") return t.icon + " " + t.name + "\n" + { start: "經過領 " + G.salary, tax: "繳 " + G.tax, market: "停在這裡領 " + G.market, spa: "泡湯領 " + G.spa, jail: "路過沒事；迷路的人會停在這裡", gojail: "迷路了，走進迷霧森林", chance: "抽一張機會", fate: "抽一張命運" }[t.type];
-  const g = t.g, groupLine = g < 4 ? "\n" + GROUP[g][0] + "季共 " + inGroup(s, g).length + " 塊" + (full(s, i) ? "・已湊齊，過路費 ×2" : "・同一人全拿過路費 ×2") : "";
-  return t.icon + " " + t.name + "・" + t.price + groupLine + "\n" + (l ? nick(roster[l.who]) + (t.station ? " 的渡船頭" : " 的地・Lv" + (l.lv + 1)) + (l.mort ? "\n抵押中，不收過路費" : "\n過路費 " + R.rent(s, i)) : (t.station ? "擁有越多過路費越高：" + G.station.join("／") : "還沒有主人"));
+  const g = t.g, groupLine = !t.station ? "\n" + R.GNAME[g] + "共 " + inGroup(s, g).length + " 塊" + (full(s, i) ? "・已湊齊，過路費 ×2" : "・同一人全拿過路費 ×2") : "";
+  return t.icon + " " + t.name + "・" + t.price + groupLine + "\n" + (l ? nick(roster[l.who]) + (t.util ? " 的" + t.name : t.station ? " 的渡船頭" : " 的地・Lv" + (l.lv + 1)) + (l.mort ? "\n抵押中，不收過路費" : "\n過路費 " + (t.util ? utilLine() : R.rent(s, i))) : (t.util ? "不能蓋房；過路費 " + utilLine() : t.station ? "擁有越多過路費越高：" + G.station.join("／") : "還沒有主人"));
 }
 const GROUP = [["春", "#f48fb1"], ["夏", "#f6c32c"], ["秋", "#d9662b"], ["冬", "#55bfe0"], ["渡船頭", "#9a9a9a"]];
+// 40 格的 8 組地，顏色照經典順序
+["#a0673c", "#8fd0ee", "#e4679f", "#f39a2b", "#dc3b34", "#f5cf22", "#3aa655", "#2f55a8"].forEach((c, i) => { GROUP[5 + i] = [["初春", "暮春", "盛夏", "晚夏", "初秋", "深秋", "初冬", "隆冬"][i], c]; });
+GROUP[13] = ["公用事業", "#7a6fd0"];
+const utilLine = () => "骰子點數 ×" + G.util[0] + "（兩塊都有 ×" + G.util[1] + "）";
 const inGroup = (s, g) => s.map.map((t, i) => (t.g === g ? i : -1)).filter((i) => i >= 0);
 const have = (s, g, who) => inGroup(s, g).filter((i) => s.land[i] && s.land[i].who === who).length;
-const full = (s, i) => s.map[i].g < 4 && !!s.land[i] && R.fullGroup(s, i, s.land[i].who);
+const full = (s, i) => !s.map[i].station && !!s.land[i] && R.fullGroup(s, i, s.land[i].who);
 // 買地前提示：這一區已經有幾塊
 function hint(s, i) {
   const g = s.map[i].g, n = inGroup(s, g).length, mineN = have(s, g, s.me);
   if (s.land[i]) return "";
+  if (g === 13) return "<small>公用事業 " + mineN + "／" + n + "，兩塊都有是骰子 ×" + G.util[1] + "</small>";
   if (g === 4) return "<small>渡船頭 " + mineN + "／" + n + "，越多過路費越高</small>";
-  return "<small>" + GROUP[g][0] + "季 " + mineN + "／" + n + (mineN === n - 1 ? "，<b>買下就湊齊，過路費加倍！</b>" : "，全湊齊過路費加倍") + "</small>";
+  return "<small>" + R.GNAME[g] + " " + mineN + "／" + n + (mineN === n - 1 ? "，<b>買下就湊齊，過路費加倍！</b>" : "，全湊齊過路費加倍") + "</small>";
 }
 // 各區目前誰有幾塊
 function legend(s) {
   return GROUP.map(([name, color], g) => {
+    if (!inGroup(s, g).length) return "";
     const n = inGroup(s, g).length, who = s.p.map((_, k) => [k, have(s, g, k)]).filter((x) => x[1]);
-    return '<div class="rm-g"><i style="background:' + color + '"></i>' + name + "<span>" + (who.map(([k, c]) => dot(k) + c + "／" + n + (c === n && g < 4 ? " ×2" : "")).join("　") || "無人持有") + "</span></div>";
+    return '<div class="rm-g"><i style="background:' + color + '"></i>' + name + "<span>" + (who.map(([k, c]) => dot(k) + c + "／" + n + (c === n && g !== 4 && g !== 13 ? " ×2" : "")).join("　") || "無人持有") + "</span></div>";
   }).join("");
 }
 function assetBtn(s, i) {
@@ -230,10 +245,10 @@ function draw() {
     const row = i <= side ? cols : i <= 2 * side ? cols - (i - side) : i <= 3 * side ? 1 : 1 + i - 3 * side, col = i <= side ? cols - i : i <= 2 * side ? 1 : i <= 3 * side ? 1 + i - 2 * side : cols;
     const l = s.land[i], here = s.p.map((p, k) => (!p.dead && shown[k] === i ? dot(k, k === walking ? " hop" : "") : "")).join("");
     const meHere = s.me >= 0 && !s.p[s.me].dead && shown[s.me] === i;
-    const band = t.type === "land" ? ";box-shadow:inset " + (i <= side ? "0 6px" : i <= 2 * side ? "-6px 0" : i <= 3 * side ? "0 -6px" : "6px 0") + " 0 " + GROUP[t.g][1] : "";
-    const art = l && !l.mort ? (t.station ? "<i>⛵</i>" : '<span class="h">' + house(COLORS[l.who]).repeat(l.lv + 1) + "</span>") : "<i>" + t.icon + "</i>";
-    const text = t.type === "land" ? (l ? (l.mort ? "抵押" : t.station ? "渡口" : t.name.slice(0, side > 6 ? 2 : 3)) : t.price) : t.name.slice(side > 6 ? -2 : 0);
-    return '<button class="rm-tile' + (meHere ? " mine" : "") + (walking >= 0 && shown[walking] === i ? " step" : "") + '" data-i="' + i + '" style="grid-area:' + row + "/" + col + band + (l ? ";background:" + mix(COLORS[l.who]) : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span>" + (full(s, i) ? '<b class="x2">×2</b>' : "") + art + "<span>" + text + "</span></button>";
+    const band = t.type === "land" ? ";box-shadow:inset " + (i <= side ? "0 var(--bd)" : i <= 2 * side ? "calc(var(--bd) * -1) 0" : i <= 3 * side ? "0 calc(var(--bd) * -1)" : "var(--bd) 0") + " 0 " + GROUP[t.g][1] : "";
+    const art = l && !l.mort ? (t.station ? "<i>" + t.icon + "</i>" : '<span class="h">' + house(COLORS[l.who]).repeat(l.lv + 1) + "</span>") : "<i>" + t.icon + "</i>";
+    const text = t.type === "land" ? (l ? (l.mort ? "抵押" : t.util ? t.name.slice(2) : t.station ? "渡口" : t.name.slice(0, side > 6 ? 2 : 3)) : t.price) : t.name.slice(side > 6 ? -2 : 0);
+    return '<button class="rm-tile' + (meHere ? " mine" : "") + (walking >= 0 && shown[walking] === i ? " step" : "") + '" data-i="' + i + '" style="grid-area:' + row + "/" + col + band + (l ? ";background:" + mix(COLORS[l.who]) : "") + '" aria-label="' + t.name + '"><span class="tk">' + here + "</span>" + (full(s, i) ? '<b class="x2">×2</b>' : "") + art + (side > 6 && t.type === "land" && !l ? '<em class="nm">' + t.name.slice(0, t.util ? 4 : 3) + "</em>" : "") + "<span>" + text + "</span></button>";
   }).join("");
   let center = "", ctrl = "";
   const btn = (a, label, cls) => '<button class="' + (cls || "") + '" data-a="' + a + '">' + label + "</button>";
@@ -251,10 +266,10 @@ function draw() {
   }
   if (!s.end && walking >= 0) ctrl = '<button class="dice" disabled aria-label="擲骰子">🎲</button><b>移動中…</b>';
   $("#board").classList.toggle("long", side > 6);
-  const track = "1.3fr repeat(" + (cols - 2) + ", minmax(0, 1fr)) 1.3fr";
+  const track = "minmax(0, 1.6fr) repeat(" + (cols - 2) + ", minmax(0, 1fr)) minmax(0, 1.6fr)";
   $("#board").style.gridTemplateColumns = track; $("#board").style.gridTemplateRows = track;
   put("legend", legend(s));
-  put("board", tiles + '<div class="rm-center" style="grid-area:2/2/' + cols + "/" + cols + '"><div class="rm-say">' + center + "</div></div>");
+  put("board", tiles + '<div class="rm-center" style="grid-area:2/2/' + cols + "/" + cols + '"><i class="deck a">🎁 機會</i><b class="rm-logo">島主請留步</b><div class="rm-say">' + center + '</div><i class="deck b">🔮 命運</i></div>');
   put("ctrl", ctrl);
   const nth = Math.floor(s.done / s.n) + 1;
   put("info", esc((s.free ? "第 " + nth + " 回合（不限）" : "回合 " + Math.min(s.rounds, nth) + "／" + s.rounds) + "・" + (s.end ? "遊戲結束" : mine ? "輪到你" : nick(turnId) + " 行動中") + (SOLO ? "" : "・房號 " + Net.code())));

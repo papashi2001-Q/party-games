@@ -1,6 +1,6 @@
 const RICHMAN = {
   sizes: { 24: 15, 40: 45 }, roundChoices: [15, 45], longBonus: 1.3, // 格數: 回合數；長局獎勵加成
-  money: 1500, remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, spa: 50, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
+  money: { 24: 1500, 40: 2500 }, utilPrice: 150, util: [6, 15], remote: { 24: 1, 40: 2 }, safeSteps: 4000, redeemRate: 0.55, bail: 50, cardSell: 50, station: [30, 60, 120, 240], stationPrice: 200, salary: 200, market: 100, spa: 50, tax: 80, jailTries: 1, maxLevel: 2, rentRate: 0.55, rentMul: [1, 2.5, 5], upRate: 0.6,
   maxPlayers: 6, turnSec: 30, offlineSec: 8, rejoinMinShare: 0.5, default: "normal", soloOpp: [1, 2, 3], soloDefault: 2,
   // skip：亂放棄機率；reserve：買地後至少留多少錢；remote：遙控骰划算超過多少才用
   levels: { easy: { name: "簡單", skip: 0.5, reserve: 0, remote: 1e9 }, normal: { name: "普通", skip: 0.1, reserve: 350, remote: 1e9 }, hard: { name: "困難", skip: 0, reserve: 200, remote: 220 }, hell: { name: "地獄", skip: 0, reserve: 120, remote: 120 } },
@@ -19,14 +19,20 @@ const RichRules = (() => {
     P("貝殼灣", 1, 180), S("南渡船頭"), P("椰影沙灘", 1, 200), P("螢火溪", 1, 220), chance, T("spa", "溫泉", "♨️"),
     P("楓紅谷", 2, 240), P("稻香村", 2, 260), fate, P("蘑菇森林", 2, 280), S("西渡船頭"), T("gojail", "迷路", "🌀"),
     P("冰晶湖", 3, 300), P("雪松嶺", 3, 320), S("北渡船頭"), P("極光台", 3, 360), T("market", "市集", "🏮")];
-  // 40 格：每一邊多一塊同季節的地，再加命運、機會和一格
-  const more = [P("茶香丘", 0, 180), P("珊瑚礁", 1, 230), P("柿子坂", 2, 290), P("松燈街", 3, 380)];
-  const LONG = more.flatMap((land, k) => MAP.slice(k * 6, k * 6 + 6).concat(land, fate, chance, [chance, T("market", "市集", "🏮"), fate, chance][k]));
+  // 40 格：比照經典配置。四角、四邊中央渡船頭、8 組地（2,3,3,3,3,3,3,2）；分組 5～12
+  const GNAME = ["春季", "夏季", "秋季", "冬季", "渡船頭", "初春", "暮春", "盛夏", "晚夏", "初秋", "深秋", "初冬", "隆冬", "公用事業"];
+  // 公用事業：不能蓋房（沿用 station 旗標），過路費看付款人的骰子點數
+  const U = (name, icon) => ({ type: "land", name, g: 13, station: true, util: true, price: C.utilPrice, icon });
+  const Q = (name, g, price) => ({ type: "land", name, g, price, icon: "🌸🌸☀️☀️🍁🍁❄️❄️".match(/\p{Extended_Pictographic}\uFE0F?/gu)[g - 5] });
+  const LONG = [MAP[0], Q("櫻花坡", 5, 120), fate, Q("蜜蜂花田", 5, 140), tax, S("東渡船頭"), Q("竹筍林", 6, 160), chance, Q("茶香丘", 6, 170), Q("新芽谷", 6, 180),
+    T("jail", "迷霧森林", "🌲"), Q("貝殼灣", 7, 200), U("靈泉水車", "💧"), Q("椰影沙灘", 7, 210), Q("珊瑚礁", 7, 220), S("南渡船頭"), Q("螢火溪", 8, 230), fate, Q("西瓜田", 8, 240), Q("荷花池", 8, 250),
+    T("spa", "溫泉", "♨️"), Q("楓紅谷", 9, 260), chance, Q("稻香村", 9, 270), Q("柿子坂", 9, 280), S("西渡船頭"), Q("蘑菇森林", 10, 290), Q("月見坡", 10, 300), U("螢火燈坊", "🏮"), Q("栗子林", 10, 310),
+    T("gojail", "迷路", "🌀"), Q("冰晶湖", 11, 320), Q("雪松嶺", 11, 330), fate, Q("松燈街", 11, 350), S("北渡船頭"), chance, Q("暖爐村", 12, 380), tax, Q("極光台", 12, 400)];
   const rand = (seed) => { let t = (seed + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), 1 | t); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const create = (seed, n, size = 24, free = false, rounds = 0) => ({ seed, n, free, map: size === 40 ? LONG : MAP, rounds: free ? Infinity : C.roundChoices.includes(rounds) ? rounds : C.sizes[size] || C.sizes[24], step: 0, debt: null, turn: seed % n, done: 0, offer: -1, dice: 0, note: "遊戲開始", log: [], out: [], land: {}, moved: null,
-    p: Array.from({ length: n }, () => ({ money: C.money, pos: 0, remote: C.remote[size] || 1, jail: 0, cards: 0, dead: false })) });
+    p: Array.from({ length: n }, () => ({ money: C.money[size] || C.money[24], pos: 0, remote: C.remote[size] || 1, jail: 0, cards: 0, dead: false })) });
   const fullGroup = (s, i, who) => s.map.every((t, k) => t.g !== s.map[i].g || (s.land[k] && s.land[k].who === who));
-  const rent = (s, i) => { const l = s.land[i]; if (s.map[i].station) return C.station[owned(s, l.who).filter((k) => s.map[k].station).length - 1]; return Math.round(s.map[i].price * C.rentRate * C.rentMul[l.lv] * (fullGroup(s, i, l.who) ? 2 : 1)); };
+  const rent = (s, i, dice = s.dice) => { const l = s.land[i], t = s.map[i]; if (t.station) { const same = owned(s, l.who).filter((k) => s.map[k].g === t.g).length; return t.util ? dice * C.util[same - 1] : C.station[same - 1]; } return Math.round(s.map[i].price * C.rentRate * C.rentMul[l.lv] * (fullGroup(s, i, l.who) ? 2 : 1)); };
   const cost = (s, i) => (s.land[i] ? Math.round(s.map[i].price * C.upRate) : s.map[i].price);
   const alive = (s) => s.p.map((x, i) => (x.dead ? -1 : i)).filter((i) => i >= 0);
   // 房子半價拆掉；地皮抵押拿半價（抵押中收不到過路費），贖回要多付一成
@@ -107,7 +113,7 @@ const RichRules = (() => {
     if (a === 11) { x.cards--; x.money += C.cardSell; say(s, "賣掉指路燈"); return raised(s); }
     if (s.offer >= 0) {
       const i = s.offer;
-      if (a === 7) { x.money -= cost(s, i); if (s.land[i]) s.land[i].lv++; else s.land[i] = { who, lv: 0 }; say(s, (s.land[i].lv ? "升級了" : "買下了") + s.map[i].name); const g = s.map[i].g; if (g < 4 && !s.land[i].lv && fullGroup(s, i, who)) say(s, "湊齊" + "春夏秋冬"[g] + "季！這區過路費加倍"); }
+      if (a === 7) { x.money -= cost(s, i); if (s.land[i]) s.land[i].lv++; else s.land[i] = { who, lv: 0 }; say(s, (s.land[i].lv ? "升級了" : "買下了") + s.map[i].name); const g = s.map[i].g; if (g !== 4 && !s.land[i].lv && fullGroup(s, i, who)) say(s, "湊齊" + GNAME[g] + "！這區過路費加倍"); }
       return next(s);
     }
     const r = rand(s.seed + s.step * 7919);
@@ -157,7 +163,7 @@ const RichRules = (() => {
       const i = (x.pos + d) % s.map.length, t = s.map[i], l = s.land[i];
       let v = x.pos + d >= s.map.length ? C.salary : 0;
       if (t.type === "land") {
-        if (l && l.who !== who) v -= l.mort ? 0 : rent(s, i);
+        if (l && l.who !== who) v -= l.mort ? 0 : rent(s, i, d);
         else if (x.money - cost(s, i) >= L.reserve && (!l || l.lv < C.maxLevel)) v += t.price * (l ? 0.9 : 0.6) * (s.map.every((u, k) => u.g !== t.g || k === i || (s.land[k] && s.land[k].who === who)) ? 2.5 : 1);
       } else v += { spa: C.spa, market: C.market, tax: -C.tax, gojail: -60, chance: 80 }[t.type] || 0;
       return v;
@@ -166,5 +172,5 @@ const RichRules = (() => {
     return best - all.reduce((a, b) => a + b) / 6 > L.remote ? all.indexOf(best) + 1 : 0;
   }
   const abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
-  return { fullGroup, create, apply, legal, over, asset, liquid, owned, alive, rent, cost, worth, ranking, ai, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
+  return { GNAME, fullGroup, create, apply, legal, over, asset, liquid, owned, alive, rent, cost, worth, ranking, ai, enc: (n) => abc[n >> 6] + abc[n & 63], act: (k) => abc[k], dec: (t) => abc.indexOf(t[0]) * 64 + abc.indexOf(t[1]), decAct: (c) => abc.indexOf(c) };
 })();
