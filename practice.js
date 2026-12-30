@@ -71,7 +71,8 @@ function startPractice() {
   prKey = PRACTICE.levels[qs.get("ai")] ? qs.get("ai") : PRACTICE.default;
   prFoePref = qs.get("foe") || "";
   Object.assign(Net, { pickMove: prPick, commitTurn: prCommit }); // 這個頁面只有派對前夜祭，不會連線，直接替換
-  document.querySelector("h1").textContent = "⚔️ 萌獸互毆嘉年華・派對前夜祭";
+  document.querySelector("h1").textContent = "🏮 派對前夜祭";
+  document.body.classList.add("eve");
   $("#btnAgain").onclick = () => prNewMatch();
   $("#btnLobby").onclick = () => { location.href = "index.html"; };
   $("#btnExit").onclick = async () => {
@@ -91,13 +92,13 @@ function prNewMatch() {
   ctx = { round: Date.now(), seed: Math.floor(Math.random() * 2147483647), t0: Date.now(), settled: false };
   seat = "a"; started = true; over = false; selected = null; locked = false; lastApplied = 0; offlineSince = 0;
   duel = { ua: myUid(), ub: "cpu" };
-  B = newBattle(mine, foe, ctx.seed, Store.get().profile.nick, lv.emoji + "電腦");
+  B = newBattle(mine, foe, ctx.seed, Store.get().profile.nick, lv.emoji + "陪練員");
   prApplyMul(B.b, lv.statMul);
   $("#resultBox").classList.add("hidden"); resetField();
   $("#roomTag").textContent = lv.emoji + " 練習・" + lv.name; $("#roomTag").classList.remove("hidden");
-  $("#stageNote").textContent = "電腦難度「" + lv.name + "」：" + lv.desc;
+  $("#stageNote").textContent = "陪練難度「" + lv.name + "」：" + lv.desc;
   $("#stageNote").classList.remove("hidden");
-  setInfo("派對前夜祭開始！⚔️");
+  setInfo("派對前夜祭開始！🏮");
   renderField(); beginTurn();
 }
 

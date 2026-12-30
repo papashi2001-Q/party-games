@@ -76,7 +76,7 @@ function rollDamage(att, tgt, pow, o, rng) {
 const STAT_TXT = { atk: "攻擊", def: "防禦", spd: "速度" };
 const note = (ev, f, t, st) => ev.push({ k: "note", s: f.seat, t, st });
 
-/* 取得動作：ATK 普攻、DEF 防禦、其餘走 resolveSkill（owner 自己裝備才有本命加乘） */
+/* 取得動作：ATK 肉球拳、DEF 防禦、其餘走 resolveSkill（owner 自己裝備才有本命加乘） */
 function getAction(id, beastId) {
   if (id === "ATK") return Object.assign({ hits: 1, acc: 100, prio: 0 }, ACT_ATTACK);
   if (id === "DEF") return Object.assign({ hits: 1, acc: 100 }, ACT_DEFEND);
@@ -192,11 +192,11 @@ function doSkill(B, att, sk, rng, ev) {
 const BASIC_IDS = ["ATK", "DEF"];
 const onCd = (f, id) => (f.cd[id] || 0) > 0;
 const isLegal = (f, id) => BASIC_IDS.includes(id) || (f.skills.includes(id) && !onCd(f, id));
-const autoMove = (f) => (hpPct(f) > 40 ? "ATK" : "DEF"); // 逾時或出招不合法時的代打：血多普攻，血少防禦
+const autoMove = (f) => (hpPct(f) > 40 ? "ATK" : "DEF"); // 逾時或出招不合法時的代打：血多肉球拳，血少防禦
 
-/* 給畫面用：這名參戰者目前可選的招式（普攻、防禦、技能格）；cd 是還要幾回合才能再用 */
+/* 給畫面用：這名參戰者目前可選的招式（肉球拳、防禦、技能格）；cd 是還要幾回合才能再用 */
 function legalMoves(f) {
-  const list = [{ id: "ATK", name: "普攻", cd: 0, ok: true }, { id: "DEF", name: "防禦", cd: 0, ok: true }];
+  const list = [{ id: "ATK", name: "肉球拳", cd: 0, ok: true }, { id: "DEF", name: "縮毛球", cd: 0, ok: true }];
   f.skills.forEach((id) => list.push({ id, name: SKILLS[id].name, cd: f.cd[id] || 0, ok: !onCd(f, id), skill: SKILLS[id] }));
   return list;
 }
@@ -248,7 +248,7 @@ function playTurn(B0, moveA, moveB) {
     let act = sk;
     if (f.silence) { // 封印：下一次行動不能用技能（防禦不受影響）
       f.silence = false;
-      if (!BASIC_IDS.includes(sk.id)) { act = getAction("ATK", f.id); note(ev, f, "被封印，只能普攻"); }
+      if (!BASIC_IDS.includes(sk.id)) { act = getAction("ATK", f.id); note(ev, f, "被封印，只能肉球拳"); }
     }
     if (!BASIC_IDS.includes(act.id)) f.cd[act.id] = act.cd + 1; // +1：這回合結束時會先扣 1，所以冷卻 N 就是之後 N 回合不能用
     doSkill(B, f, act, rng, ev);
@@ -273,7 +273,7 @@ function aiMove(B, seat) {
   const f = B[seat], foe = foeOf(B, f), low = hpPct(f) < 40;
   let best = { id: autoMove(f), s: low ? 60 : 100 };
   for (const m of legalMoves(f)) {
-    if (!m.ok || !m.skill) continue; // 普攻與防禦已是預設選項，只替技能打分數
+    if (!m.ok || !m.skill) continue; // 肉球拳與防禦已是預設選項，只替技能打分數
     const sk = resolveSkill(m.id, f.id); let s = sk.pow * sk.hits;
     for (const x of sk.fx) switch (x.t) {
       case "randPow": s = (x.min + x.max) / 2; break;

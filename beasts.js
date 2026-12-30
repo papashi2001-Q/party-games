@@ -59,8 +59,8 @@ const AFF_ICON = { A: "🟥", B: "🟩", C: "🟪", D: "🟨" }; // 赤紅 / 翡
    fx  效果清單，每項 { t: 類型, ...參數 }，類型說明見每批後的對照表 */
 
 /* 普攻與防禦：不佔技能格、無冷卻 */
-const ACT_ATTACK = { id: "ATK", name: "普攻", pow: 100, cd: 0, fx: [], desc: "100% 傷害，無冷卻" };
-const ACT_DEFEND = { id: "DEF", name: "防禦", pow: 0, cd: 0, prio: 1, fx: [{ t: "guard", pct: 35 }, { t: "heal", pct: 3 }], desc: "本回合受傷 -35%，回復 3% 最大 HP" };
+const ACT_ATTACK = { id: "ATK", name: "肉球拳", pow: 100, cd: 0, fx: [], desc: "100% 傷害，無冷卻" };
+const ACT_DEFEND = { id: "DEF", name: "縮毛球", pow: 0, cd: 0, prio: 1, fx: [{ t: "guard", pct: 35 }, { t: "heal", pct: 3 }], desc: "本回合受傷 -35%，回復 3% 最大 HP" };
 
 const SKILLS = {
   /* 猛攻系（赤紅卷軸） */
