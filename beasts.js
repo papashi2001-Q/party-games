@@ -223,7 +223,7 @@ const GAMES = {
   arena:       { name: "萌獸互毆嘉年華", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人派對前夜祭（對電腦）
   minesweeper: { name: "別踩！毒菇叢林", emoji: "🍄", page: "minesweeper.html", solo: true, multi: true },
   balance:     { name: "偷放砝碼心機秤", emoji: "⚖️", page: "scales.html", solo: true, multi: true, min: 2, max: 2 },
-  seal:        { name: "魔印翻轉大對決", emoji: "🎴", page: "seal.html", solo: true, multi: true, min: 2, max: 8 },
+  seal:        { name: "魔印翻轉大對決", emoji: "🔮", page: "seal.html", solo: true, multi: true, min: 2, max: 8 },
   bulls:       { name: "1A2B 符文破譯", emoji: "🔐", page: "bulls.html", solo: true, multi: true, min: 2, max: 30 },
   ultimate:    { name: "爆爆氣球終極碼", emoji: "🧨", page: "ultimate.html", solo: true, multi: true, min: 2, max: 8 },
   practice:    { name: "派對前夜祭", emoji: "🤖", page: "arena.html" } // 只用來記獎勵，不出現在選單（沒有 solo / multi）

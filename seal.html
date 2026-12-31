@@ -5,92 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>魔印翻轉大對決</title>
 <link rel="stylesheet" href="common.css?v=23">
+<link rel="stylesheet" href="island.css?v=3">
 <style>
-  .sl-banner { text-align: center; }
-  .sl-info { margin: 0 0 8px; font-size: 15px; }
-  .sl-season { margin: 6px 0 4px; font-size: 26px; line-height: 1.3; }
-  .sl-rule { margin: 0 auto 8px; max-width: 30em; font-size: 15px; line-height: 1.6; }
-  .sl-pot { margin: 8px 0; font-size: 32px; }
-  .sl-sched { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 4px; }
-  .sl-sched span { padding: 4px 9px; font-size: 14px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
-  .sl-sched .now { background: var(--sun); color: var(--wood); border-color: var(--wood); }
-  .sl-sched .past { opacity: .45; }
-  .sl-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; white-space: pre-line; }
-  .sl-timer { margin: 4px 0 0; font-size: 15px; text-align: center; color: var(--coral-dark); }
-  .sl-timer:empty { display: none; }
-  .sl-hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
-  @media (min-width: 420px) { .sl-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .sl-stamp { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--cream); border: 3px solid var(--wood-2); border-radius: 20px; box-shadow: 0 4px 0 var(--shade); }
-  .sl-stamp.used { opacity: .4; }
-  .sl-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .sl-faces .btn { min-height: 56px; padding: 4px; font-size: 22px; flex-direction: column; line-height: 1.1; }
-  .sl-faces .btn small { display: block; margin-top: 2px; font-size: 12px; }
-  .sl-hint { margin: 6px 0 0; font-size: 14px; text-align: center; }
-  .sl-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .sl-board li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
-  .sl-board li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
-  .sl-board li.gone { opacity: .55; }
-  .sl-board .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sl-board .st { font-size: 14px; white-space: nowrap; }
-  .sl-board .pt { min-width: 3.2em; text-align: right; color: var(--sun-dark); white-space: nowrap; }
-  .sl-board .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
-  .sl-last { font-size: 15px; line-height: 1.6; }
-  .sl-last .chips2 { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .sl-last .chips2 span { padding: 3px 10px; background: var(--cream-2); border: 2px solid var(--wood-2); border-radius: 999px; white-space: nowrap; }
-  .sl-last .chips2 .win { background: #fff3c4; border-color: var(--sun-dark); }
-  .sl-hist { margin: 0; padding-left: 1.2em; padding-right: 4px; font-size: 14px; line-height: 1.8; max-height: 7.4em; overflow-y: auto; } /* 約 4 列，再多就往下滑 */
-  .sl-box h3 { margin: 0 0 10px; }
-  .sl-box + .sl-box { margin-top: 16px; }
-  /* 手機：季節標籤縮成一排；分數榜改兩欄小卡（8 人只佔 4 列） */
-  @media (max-width: 959px) {
-    .sl-sched { flex-wrap: nowrap; gap: 5px; }
-    .sl-sched span { padding: 3px 7px; font-size: 13px; }
-    .sl-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-    .sl-board li { flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px; font-size: 14px; min-height: 66px; align-content: center; }
-    .sl-board .avatar { width: 28px; height: 28px; font-size: 16px; }
-    .sl-board .pt { order: 3; min-width: 0; }
-    .sl-board .st { order: 4; flex-basis: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  }
+  #topbar { display: none; }
+  .sl-app { display: flex; flex-direction: column; gap: 6px; height: 100vh; height: 100dvh; max-width: 620px; margin: 0 auto; box-sizing: border-box; padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(10px, env(safe-area-inset-bottom, 0px)); }
+  .sl-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sl-top .btn { flex: 0 0 auto; width: auto; min-height: 34px; margin: 0; padding: 2px 10px; font-size: 14px; }
+  .isle .sl-top .isle-title { margin: 0; font-size: 16px; padding: 3px 10px; }
+  .panel { border: 3px solid #b9a6e8; border-radius: 16px; background: rgba(46,42,92,.9); color: #fff; box-shadow: 0 4px 0 #6b5aa8; text-align: center; }
+  .sl-altar { padding: 5px 8px; }
+  .sl-info { margin: 0; font-size: 12px; color: #cfc4f5; }
+  .sl-head { display: flex; justify-content: center; align-items: baseline; gap: 10px; }
+  .sl-season { font-size: 21px; color: #ffe38a; } .sl-pot { font-size: 18px; color: #9ff3e4; }
+  .sl-rule { margin: 0; font-size: 12px; line-height: 1.5; }
+  .sl-sched { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
+  .sl-sched span { padding: 1px 7px; font-size: 13px; border: 2px solid #6b5aa8; border-radius: 999px; white-space: nowrap; }
+  .sl-sched .now { background: #ffd75e; border-color: #fff; color: #3d2b1c; } .sl-sched .past { opacity: .4; }
+  .sl-board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .sl-board li { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; padding: 2px; border: 2px solid #8a5a3b; border-radius: 12px; background: #fffaf0; font-size: 12px; line-height: 1.35; }
+  .sl-board li.me { background: #ffe9b0; border-color: #e0a63a; } .sl-board li.gone { opacity: .55; }
+  .sl-board .avatar { width: 20px; height: 20px; font-size: 13px; flex: none; }
+  .sl-board .nm { max-width: calc(100% - 26px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .sl-board .pt { font-weight: bold; } .sl-board .st:empty { display: none; }
+  .sl-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+  .sl-last { padding: 3px 6px; font-size: 13px; max-height: 118px; overflow-y: auto; flex: 0 1 auto; min-height: 0; }
+  .sl-last .chips2 { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin: 2px 0; }
+  .sl-last .chips2 span { padding: 0 7px; border: 2px solid #6b5aa8; border-radius: 999px; white-space: nowrap; }
+  .sl-last .chips2 .win { background: #ffd75e; color: #3d2b1c; }
+  .sl-msg { margin: 0; padding: 3px 8px; border-radius: 12px; background: rgba(255,250,240,.94); font-size: 14px; line-height: 1.5; text-align: center; white-space: pre-line; max-height: 96px; overflow-y: auto; flex: none; }
+  .sl-timer { margin: 0; font-size: 13px; text-align: center; color: #ffd75e; flex: none; } .sl-timer:empty { display: none; }
+  .sl-hist { list-style: none; margin: 0; padding: 2px 6px; height: 80px; overflow-y: auto; flex: none; box-sizing: border-box; border-radius: 12px; background: rgba(255,250,240,.94); font-size: 13px; line-height: 19px; text-align: center; }
+  .sl-hist li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sl-dock { padding: 8px; }
+  .sl-hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+  .sl-stamp.used { opacity: .25; }
+  .sl-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .sl-faces button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 52px; padding: 0; font: inherit; font-size: 21px; line-height: 1.1; border: 3px solid #8a5a1c; color: #5a3825; background: radial-gradient(circle at 35% 30%, #fff3bd, #f0b429); border-radius: 18px 6px 6px 18px; box-shadow: 0 4px 0 #8a5a1c; cursor: pointer; }
+  .sl-faces button + button { border-color: #3f2d78; color: #fff; background: radial-gradient(circle at 65% 30%, #a98bf0, #5a3fa8); border-radius: 6px 18px 18px 6px; box-shadow: 0 4px 0 #3f2d78; }
+  .sl-faces button small { font-size: 11px; }
+  .sl-faces button.disabled { filter: grayscale(.8); opacity: .6; cursor: default; }
+  .sl-hint { margin: 6px 0 0; font-size: 12px; color: #cfc4f5; } .sl-hint:empty { display: none; }
+  #slAgain { margin: 6px 0 0; }
+  #slHelp { display: none; position: fixed; left: 10px; right: 10px; top: 52px; max-width: 560px; margin: 0 auto; z-index: 40; padding: 8px 14px; border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; max-height: 75vh; overflow-y: auto; font-size: 14px; }
+  #slHelp.show { display: block; }
+  @media (max-height: 700px) { .sl-faces button { height: 44px; font-size: 18px; } .sl-hint { display: none; } .sl-hist { height: 61px; } }
 </style>
 </head>
-<body class="lobby wide">
-<main class="app">
+<body class="lobby wide isle bg-runes">
+<main class="sl-app">
   <div id="topbar"></div>
-  <div class="cols">
-  <div class="col-main">
-    <details class="pbox" id="slHelp" open><summary style="font-size:20px">❓ 怎麼玩（點一下收合）</summary>
+  <div class="sl-top"><a class="btn ghost" id="slExit" href="index.html#seal">返回大廳</a><h1 class="isle-title">🔮 魔印翻轉大對決</h1><button type="button" class="btn" id="slAsk" aria-label="怎麼玩">❓</button></div>
+  <div id="slHelp">
       <ol style="line-height:1.9;padding-left:1.4em">
         <li>先看這回合的<b>季節</b>，它決定誰能得分。</li>
-        <li>從手牌挑一枚印章，選<b>小號或大號</b>那一面蓋下。用過就沒了。</li>
-        <li>大家都蓋好後一起翻開，照季節給分：<br>🌸 春：<b>沒撞號</b>的最大數<br>☀️ 夏：沒撞號、最接近平均<br>🍁 秋：沒撞號的最小數<br>❄️ 冬：小號派和大號派，人少的一邊平分</li>
+        <li>從手牌挑一枚魔印，選<b>小號或大號</b>那一面蓋下。用過就沒了。</li>
+        <li>大家都蓋好後一起翻開，照季節給分：<br>🌸 春：<b>沒撞號</b>的最大數<br>☀️ 夏：沒撞號、最接近平均<br>🍁 秋：沒撞號的最小數<br>❄️ 冬：曦面派和影面派，人少的一邊平分</li>
         <li>舉例（春）：三人出 9、9、5，兩個 9 撞號不算，出 <b>5</b> 的人得分。</li>
       </ol>
-    </details>
-    <div class="pbox sl-banner">
-      <h2>🎴 魔印翻轉大對決</h2>
-      <p class="dim sl-info" id="slInfo"></p>
-      <div class="sl-season" id="slSeason"></div>
-      <p class="sl-rule" id="slRule"></p>
-      <div class="sl-pot" id="slPot"></div>
-      <div class="sl-sched" id="slSched"></div>
-      <p class="sl-msg" id="slMsg"></p>
-      <p class="sl-timer" id="slTimer"></p>
-    </div>
-    <div class="pbox">
-      <div class="sl-hand" id="slHand"></div>
-      <p class="dim sl-hint" id="slHint"></p>
-    </div>
   </div>
-  <div class="col-side">
-    <div class="pbox sl-box"><h3>🏆 分數</h3><ul class="sl-board" id="slBoard"></ul></div>
-    <div class="pbox sl-box hidden" id="slLastBox"><h3>🔎 上一回合</h3><div class="sl-last" id="slLast"></div></div>
-    <div class="pbox sl-box hidden" id="slHistBox"><details><summary>📜 全部回合紀錄</summary><ol class="sl-hist" id="slHist"></ol></details></div>
+  <div class="panel sl-altar">
+    <p class="sl-info" id="slInfo"></p>
+    <div class="sl-head"><span class="sl-season" id="slSeason"></span><span class="sl-pot" id="slPot"></span></div>
+    <p class="sl-rule" id="slRule"></p>
+    <div class="sl-sched" id="slSched"></div>
   </div>
+  <ul class="sl-board" id="slBoard" aria-label="分數"></ul>
+  <div class="sl-mid">
+    <div class="panel sl-last hidden" id="slLastBox"><div id="slLast"></div></div>
+    <p class="sl-msg" id="slMsg"></p>
+    <p class="sl-timer" id="slTimer"></p>
   </div>
-  <div class="btn-row">
-    <button id="slAgain" class="btn coral hidden">再玩一局</button>
-    <a class="btn ghost" id="slExit" href="index.html#seal">返回大廳</a>
-  </div>
+  <ol class="sl-hist" id="slHist" aria-label="回合紀錄"></ol>
+  <div class="panel sl-dock"><div class="sl-hand" id="slHand"></div><p class="sl-hint" id="slHint"></p><button id="slAgain" class="btn coral hidden">再玩一局</button></div>
 </main>
 <script>
 /* 載入錯誤提示：某個 .js 找不到或寫錯時，直接顯示在畫面最上方 */
@@ -120,7 +106,7 @@ const SOLO = q.get("solo") === "1";
 const level = SEAL.levels[q.get("ai")] ? q.get("ai") : SEAL.default;
 const oppN = SEAL.soloOpp.includes(Number(q.get("opp"))) ? Number(q.get("opp")) : SEAL.soloDefault;
 const AI_NAMES = ["小櫻", "阿葉", "陽陽", "楓楓", "雪雪", "菇菇", "星星"], AI_AVATARS = [1, 2, 3, 5, 7, 6, 10];
-const FACE = ["正", "反"], MEDAL = ["🥇", "🥈", "🥉"];
+const FACE = ["曦", "影"], MEDAL = ["🥇", "🥈", "🥉"];
 
 let s = null, seats = [], mySeat = -1, startedAt = 0, done = false, ended = false;
 /* 多人專用 */
@@ -130,7 +116,7 @@ let myCodes = [], myClaims = [], myResumes = [], manual = [], adopted = false, o
 const offSince = {}, info = {};
 
 const nameOf = (i) => (seats[i] && seats[i].name) || "旅人";
-const stampBtn = (k, f, used) => '<button type="button" class="btn ' + (used ? "ghost disabled" : f ? "coral" : "sun") + '" data-c="' + ((k - 1) * 2 + f) + '">' +
+const stampBtn = (k, f, used) => '<button type="button" class="' + (used ? "disabled" : "") + '" data-c="' + ((k - 1) * 2 + f) + '">' +
   SealRules.valueOf((k - 1) * 2 + f) + "<small>" + FACE[f] + "面</small></button>";
 
 /* ===== 畫面 ===== */
@@ -140,7 +126,7 @@ function drawAll(msg, timerText) {
   $("#slInfo").textContent = (SOLO ? "電腦" + SEAL.levels[level].name : "房號 " + Net.code()) + "・共 " + s.n + " 人・第 " + Math.min(s.round + 1, SEAL.rounds) + " / " + SEAL.rounds + " 回合";
   $("#slSeason").textContent = over ? "🏁 比賽結束" : SEAL.seasons[cur.season].icon + " " + SEAL.seasons[cur.season].name + "・" + SEAL.seasons[cur.season].title;
   $("#slRule").textContent = over ? "" : SEAL.seasons[cur.season].desc;
-  $("#slPot").textContent = over ? "" : "🍓 " + SealRules.pot(s) + " 分" + (s.carry ? "（含累積 " + s.carry + "）" : "");
+  $("#slPot").textContent = over ? "" : "🔮 " + SealRules.pot(s) + " 分" + (s.carry ? "（含累積 " + s.carry + "）" : "");
   $("#slSched").innerHTML = s.sched.map((r, i) => '<span class="' + (i < s.round ? "past" : i === s.round && !over ? "now" : "") + '">' + SEAL.seasons[r.season].icon + r.prize + "</span>").join("");
   $("#slMsg").textContent = msg || "";
   $("#slTimer").textContent = timerText || "";
@@ -154,7 +140,7 @@ function drawAll(msg, timerText) {
   }
   $("#slHand").innerHTML = h;
   $("#slHint").textContent = mySeat < 0 ? "這局已經開始，你先觀戰，下一局再一起玩。" : dropped[mySeat] ? "你已被判離席，剩下的回合由系統代出。" :
-    over ? "" : "每枚印章有兩面：正面是小號、反面是大號，選一面蓋下去，蓋過的印章就不能再用。";
+    over ? "" : "每枚魔印有兩面：曦面是小號、影面是大號，選一面蓋下去，蓋過的魔印就不能再用。";
 
   const order = s.score.map((v, i) => i);
   const final = over;
@@ -172,13 +158,13 @@ function drawAll(msg, timerText) {
     const idx = L.vals.map((v, i) => i).sort((a, b) => L.vals[b] - L.vals[a] || a - b);
     $("#slLast").innerHTML = "<b>" + SEAL.seasons[L.season].icon + " 第 " + (L.round + 1) + " 回合（" + SEAL.seasons[L.season].title + "）</b>" +
       '<div class="chips2">' + idx.map((i) => '<span class="' + (L.gains[i] ? "win" : "") + '">' + esc(nameOf(i)) + " " + FACE[L.faces[i]] + L.vals[i] + (L.gains[i] ? " +" + L.gains[i] : "") + "</span>").join("") + "</div>" +
-      (L.carried ? "無人得分，🍓 " + L.pot + " 分累積到下一回合。" : "");
+      (L.carried ? "無人得分，🔮 " + L.pot + " 分累積到下一回合。" : "");
   }
-  $("#slHistBox").classList.toggle("hidden", s.hist.length < 2);
-  $("#slHist").innerHTML = s.hist.map((r) => {
+  $("#slHist").innerHTML = s.hist.length === 0 ? "<li>還沒有紀錄</li>" : s.hist.slice().reverse().map((r) => {
     const w = r.gains.map((g, i) => g ? esc(nameOf(i)) + " +" + g : "").filter(Boolean);
-    return "<li>" + SEAL.seasons[r.season].icon + " 🍓" + r.pot + "：" + (w.length ? w.join("、") : "無人得分，累積") + "</li>";
+    return "<li>" + SEAL.seasons[r.season].icon + " 🔮" + r.pot + "：" + (w.length ? w.join("、") : "無人得分，累積") + "</li>";
   }).join("");
+  $("#slHist").scrollTop = 0;
   $("#slAgain").classList.toggle("hidden", !over || (!SOLO && !Net.isHost()));
 }
 const waiting = () => !SOLO && mySeat >= 0 && (writing || myCodes.length > s.round);
@@ -204,7 +190,7 @@ function startSolo() {
   const p = Store.get().profile;
   seats = [{ name: p.nick, avatar: p.avatar }].concat(Array.from({ length: oppN }, (_, i) => ({ name: AI_NAMES[i], avatar: AI_AVATARS[i] })));
   mySeat = 0; startedAt = Date.now(); done = false; ended = false;
-  drawAll("挑一枚印章、選一面蓋下去。");
+  drawAll("挑一枚魔印、選一面蓋下去。");
 }
 function playSolo(code) {
   if (!s || SealRules.over(s) || !s.hands[0].includes(SealRules.stampOf(code))) return;
@@ -292,7 +278,7 @@ function tick(force) {
   const myId = Store.get().profile.id, now = Date.now(), i = s.round;
   let timerText = "", msg = "";
   const names = pending.map((x) => nameOf(x)).join("、");
-  if (mySeat < 0) msg = "觀戰中⋯⋯等待 " + names + " 出印章。";
+  if (mySeat < 0) msg = "觀戰中⋯⋯等待 " + names + " 出魔印。";
   else if (dropped[mySeat]) {
     msg = "你剛才離席了，正在回到遊戲⋯⋯";
     if (document.visibilityState === "visible" && !writing && pickRef) { // 歸隊：回到畫面就從這一回合起恢復自己操作
@@ -303,7 +289,7 @@ function tick(force) {
   } else if (myCodes.length <= i) { // 輪到我
     const left = Math.max(0, Math.ceil((SEAL.pickMs - (now - openAt)) / 1000));
     timerText = "⏳ " + left + " 秒內沒出，系統會幫你隨機蓋一枚";
-    msg = s.last ? "上一回合結果在右邊。這回合你要蓋哪一枚？" : "挑一枚印章、選一面蓋下去。";
+    msg = s.last ? "上一回合結果在右邊。這回合你要蓋哪一枚？" : "挑一枚魔印、選一面蓋下去。";
     if (left <= 0 && !writing && pickRef) {
       const code = SealRules.autoPick(s.seed, mySeat, i, s.hands[mySeat]);
       myCodes.push(code); writeMine().catch(() => { myCodes.pop(); });
@@ -352,6 +338,8 @@ async function joinGame() {
 }
 
 /* ===== 事件 ===== */
+$("#slAsk").onclick = () => $("#slHelp").classList.toggle("show");
+$("#slHelp").onclick = () => $("#slHelp").classList.remove("show");
 $("#slHand").addEventListener("click", (e) => {
   const b = e.target.closest("[data-c]"); if (!b || b.classList.contains("disabled")) return;
   const code = Number(b.dataset.c);

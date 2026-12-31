@@ -404,8 +404,8 @@ const GAME_INFO = {
     reward: () => ({ tables: [{ head: ["難度", "勝", "平", "敗"], rows: lv(SCALES.levels, (k, l) => [l.name, "🪙" + l.reward.win, "🪙" + l.reward.draw, "🪙" + l.reward.lose]) }], notes: ["獲勝再加 🍓 飼料 ×1", "多人沿用普通難度"] })
   },
   seal: {
-    tag: "暗蓋魔印翻轉大對決，依季節規則搶靈果分", key: ["🎴 每人 6 枚印章，正面小號、反面大號", "🌸 春夏秋冬各有不同得分規則", "🏆 " + SEAL.rounds + " 回合總分最高者贏"],
-    play: ["共 " + SEAL.rounds + " 回合，每回合公開一個季節規則和靈果分數；每人有 6 枚印章", "每枚印章一面是小號（正面 1～6）、一面是大號（反面 7～12），暗蓋一面，蓋過就不能再用", "春：沒人撞號的最大數得分；秋：沒人撞號的最小數得分；夏：沒人撞號且最接近平均的得分；冬：正反面人數較少的一邊平分", "沒人得分時，分數累積到下一回合；6 回合後總分最高者獲勝"],
+    tag: "暗蓋魔印翻轉大對決，依季節規則搶靈晶分", key: ["🎴 每人 6 枚魔印，曦面小號、影面大號", "🌸 春夏秋冬各有不同得分規則", "🏆 " + SEAL.rounds + " 回合總分最高者贏"],
+    play: ["共 " + SEAL.rounds + " 回合，每回合公開一個季節規則和靈晶分數；每人有 6 枚魔印", "每枚魔印一面是小號（曦面 1～6）、一面是大號（影面 7～12），暗蓋一面，蓋過就不能再用", "春：沒人撞號的最大數得分；秋：沒人撞號的最小數得分；夏：沒人撞號且最接近平均的得分；冬：正影面人數較少的一邊平分", "沒人得分時，分數累積到下一回合；6 回合後總分最高者獲勝"],
     reward: () => ({ tables: [
       { title: "單人（對電腦）", head: ["難度", "第 1 名", "前半", "後半"], rows: lv(SEAL.levels, (k, l) => { const r = SEAL.reward.solo[k]; return [l.name, "🪙" + r.first, "🪙" + r.upper, "🪙" + r.lower]; }) },
       { title: "多人", head: ["名次", "金幣"], rows: [["第 1 名", "🪙" + SEAL.reward.multi.first + "，每多 1 人 +" + SEAL.reward.multi.perPlayer + "（8 人 🪙" + (SEAL.reward.multi.first + SEAL.reward.multi.perPlayer * 6) + "）"], ["前半", "🪙" + SEAL.reward.multi.upper], ["後半", "🪙" + SEAL.reward.multi.lower]] }

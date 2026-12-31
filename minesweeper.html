@@ -51,6 +51,8 @@
     .isle #resultBox { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 1000; max-height: 62vh; overflow-y: auto; }
     .isle #resultBox.min > :not(h2) { display: none; }
   }
+  .isle #helpText { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 10px auto; padding: 8px 16px; border: 3px solid #8a5a3b; border-radius: 16px; background: #fffaf0; box-shadow: 0 4px 0 #8a5a3b; color: #5a3825; font-size: 15px; line-height: 1.6; text-align: center; }
+  @media (max-width: 959px) { .isle #helpText { display: none; } }
 </style>
 </head>
 <body class="lobby wide isle bg-forest">

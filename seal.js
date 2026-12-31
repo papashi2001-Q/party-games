@@ -4,12 +4,12 @@
 const SEAL = {
   rounds: 6,                            // 回合數 = 每人印章數（每枚印章只能用一次）
   stampSum: 13,                         // 印章 k 的正面 = k、反面 = 13 − k（正面 1～6 小號、反面 7～12 大號）
-  prizes: [1, 2, 2, 3, 3, 4],           // 每回合的靈果分數（開局洗牌）；數量要等於回合數
+  prizes: [1, 2, 2, 3, 3, 4],           // 每回合的靈晶分數（開局洗牌）；數量要等於回合數
   seasons: {                            // 每回合的季節規則（四季各至少出現一次，另外 2 回合隨機）
     spring: { icon: "🌸", name: "春", title: "高者得", desc: "沒人撞號的數字裡，最大的拿分" },
     summer: { icon: "☀️", name: "夏", title: "中庸得", desc: "沒人撞號、且最接近全場平均（四捨五入）的拿分" },
     autumn: { icon: "🍁", name: "秋", title: "低者得", desc: "沒人撞號的數字裡，最小的拿分" },
-    winter: { icon: "❄️", name: "冬", title: "少數面", desc: "正面、反面人數較少的那一面，平分分數（每人至少 1 分）" }
+    winter: { icon: "❄️", name: "冬", title: "少數面", desc: "曦面、影面人數較少的那一面，平分分數（每人至少 1 分）" }
   },
   maxPlayers: 8, minPlayers: 2,
   soloOpp: [2, 3, 5, 7], soloDefault: 3, // 單人可選的電腦對手數（總人數 = 對手數 + 1）
@@ -27,7 +27,7 @@ const SEAL = {
              hard: { first: 20, upper: 11, lower: 5 }, hell: { first: 28, upper: 15, lower: 6 } },
     multi: { first: 12, perPlayer: 3, upper: 9, lower: 4 }, // 多人第 1 名 = 12 + 3 ×（人數 − 2）；8 人 30
     exp: { first: 14, upper: 8, lower: 4 },
-    firstItem: { feed: 1 },                                  // 第 1 名多給的靈果飼料
+    firstItem: { feed: 1 },                                  // 第 1 名多給的靈晶飼料
     rareFirst: { solo: "hell", multiMin: 4 }                 // 地獄第 1 名 / 4 人以上多人第 1 名，再附一個進化碎片（仍受機率與每日上限）
   },
   pickMs: 25e3,      // 多人：每回合自己 25 秒沒出，由自己的畫面代出
