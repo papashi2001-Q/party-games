@@ -5,79 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>爆爆氣球終極碼</title>
 <link rel="stylesheet" href="common.css?v=23">
+<link rel="stylesheet" href="island.css?v=7">
 <style>
-  .ul-info { margin: 0 0 8px; font-size: 15px; text-align: center; }
-  .ul-range { margin: 6px 0 4px; font-size: 34px; font-weight: bold; text-align: center; letter-spacing: .04em; }
-  .ul-bar { height: 16px; margin: 6px 4px 6px; background: var(--cream-2); border: 3px solid var(--wood-2); border-radius: 999px; overflow: hidden; }
-  .ul-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(var(--grass), var(--grass-dark)); border-radius: 999px; transition: width .35s; }
-  .ul-sub { margin: 0 0 10px; min-height: 1.6em; font-size: 15px; text-align: center; }
-  .ul-fuse { color: var(--coral-dark); }
-  .ul-entry { margin: 6px auto 12px; width: 8em; max-width: 70%; padding: 6px 0; font-size: 36px; font-weight: bold; text-align: center; background: #fff; border: 3px solid var(--wood-2); border-radius: 18px; box-shadow: 0 4px 0 var(--shade); }
-  .ul-entry.ok { border-color: var(--grass-dark); background: #eefbe3; }
-  .ul-entry.bad { border-color: var(--coral-dark); background: #fff0f0; }
-  .ul-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .ul-pad .btn { min-height: 54px; padding: 4px; font-size: 24px; }
-  .ul-act { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 10px; }
-  .ul-act .btn { min-height: 54px; padding-left: 6px; padding-right: 6px; font-size: 19px; white-space: nowrap; }
-  .ul-msg { min-height: 52px; margin: 10px 0 0; font-size: 16px; line-height: 1.7; text-align: center; white-space: pre-line; }
-  .ul-timer { margin: 4px 0 0; font-size: 15px; text-align: center; color: var(--coral-dark); }
-  .ul-timer:empty { display: none; }
-  .ul-side h3 { margin: 0 0 10px; }
-  .ul-side + .ul-side { margin-top: 16px; }
-  .ul-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } /* 最多 8 人，不需要內部捲動 */
-  .ul-players li { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 16px; background: var(--cream); border-left: 6px solid var(--grass-dark); border-radius: 14px; }
-  .ul-players li.me { border-left-color: var(--sun-dark); background: #fff3c4; }
-  .ul-players li.turn { border-left-color: var(--coral-dark); box-shadow: 0 0 0 3px var(--coral); }
-  .ul-players li.gone { opacity: .55; }
-  .ul-players .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ul-players .st { font-size: 14px; white-space: nowrap; }
-  .ul-players .avatar { width: 34px; height: 34px; font-size: 20px; flex: none; }
-  .ul-cap { margin: 4px 0 4px; font-size: 14px; text-align: center; }
-  .ul-log { list-style: none; margin: 0 0 12px; padding: 0 4px 0 0; display: grid; align-content: start; gap: 6px; height: 178px; overflow-y: auto; } /* 固定顯示 4 列（4×40 + 3×6），再多就往下滑；高度固定，數字鍵盤不會跑位 */
-  .ul-log li { display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--cream); border-radius: 12px; font-size: 15px; }
-  .ul-log li.none { justify-content: center; color: var(--ink-dim); background: transparent; font-size: 14px; }
-  .ul-log li.boom { background: #ffe0dc; font-weight: bold; }
-  .ul-tip { font-size: 14px; line-height: 1.7; }
-  /* 手機：輪流順序改兩欄的小卡，8 人也只佔 4 列；猜測紀錄限高，長了在框裡捲動，不會把頁面越撐越長 */
-  @media (max-width: 959px) {
-    .ul-players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-    .ul-players li { padding: 5px 8px; gap: 6px; font-size: 14px; flex-wrap: wrap; }
-    .ul-players .avatar { width: 28px; height: 28px; font-size: 16px; }
-    .ul-players li { min-height: 68px; align-content: center; }
-    .ul-players .st { flex-basis: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ul-log li { font-size: 14px; }
-  }
+  #topbar { display: none; }
+  .ul-app { display: flex; flex-direction: column; justify-content: center; gap: 6px; height: 100vh; height: 100dvh; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+  .ul-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ul-top .btn { flex: 0 0 auto; width: auto; min-height: 34px; margin: 0; padding: 2px 10px; font-size: 14px; }
+  .isle .ul-top .isle-title { margin: 0; font-size: 16px; padding: 3px 10px; }
+  .ul-info { margin: 0; font-size: 13px; text-align: center; }
+  .ul-players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .ul-players li { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 3px; padding: 2px; font-size: 12px; line-height: 1.35; background: #fffaf0; border: 2px solid #8a5a3b; border-radius: 12px; }
+  .ul-players li.me { background: #fff1bd; } .ul-players li.turn { border-color: #e0665a; box-shadow: 0 0 0 3px #e0665a; } .ul-players li.gone { opacity: .55; }
+  .ul-players .nm { max-width: calc(100% - 24px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ul-players .st { flex-basis: 100%; text-align: center; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ul-players .avatar { width: 20px; height: 20px; font-size: 13px; flex: none; }
+  .ul-stage { flex: 1 1 0; min-height: 124px; max-height: 320px; container-type: size; display: flex; align-items: center; justify-content: center; }
+  .ul-balloon { position: relative; width: min(74cqw, 82cqh); height: 90cqh; max-height: 92cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50% 50% 48% 48% / 46% 46% 54% 54%; background: radial-gradient(circle at 34% 30%, #fff 0 6%, #a8e88a 26%, #5cb85c); box-shadow: inset -8px -10px 0 rgba(0,0,0,.08); transform: scale(var(--k, .8)); transition: transform .4s; }
+  .ul-balloon::after { content: ""; position: absolute; bottom: -9px; border: 9px solid transparent; border-bottom-color: #5cb85c; border-top: 0; }
+  .ul-balloon.mid { background: radial-gradient(circle at 34% 30%, #fff 0 6%, #ffdd7a 26%, #f0a22c); } .ul-balloon.mid::after { border-bottom-color: #f0a22c; }
+  .ul-balloon.hot { background: radial-gradient(circle at 34% 30%, #fff 0 6%, #ffa3a3 26%, #dc4545); } .ul-balloon.hot::after { border-bottom-color: #dc4545; }
+  .ul-balloon.pop { border-radius: 50%; background: radial-gradient(#fff7c2, #ffb347 45%, transparent 70%); box-shadow: none; } .ul-balloon.pop::after { display: none; }
+  .ul-range { font-size: min(34px, 15cqh); font-weight: bold; white-space: nowrap; color: #3d2b1c; }
+  .ul-sub { margin: 0; font-size: min(13px, 7cqh); text-align: center; line-height: 1.35; color: #3d2b1c; }
+  .ul-log { list-style: none; margin: 0; padding: 3px 6px; height: 86px; flex: none; overflow-y: auto; box-sizing: border-box; border-radius: 12px; background: rgba(255,250,240,.94); }
+  .ul-log li { height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ul-log li.none { text-align: center; } .ul-log li.boom { background: #ffd2cc; font-weight: bold; }
+  .ul-msg { margin: 0; max-height: 84px; overflow-y: auto; flex: none; padding: 3px 8px; border-radius: 12px; background: rgba(255,250,240,.94); font-size: 14px; line-height: 1.45; text-align: center; white-space: pre-line; }
+  .ul-timer { margin: 0; font-size: 13px; text-align: center; color: #9c1f1f; } .ul-timer:empty { display: none; }
+  .ul-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  .ul-pad .btn { min-height: 46px; margin: 0; padding: 0; font-size: 23px; border-radius: 50%; }
+  .ul-act { display: grid; grid-template-columns: 1fr 1.3fr 1.5fr; gap: 8px; }
+  .ul-act .btn { min-height: 46px; margin: 0; padding: 0 4px; font-size: 17px; white-space: nowrap; }
+  .ul-entry { display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; background: #fff; border: 3px solid #8a5a3b; border-radius: 16px; }
+  .ul-entry.ok { border-color: #4d8a2e; background: #eefbe3; } .ul-entry.bad { border-color: #c0392b; background: #fff0f0; }
+  #ulAgain { margin: 0; flex: none; }
+  #ulHowBox { display: none; position: fixed; left: 10px; right: 10px; top: 52px; max-width: 540px; margin: 0 auto; z-index: 40; padding: 8px 14px; border: 3px solid #8a5a3b; border-radius: 18px; background: #fffaf0; font-size: 15px; line-height: 1.7; }
+  #ulHowBox.show { display: block; }
+  @media (max-height: 700px) { .ul-pad .btn { min-height: 40px; } .ul-act .btn { min-height: 42px; } }
+  .ul-app:has(#ulAgain:not(.hidden)) .ul-pad, .ul-app:has(#ulAgain:not(.hidden)) .ul-act { display: none; }
+  .ul-app:has(#ulAgain:not(.hidden)) .ul-msg { max-height: 150px; }
 </style>
 </head>
-<body class="lobby wide">
-<main class="app">
+<body class="lobby wide isle bg-sky">
+<main class="ul-app">
   <div id="topbar"></div>
-  <div class="cols">
-  <div class="col-main">
-    <div class="pbox ul-side" id="ulPlayersBox" style="margin-bottom:16px"><h3>👥 輪流順序</h3><ul class="ul-players" id="ulPlayers"></ul></div>
-    <div class="pbox">
-      <h2 style="text-align:center">🧨 爆爆氣球終極碼</h2>
-      <p class="dim ul-info" id="ulInfo"></p>
-      <div class="ul-range" id="ulRange"></div>
-      <div class="ul-bar"><i id="ulBar"></i></div>
-      <p class="ul-sub" id="ulSub"></p>
-      <p class="dim ul-cap">📜 猜測紀錄（最新在上，可上下滑動）</p>
-      <ol class="ul-log" id="ulLog"></ol>
-      <div class="ul-entry" id="ulEntry"></div>
-      <div class="ul-pad" id="ulPad"></div>
-      <div class="ul-act"><button type="button" class="btn ghost" data-act="del">⌫ 刪除</button><button type="button" class="btn coral" data-act="go" id="ulGo">猜！</button></div>
-      <p class="ul-msg" id="ulMsg"></p>
-      <p class="ul-timer" id="ulTimer"></p>
-    </div>
-  </div>
-  <div class="col-side">
-    <div class="pbox ul-side" id="ulHowBox"><h3>💡 怎麼玩</h3><p class="ul-tip">大家輪流在範圍內猜一個數字。猜錯，範圍就縮小到包含答案的那一邊；<b>猜中的人爆炸</b>。<br>範圍只剩 1 個數字時，下一位只能猜它，把他逼到這一步的人是 <b>🎯 絕殺</b>。<br><b>🧨 導火線</b>燒完（步數用完）下一位也會爆炸，所以不能一直不縮小範圍。</p></div>
-  </div>
-  </div>
-  <div class="btn-row">
-    <button id="ulAgain" class="btn coral hidden">再玩一局</button>
-    <a class="btn ghost" id="ulExit" href="index.html#ultimate">返回大廳</a>
-  </div>
+  <div class="ul-top"><a class="btn ghost" id="ulExit" href="index.html#ultimate">返回大廳</a><h1 class="isle-title">🎈 爆爆氣球終極碼</h1><button type="button" class="btn" id="ulAsk" aria-label="怎麼玩">❓</button></div>
+  <div id="ulHowBox"><p class="ul-tip">大家輪流在範圍內猜一個數字。猜錯，範圍就縮小到包含答案的那一邊；<b>猜中的人爆炸</b>。<br>範圍只剩 1 個數字時，下一位只能猜它，把他逼到這一步的人是 <b>🎯 絕殺</b>。<br><b>💨 打氣次數</b>用完（步數用完）下一位也會爆炸，所以不能一直不縮小範圍。</p></div>
+  <p class="ul-info" id="ulInfo"></p>
+  <ul class="ul-players" id="ulPlayers"></ul>
+  <div class="ul-stage"><div class="ul-balloon" id="ulBalloon"><div class="ul-range" id="ulRange"></div><p class="ul-sub" id="ulSub"></p></div></div>
+  <ol class="ul-log" id="ulLog" aria-label="猜測紀錄"></ol>
+  <p class="ul-msg" id="ulMsg"></p>
+  <p class="ul-timer" id="ulTimer"></p>
+  <div class="ul-pad" id="ulPad"></div>
+  <div class="ul-act"><button type="button" class="btn ghost" data-act="del">⌫ 刪除</button><div class="ul-entry" id="ulEntry"></div><button type="button" class="btn coral" data-act="go" id="ulGo">猜！</button></div>
+  <button id="ulAgain" class="btn coral hidden">再玩一局</button>
 </main>
 <script>
 /* 載入錯誤提示：某個 .js 找不到或寫錯時，直接顯示在畫面最上方 */
@@ -126,9 +108,10 @@ function render() {
   if (!s) return;
   const L = ULT.levels[levelKey], lo = s.low + 1, hi = s.high - 1, size = UltRules.size(s), turn = myTurn();
   $("#ulInfo").textContent = (SOLO ? "電腦" + L.name : "房號 " + Net.code() + "・" + L.name) + "・數字 1～" + L.max + "・共 " + s.n + " 人";
-  $("#ulRange").textContent = s.over ? "🔓 " + s.secret : lo + " ～ " + hi;
-  $("#ulBar").style.width = (s.over ? 0 : Math.max(2, (size / s.max) * 100)) + "%";
-  $("#ulSub").innerHTML = s.over ? "" : "還剩 <b>" + size + "</b> 個數字　<span class=\"ul-fuse\">🧨 導火線還剩 <b>" + Math.max(0, s.fuse - s.turn) + "</b> 步</span>";
+  $("#ulRange").textContent = s.over ? "💥 " + s.secret : lo + " ～ " + hi;
+  const air = s.over ? 1 : 1 - size / s.max; // 範圍越小，氣球越鼓
+  const bal = $("#ulBalloon"); bal.style.setProperty("--k", (0.78 + air * 0.22).toFixed(2)); bal.className = "ul-balloon" + (s.over ? " pop" : size <= s.max * 0.1 ? " hot" : size <= s.max * 0.4 ? " mid" : "");
+  $("#ulSub").innerHTML = s.over ? "" : "還剩 <b>" + size + "</b> 個數字<br><span>💨 還能打氣 <b>" + Math.max(0, s.fuse - s.turn) + "</b> 次</span>";
 
   if (turn && forced()) entry = String(lo); // 只剩一個：只能猜它
   const g = Number(entry), valid = entry !== "" && UltRules.valid(s, g);
@@ -178,8 +161,8 @@ function grant(rw, roomPlayers, sA, eA) {
   return RewardText.text(r);
 }
 function summary() {
-  const how = s.killer >= 0 ? "　🎯 絕殺：" + nameOf(s.killer) : s.reason === "fuse" ? "　🧨 導火線燒完了" : "";
-  return "💥 " + nameOf(s.burster) + (s.reason === "fuse" ? " 被導火線炸到了！" : " 踩中了爆爆氣球終極碼 " + s.secret + "！") + how + "　答案是 " + s.secret + "。";
+  const how = s.killer >= 0 ? "　🎯 絕殺：" + nameOf(s.killer) : s.reason === "fuse" ? "　💨 氣球撐爆了" : "";
+  return "💥 " + nameOf(s.burster) + (s.reason === "fuse" ? " 把氣球撐爆了！" : " 踩中了爆爆氣球終極碼 " + s.secret + "！") + how + "　答案是 " + s.secret + "。";
 }
 function finish() {
   done = true;
@@ -330,14 +313,8 @@ document.addEventListener("keydown", (e) => {
 $("#ulAgain").onclick = () => { if (SOLO) startSolo(); else startMulti(); };
 $("#ulExit").onclick = async (e) => { if (SOLO) return; e.preventDefault(); await Net.leave(); location.href = "index.html#ultimate"; };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !SOLO) sync(); });
-/* 版面：手機（單欄）由上到下 = 輪流順序、遊戲、猜測紀錄、怎麼玩；
-   電腦版左欄 = 遊戲 + 怎麼玩，右欄 = 輪流順序 + 猜測紀錄，兩欄高度比較平均 */
-const wideMq = window.matchMedia("(min-width: 960px)");
-function placeBoard() {
-  const players = $("#ulPlayersBox"), how = $("#ulHowBox"), main = document.querySelector(".col-main"), side = document.querySelector(".col-side");
-  if (wideMq.matches) { side.prepend(players); main.append(how); } else { main.prepend(players); side.append(how); }
-}
-placeBoard(); wideMq.addEventListener("change", placeBoard);
+$("#ulAsk").onclick = () => $("#ulHowBox").classList.toggle("show");
+$("#ulHowBox").onclick = () => $("#ulHowBox").classList.remove("show");
 if (!SOLO) setInterval(tickMulti, 1000);
 if (SOLO) startSolo(); else joinGame();
 </script>

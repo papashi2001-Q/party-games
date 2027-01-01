@@ -6,7 +6,7 @@ const ULT = {
   default: "normal",
   minPlayers: 2, maxPlayers: 8,        // 輪流制，人太多等太久；座位編號與同步字串也只做到 8 人
   soloOpp: [1, 3, 5, 7], soloDefault: 3, // 單人可選的電腦對手數（總人數 = 對手數 + 1）
-  /* max 密碼範圍 1～max；fuse 導火線：猜滿幾步還沒結束，下一位就爆炸（同步字串長度限制，fuse 不要超過 24）；
+  /* max 密碼範圍 1～max；fuse 打氣次數：猜滿幾步還沒結束，下一位就爆炸（同步字串長度限制，fuse 不要超過 24）；
      opt 電腦照「最佳策略」出招的機率，其餘亂猜 */
   levels: {
     easy:   { name: "簡單", max: 30,  fuse: 14, opt: 0 },
@@ -64,7 +64,7 @@ const UltRules = {
     entry.low = n.low; entry.high = n.high;
     n.turn = s.turn + 1; n.mover = (seat + 1) % s.n; n.log = s.log.concat([entry]);
     if (UltRules.size(n) === 1) n.corner = seat;
-    if (n.turn >= s.fuse) { // 導火線燒完：下一位爆炸
+    if (n.turn >= s.fuse) { // 打氣次數用完：下一位爆炸
       n.over = true; n.burster = n.mover; n.reason = "fuse"; n.killer = UltRules.size(n) === 1 ? seat : -1;
     }
     return n;
