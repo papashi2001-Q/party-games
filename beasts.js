@@ -218,7 +218,7 @@ const GAMES = {
   joker:       { name: "調皮鬼牌躲貓貓", emoji: "🃏", page: "joker.html", solo: true, multi: true, min: 2, max: 6 },
   liardice:    { name: "骰來騙去", emoji: "🎲", page: "liardice.html", solo: true, multi: true, min: 2, max: 6 },
   reversi:     { name: "夾心翻翻棋", emoji: "☯️", page: "reversi.html", solo: true, multi: true, min: 2, max: 2 },
-  gomoku:      { name: "五連靈石棋", emoji: "🪨", page: "gomoku.html", solo: true, multi: true, min: 2, max: 2 },
+  gomoku:      { name: "五連靈石棋", emoji: "⚫", page: "gomoku.html", solo: true, multi: true, min: 2, max: 2 },
   bingo:       { name: "花語連線大賓果", emoji: "🌸", page: "bingo.html", solo: true, multi: true, min: 2, max: 30 },
   arena:       { name: "萌獸互毆嘉年華", emoji: "⚔️", page: "arena.html", solo: true, multi: true, min: 2, max: 2 }, // solo = 單人派對前夜祭（對電腦）
   minesweeper: { name: "別踩！毒菇叢林", emoji: "🍄", page: "minesweeper.html", solo: true, multi: true },

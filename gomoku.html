@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>五連靈石棋</title>
 <link rel="stylesheet" href="common.css?v=23">
-<link rel="stylesheet" href="island.css?v=9">
+<link rel="stylesheet" href="island.css?v=10">
 <style>
   #topbar { display: none; }
   .gm-app { display: flex; flex-direction: column; justify-content: center; gap: 8px; height: 100vh; height: 100dvh; max-width: 680px; margin: 0 auto; box-sizing: border-box; padding: max(6px, env(safe-area-inset-top, 0px)) 6px max(10px, env(safe-area-inset-bottom, 0px)); }
@@ -33,12 +33,14 @@
   .gm-msg { text-align: center; white-space: pre-line; font-size: 16px; line-height: 1.5; max-height: 100px; overflow-y: auto; }
   .gm-dock .btn-row { margin: 0; justify-content: center; }
   .gm-dock .btn { min-height: 40px; margin: 0; }
+  .tl { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -2px; }
+  .tl + .tl { margin-left: -5px; }
 </style>
 </head>
 <body class="lobby wide isle bg-bamboo">
 <main class="gm-app">
   <div id="topbar"></div>
-  <div class="gm-top"><a class="btn" id="exit" href="index.html#gomoku">回大廳</a><h1 class="isle-title">🪨 五連靈石棋</h1></div>
+  <div class="gm-top"><a class="btn" id="exit" href="index.html#gomoku">回大廳</a><h1 class="isle-title"><i class="tl s1"></i><i class="tl s2"></i> 五連靈石棋</h1></div>
   <p class="gm-info" id="info"></p>
   <div class="gm-vs"><div class="gm-p" id="p0"></div><b>對</b><div class="gm-p" id="p1"></div></div>
   <div class="gm-stage"><div class="gm-board" id="board"></div></div>

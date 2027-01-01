@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>1A2B 符文破譯</title>
 <link rel="stylesheet" href="common.css?v=23">
-<link rel="stylesheet" href="island.css?v=5">
+<link rel="stylesheet" href="island.css?v=10">
 <style>
   #topbar { display: none; }
   .bl-app { display: flex; flex-direction: column; justify-content: center; gap: 7px; height: 100vh; height: 100dvh; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px)); }
@@ -273,7 +273,7 @@ document.addEventListener("keydown", (e) => {
 $("#blAgain").onclick = () => { if (SOLO) startSolo(); else startMulti(); };
 $("#blExit").onclick = async (e) => { if (SOLO) return; e.preventDefault(); await Net.leave(); location.href = "index.html#bulls"; };
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !SOLO && meta) { writeProgress(); draw(); } });
-$("#blAsk").onclick = () => $("#blHowBox").classList.toggle("show");
+$("#blAsk").onclick = () => { const h = $("#blHowBox"); h.style.top = $("#blAsk").getBoundingClientRect().bottom + 8 + "px"; h.style.maxHeight = "calc(100vh - " + h.style.top + " - 10px)"; h.style.overflowY = "auto"; h.classList.toggle("show"); };
 $("#blHowBox").onclick = () => $("#blHowBox").classList.remove("show");
 if (!SOLO) setInterval(tickMulti, 1000);
 if (SOLO) startSolo(); else joinGame();

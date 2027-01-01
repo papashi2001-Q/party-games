@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>魔印翻轉大對決</title>
 <link rel="stylesheet" href="common.css?v=23">
-<link rel="stylesheet" href="island.css?v=4">
+<link rel="stylesheet" href="island.css?v=10">
 <style>
   #topbar { display: none; }
   .sl-app { display: flex; flex-direction: column; gap: 6px; height: 100vh; height: 100dvh; max-width: 620px; margin: 0 auto; box-sizing: border-box; padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(10px, env(safe-area-inset-bottom, 0px)); }
@@ -349,7 +349,7 @@ async function joinGame() {
 }
 
 /* ===== 事件 ===== */
-$("#slAsk").onclick = () => $("#slHelp").classList.toggle("show");
+$("#slAsk").onclick = () => { const h = $("#slHelp"); h.style.top = $("#slAsk").getBoundingClientRect().bottom + 8 + "px"; h.style.maxHeight = "calc(100vh - " + h.style.top + " - 10px)"; h.style.overflowY = "auto"; h.classList.toggle("show"); };
 $("#slHelp").onclick = () => $("#slHelp").classList.remove("show");
 $("#slHand").addEventListener("click", (e) => {
   const b = e.target.closest("[data-c]"); if (!b || b.classList.contains("disabled")) return;
